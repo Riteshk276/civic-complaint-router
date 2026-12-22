@@ -19,3 +19,7 @@ id_ed25519
 credentials.json
 service-account*.json
 .npmrc
+
+# Generated frontend files
+node_modules/
+dist/
