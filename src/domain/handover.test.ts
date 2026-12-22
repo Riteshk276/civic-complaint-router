@@ -1,0 +1,275 @@
+import { describe, expect, it } from 'vitest';
+import cases from '../../evals/cases.json';
+import seeds from '../../data/seed-projects.json';
+import roster from '../../data/demo-staff.json';
+import {
+  applyAction, createProject, projectState, publicProject, rosterProblems,
+  type Action, type ProjectHistory,
+} from './handover';
+
+const startDay = '2026-12-02';
+const laterDay = '2026-12-06';
+const proof = { note: 'Sample repair done', photo: 'sample-placeholder', checklist: ['Site checked'] };
+
+const sewerProject = () => createProject({
+  id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+  report: { problem_type: 'sewer', asset_owner: 'DJB' },
+  roadOwner: 'PWD', diggingAgency: 'DJB', restoration: 'road_owner',
+}, startDay);
+
+function draft(history: ProjectHistory, action: Action, day = startDay) {
+  return applyAction(history, action, day);
+}
+
+function send(history: ProjectHistory, action: Action, day = startDay): ProjectHistory {
+  const result = draft(history, action, day);
+  if (!result.ok) throw new Error(result.reason);
+  return result.history;
+}
+
+function submit(history: ProjectHistory, jobId = 'test-J1', actor: 'DJB' | 'PWD' | 'MCD' = 'DJB', day = startDay) {
+  history = send(history, { id: jobId + '-a', type: 'accept', actor, jobId }, day);
+  history = send(history, { id: jobId + '-s', type: 'start', actor, jobId }, day);
+  return send(history, { id: jobId + '-p', type: 'submit', actor, jobId, proof }, day);
+}
+
+function passed(history: ProjectHistory, jobId = 'test-J1', day = startDay) {
+  return send(history, { id: jobId + '-check', type: 'pass', actor: 'Inspector', jobId }, day);
+}
+
+function singleProject() {
+  return createProject({
+    id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+    report: { problem_type: 'cover', asset_owner: 'DJB' },
+  }, startDay);
+}
+
+const transfer: Action = {
+  id: 'refusal-1', type: 'refuse', actor: 'DJB', jobId: 'test-J1', reason: 'Site is a storm drain', target: 'MCD',
+};
+
+const developmentCases = cases.filter(c => c.kind === 'handover' && !c.holdout);
+const checks: Record<string, () => void> = {
+  pass_check: () => {
+    const before = submit(sewerProject());
+    const after = passed(before);
+    expect(projectState(after, startDay).jobs).toMatchObject([
+      { id: 'test-J1', status: 'done' }, { id: 'test-J2', status: 'offered', agency: 'PWD', staffId: 'PW01' },
+    ]);
+    expect(passed(after)).toBe(after);
+    expect(projectState(before, startDay).jobs[1].status).toBe('waiting');
+  },
+  refuse_first: () => {
+    const initial = sewerProject();
+    expect(draft(initial, { ...transfer, reason: ' ' })).toMatchObject({ ok: false, history: initial });
+    expect(draft(initial, { ...transfer, target: undefined })).toMatchObject({ ok: false, history: initial });
+    const moved = send(initial, transfer);
+    expect(projectState(moved, startDay)).toMatchObject({
+      status: 'open', jobs: [{ status: 'offered', agency: 'MCD', staffId: 'ME01' }, { status: 'waiting' }],
+    });
+    expect(moved.slice(0, initial.length)).toEqual(initial);
+  },
+  agency_close: () => {
+    const ready = passed(submit(singleProject()));
+    expect(draft(ready, { id: 'close', actor: 'DJB', type: 'fixed' })).toMatchObject({ ok: false, history: ready });
+  },
+  citizen_not_fixed: () => {
+    const ready = passed(submit(singleProject()));
+    expect(draft(ready, { id: 'feedback', actor: 'Citizen', type: 'not_fixed' }).ok).toBe(false);
+    const reopened = send(ready, { id: 'feedback', actor: 'Citizen', type: 'not_fixed', reason: 'Cover still loose' });
+    expect(projectState(reopened, startDay)).toMatchObject({ status: 'open', jobs: [{ status: 'sent_back', proof: null }] });
+  },
+  fail_check: () => {
+    const submitted = submit(sewerProject());
+    const rejected = send(submitted, {
+      id: 'failed', actor: 'Inspector', type: 'fail', jobId: 'test-J1', reason: 'Sample check failed',
+    });
+    expect(projectState(rejected, startDay).jobs).toMatchObject([
+      { status: 'sent_back', agency: 'DJB', proof: null }, { status: 'waiting' },
+    ]);
+    expect(draft(rejected, { id: 'pass', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).ok).toBe(false);
+  },
+  advance_demo_date: () => {
+    expect(projectState(submit(sewerProject()), laterDay).jobs[0]).toMatchObject({
+      late: true, agency: 'DJB', staffId: 'DJ01', escalatedTo: 'DJ03',
+    });
+  },
+  choose_road_owner: () => {
+    expect(projectState(passed(submit(sewerProject())), startDay).jobs[1].agency).toBe('PWD');
+  },
+  wrong_agency_accept: () => {
+    const history = sewerProject();
+    expect(draft(history, { id: 'wrong', actor: 'MCD', type: 'accept', jobId: 'test-J1' })).toMatchObject({
+      ok: false, history,
+    });
+  },
+  parallel_pass_check: () => {
+    const ready = submit(sewerProject());
+    const first = passed(ready);
+    expect(passed(ready)).toEqual(first);
+    expect(passed(first)).toBe(first);
+    expect(draft(first, { id: 'different-id', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).history).toBe(first);
+    expect(first.filter(event => event.type === 'offered' && event.jobId === 'test-J2')).toHaveLength(1);
+  },
+  validate_staff_cycle: () => {
+    expect(rosterProblems(roster)).toEqual([]);
+    expect(rosterProblems([{ id: 'a', reports_to: 'b' }, { id: 'b', reports_to: 'a' }])).toContain('Reporting cycle from a');
+    expect(rosterProblems([{ id: 'a', reports_to: 'missing' }])).toContain('Unknown manager missing for a');
+  },
+};
+
+describe('handover development cases', () => {
+  it.each(developmentCases.filter(c => !('status' in c && c.status === 'deferred')))('$id $title', entry => {
+    const action = (entry.input as { action: string }).action;
+    expect(checks[action], 'Every active development case must exercise real behavior').toBeTypeOf('function');
+    checks[action]();
+  });
+
+  it.each(developmentCases.filter(c => 'status' in c && c.status === 'deferred'))('$id $title is deferred', entry => {
+    expect(entry).toHaveProperty('status', 'deferred');
+  });
+});
+
+describe('project transitions', () => {
+  it('requires a note, photo and checklist before the inspector can pass the job', () => {
+    let history = sewerProject();
+    history = send(history, { id: 'a', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
+    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    for (const incomplete of [{ ...proof, photo: '' }, { ...proof, note: '' }, { ...proof, checklist: [' '] }]) {
+      expect(draft(history, { id: 'p', actor: 'DJB', type: 'submit', jobId: 'test-J1', proof: incomplete }).ok).toBe(false);
+    }
+    expect(draft(history, { id: 'pass', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).ok).toBe(false);
+  });
+
+  it('sends a second refusal to joint inspection, and forbids a third bounce', () => {
+    let history = send(sewerProject(), transfer);
+    history = send(history, {
+      ...transfer, id: 'refusal-2', actor: 'MCD', target: 'DJB', reason: 'Owner still disputed',
+    });
+    expect(projectState(history, startDay)).toMatchObject({
+      status: 'open', jobs: [{ status: 'joint_inspection', inspectionAgencies: ['DJB', 'MCD'] }, { status: 'waiting' }],
+    });
+    expect(draft(history, { ...transfer, id: 'refusal-3' })).toMatchObject({ ok: false, history });
+    const assigned = send(history, {
+      id: 'inspection', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'DJB', proof,
+    });
+    expect(projectState(assigned, startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'DJB' });
+    expect(draft(assigned, { ...transfer, id: 'refusal-4' }).ok).toBe(false);
+  });
+
+  it('confirms Fixed and times out only after seven complete demo days', () => {
+    const ready = passed(submit(singleProject()));
+    expect(projectState(ready, '2026-12-08').status).toBe('awaiting_citizen');
+    expect(projectState(ready, '2026-12-09').status).toBe('closed_unconfirmed');
+    expect(publicProject(ready, '2026-12-09').statusLabel).toBe('Closed, not confirmed by the citizen');
+    expect(draft(ready, { id: 'expired', actor: 'Citizen', type: 'fixed' }, '2026-12-09').ok).toBe(false);
+    const fixed = send(ready, { id: 'fixed', actor: 'Citizen', type: 'fixed' }, '2026-12-08');
+    expect(projectState(fixed, '2026-12-10').status).toBe('confirmed_fixed');
+  });
+
+  it('assigns restoration to the digging agency when configured', () => {
+    const project = createProject({
+      id: 'test', road: 'Demo Test Road', ward: 'Demo Ward B',
+      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      roadOwner: 'PWD', diggingAgency: 'DJB', restoration: 'digging_agency',
+    }, startDay);
+    expect(projectState(passed(submit(project)), startDay).jobs[1]).toMatchObject({ agency: 'DJB', staffId: 'DJ03' });
+  });
+
+  it('does not offer a project while the ownership follow-up is pending', () => {
+    const input = { id: 'silt', road: 'Demo Silt Road', ward: 'Demo Ward A' as const };
+    const report = { problem_type: 'silt', cleaned_by: 'MCD' };
+    expect(projectState(createProject({ ...input, report }, startDay), startDay).jobs).toEqual([]);
+    const answered = createProject({ ...input, report: { ...report, follow_up: {} } }, startDay);
+    expect(projectState(answered, startDay).jobs[0]).toMatchObject({ agency: 'MCD', status: 'offered', ownership: 'not_confirmed' });
+  });
+
+  it('does not skip status changes or accept an unauthorized actor', () => {
+    const initial = singleProject();
+    const accepted = send(initial, { id: 'accept', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
+    const progress = send(accepted, { id: 'start', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    const submitted = submit(initial);
+    const done = passed(submitted);
+    const states = [
+      [initial, ['accept', 'refuse']], [accepted, ['start', 'refuse']], [progress, ['submit', 'refuse']],
+      [submitted, ['pass', 'fail']], [done, ['fixed', 'not_fixed']],
+    ] as const;
+    const all = ['accept', 'start', 'submit', 'pass', 'fail', 'refuse', 'fixed', 'not_fixed', 'resolve_inspection'] as const;
+    for (const [history, valid] of states) {
+      for (const type of all) {
+        const actor = type === 'pass' || type === 'fail' || type === 'resolve_inspection' ? 'Inspector'
+          : type === 'fixed' || type === 'not_fixed' ? 'Citizen' : 'DJB';
+        const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', target: 'MCD', reason: 'Demo reason', proof } as const;
+        expect(draft(history, action).ok, type).toBe(valid.some(allowed => allowed === type));
+        expect(draft(history, { ...action, actor: 'PWD' }).ok).toBe(false);
+      }
+    }
+  });
+
+  it('keeps private proof, staff names and staff contact codes out of public output', () => {
+    const member = roster.find(entry => entry.id === 'DJ01')!;
+    let history = sewerProject();
+    history = send(history, { id: 'a', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
+    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    history = send(history, {
+      id: 'p', actor: 'DJB', type: 'submit', jobId: 'test-J1',
+      proof: { ...proof, note: member.name + ' ' + member.demo_contact_code },
+    });
+    const view = publicProject(history, laterDay);
+    expect(view.jobs[0]).toMatchObject({
+      owner: { agency: 'DJB', post: 'Junior Engineer for sewers', subDepartment: 'engineering' },
+    });
+    expect(JSON.stringify(view)).not.toMatch(/staffId|DEMO-301|sample-placeholder/);
+    expect(JSON.stringify(view)).not.toContain(member.name);
+  });
+});
+
+describe('seed walkthroughs', () => {
+  it('takes DEMO01 from its MCD offer through correction, two checks and Fixed', () => {
+    const seed = seeds.find(entry => entry.id === 'DEMO01')!;
+    const jobId = seed.id + '-J1';
+    let history = createProject({
+      id: seed.id, road: seed.road, ward: 'Demo Ward A',
+      report: { problem_type: seed.problem_type, road_type: seed.road_type },
+      roadOwner: 'MCD', restoration: 'road_owner',
+    }, startDay);
+    expect(projectState(history, startDay)).toMatchObject({
+      problemType: 'storm_drain', confidence: 'Likely', jobs: [{ status: 'offered', agency: 'MCD', kind: 'storm drain cleaning' }],
+    });
+    const firstOffer = history;
+    history = send(history, {
+      id: 'transfer', actor: 'MCD', type: 'refuse', jobId, target: 'DJB',
+      reason: 'Not ours: this is a sewer line', correctedType: 'sewer',
+    });
+    expect(projectState(history, startDay)).toMatchObject({
+      problemType: 'sewer', jobs: [
+        { kind: 'sewer repair', status: 'offered', agency: 'DJB', staffId: 'DJ01' },
+        { kind: 'road rebuilding', status: 'waiting', agency: 'MCD' },
+      ],
+    });
+    expect(history.slice(0, firstOffer.length)).toEqual(firstOffer);
+    history = submit(history, jobId);
+    expect(projectState(history, startDay).jobs[1].status).toBe('waiting');
+    history = passed(history, jobId);
+    expect(projectState(history, startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'MCD', staffId: 'ME01' });
+    history = passed(submit(history, seed.id + '-J2', 'MCD'), seed.id + '-J2');
+    expect(projectState(history, startDay)).toMatchObject({ status: 'awaiting_citizen', roadReopened: true });
+    history = send(history, { id: 'fixed', actor: 'Citizen', type: 'fixed' });
+    expect(projectState(history, startDay).status).toBe('confirmed_fixed');
+  });
+
+  it('opens PWD rebuilding after the late DEMO02 DJB proof passes', () => {
+    const seed = seeds.find(entry => entry.id === 'DEMO02')!;
+    const jobId = seed.id + '-J1';
+    const original = createProject({
+      id: seed.id, road: seed.road, ward: 'Demo Ward A',
+      report: { problem_type: seed.problem_type, asset_owner: seed.asset_owner },
+      roadOwner: 'PWD', restoration: 'road_owner',
+    }, startDay);
+    const ready = submit(original, jobId, 'DJB', seed.events.at(-1)!.day);
+    expect(projectState(ready, laterDay).jobs[0]).toMatchObject({ status: 'submitted', late: true, staffId: 'DJ01' });
+    expect(projectState(passed(ready, jobId, laterDay), laterDay).jobs[1]).toMatchObject({
+      status: 'offered', agency: 'PWD',
+    });
+  });
+});
