@@ -40,3 +40,5 @@ Record start and end of each part, including the date. An implementation end mar
 | Stage 2 fixes | 2026-12-22 17:27:11 IST | 2026-12-22 17:28:02 IST |
 
 Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
+
+Setup work started at 2026-12-22 17:58:01 IST and local verification ended at 2026-12-22 18:17:27 IST. This includes the pause for dashboard sign-in changes.
