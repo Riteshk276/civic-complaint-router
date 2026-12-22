@@ -36,6 +36,7 @@ describe('ownership rule boundaries', () => {
     ['R10', { problem_type: 'storm_drain', road_type: 'colony road' }, { problem_type: 'storm_drain', road_type: 'PWD' }],
     ['R11', { problem_type: 'something_else' }, { problem_type: 'garbage' }],
     ['R12', { problem_type: 'storm_drain' }, { problem_type: 'storm_drain', road_type: 'colony road' }],
+    ['R13', { problem_type: 'sewer', asset_owner: 'DJB', coverage: 'unknown' }, { problem_type: 'sewer', coverage: 'inside' }],
   ] as const)('%s has a matching and a contradicting case', (id, match, contradict) => {
     expect(findAgency(match).rules.map(rule => rule.id)).toContain(id);
     expect(findAgency(contradict).rules.map(rule => rule.id)).not.toContain(id);
@@ -77,6 +78,13 @@ describe('ownership rule boundaries', () => {
     expect(findAgency({ problem_type: 'cover', asset_owner: 'I&FC' })).toMatchObject({
       agencies: [], disposition: 'outside_coverage',
     });
+  });
+
+  it('waits for coverage confirmation when the boundary is explicitly unknown', () => {
+    const report = { problem_type: 'sewer', asset_owner: 'DJB', coverage: 'unknown' };
+    expect(findAgency(report)).toMatchObject({ confidence: 'Unsure', disposition: 'ask', agencies: [] });
+    expect(findAgency({ ...report, follow_up: {} })).toMatchObject({ disposition: 'unresolved', agencies: [] });
+    expect(findAgency({ ...report, follow_up: { coverage: 'outside' } })).toMatchObject({ disposition: 'outside_coverage' });
   });
 
   it('derives only fictional wards for verified in-Delhi pins', () => {

@@ -20,7 +20,7 @@ export interface ReportClues {
   road_owner?: unknown;
   digging_agency?: unknown;
   restoration?: unknown;
-  follow_up?: Readonly<{ road_type?: unknown; cleaned_by?: unknown; conflicting_owner?: unknown }>;
+  follow_up?: Readonly<{ coverage?: unknown; road_type?: unknown; cleaned_by?: unknown; conflicting_owner?: unknown }>;
 }
 
 interface RuleEvidence {
@@ -160,12 +160,19 @@ function typeMatch(input: ReportClues): Match {
 export function findAgency(input: ReportClues): OwnershipResult {
   const clues = {
     ...input,
+    coverage: input.coverage === 'unknown' && ['inside', 'outside'].includes(label(input.follow_up?.coverage))
+      ? label(input.follow_up?.coverage) : input.coverage,
     road_type: typeof input.follow_up?.road_type === 'string' ? input.follow_up.road_type : input.road_type,
     cleaned_by: toAgency(input.follow_up?.cleaned_by) ?? input.cleaned_by,
     conflicting_owner: toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
   };
   const knownType = catalog.some(problem => problem.id === clues.problem_type);
+  const unknownCoverage = clues.coverage === 'unknown'
+    ? match('R13', 'unverified', [], 'This pin has not been confirmed inside Delhi.', [], 'Unsure',
+      'Is the pin inside Delhi?')
+    : undefined;
   const selected = outsideCoverage(clues)
+    ?? unknownCoverage
     ?? (knownType ? exactAsset(clues) ?? districtOrConflict(clues) : undefined)
     ?? typeMatch(clues);
   const { agencies, evidence, confidence, question } = selected;
