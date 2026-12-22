@@ -1,0 +1,366 @@
+[
+  {
+    "id": "sewer",
+    "name_en": "Blocked or overflowing sewer",
+    "name_hi": "सीवर बंद या उफन रहा है",
+    "everyday_words": [
+      "sewer",
+      "ganda paani",
+      "सीवर",
+      "नाली से गंदा पानी"
+    ],
+    "questions": [
+      "What is visible?",
+      "Is it a sewer or storm drain?"
+    ],
+    "possible_agencies": [
+      "DJB",
+      "MCD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "silt",
+    "name_en": "Sewage or silt left on the road after cleaning",
+    "name_hi": "सफाई के बाद सड़क पर गाद या सीवर का कचरा",
+    "everyday_words": [
+      "silt",
+      "sludge",
+      "गाद",
+      "सिल्ट"
+    ],
+    "questions": [
+      "Was a sewer or storm drain cleaned?",
+      "Who cleaned it?"
+    ],
+    "possible_agencies": [
+      "DJB",
+      "MCD",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "storm_drain",
+    "name_en": "Blocked stormwater drain",
+    "name_hi": "बरसाती नाला बंद",
+    "everyday_words": [
+      "storm drain",
+      "rain drain",
+      "बरसाती नाला"
+    ],
+    "questions": [
+      "What is visible?",
+      "What kind of road is it?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "waterlogging",
+    "name_en": "Waterlogging",
+    "name_hi": "पानी भरना",
+    "everyday_words": [
+      "waterlogged",
+      "flooding",
+      "जलभराव",
+      "पानी भरा"
+    ],
+    "questions": [
+      "Is there sewage, rainwater or a pipe leak?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "DJB",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "cover",
+    "name_en": "Missing or broken manhole cover",
+    "name_hi": "मैनहोल का ढक्कन टूटा या गायब",
+    "everyday_words": [
+      "manhole",
+      "cover",
+      "ढक्कन",
+      "मैनहोल"
+    ],
+    "questions": [
+      "What is under the cover?",
+      "What shape is the cover?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "DJB",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "water_leak",
+    "name_en": "Water pipe leak",
+    "name_hi": "पानी की पाइप में रिसाव",
+    "everyday_words": [
+      "pipe leak",
+      "water leak",
+      "पाइप लीक",
+      "पानी बह रहा"
+    ],
+    "questions": [
+      "Where is water coming from?"
+    ],
+    "possible_agencies": [
+      "DJB",
+      "MCD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "road_damage",
+    "name_en": "Damaged road or pothole",
+    "name_hi": "टूटी सड़क या गड्ढा",
+    "everyday_words": [
+      "pothole",
+      "broken road",
+      "गड्ढा",
+      "सड़क टूटी"
+    ],
+    "questions": [
+      "What kind of road is it?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "road_dug",
+    "name_en": "Road left dug up after work",
+    "name_hi": "काम के बाद खुदी सड़क",
+    "everyday_words": [
+      "dug road",
+      "खुदी सड़क",
+      "खोदकर छोड़ दिया"
+    ],
+    "questions": [
+      "Who dug it?",
+      "What work was done?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "DJB",
+      "PWD"
+    ],
+    "sub_department": "engineering",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "garbage",
+    "name_en": "Garbage not collected",
+    "name_hi": "कूड़ा नहीं उठाया गया",
+    "everyday_words": [
+      "garbage",
+      "rubbish",
+      "कूड़ा",
+      "कचरा नहीं उठा"
+    ],
+    "questions": [
+      "Where is the waste?"
+    ],
+    "possible_agencies": [
+      "MCD"
+    ],
+    "sub_department": "sanitation",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Sanitation",
+        "source": "https://www.cseindia.org/content/downloadreports/7779#page=15",
+        "specific_assignment": "unverified"
+      }
+    ]
+  },
+  {
+    "id": "debris",
+    "name_en": "Construction debris",
+    "name_hi": "निर्माण का मलबा",
+    "everyday_words": [
+      "debris",
+      "construction waste",
+      "मलबा",
+      "बिल्डिंग का कचरा"
+    ],
+    "questions": [
+      "What is visible?"
+    ],
+    "possible_agencies": [
+      "MCD",
+      "PWD"
+    ],
+    "sub_department": "sanitation",
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Sanitation",
+        "source": "https://www.cseindia.org/content/downloadreports/7779#page=15",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
+  }
+]

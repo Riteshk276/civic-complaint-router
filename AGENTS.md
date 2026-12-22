@@ -1,52 +1,39 @@
 # Civic Complaint Router
 
-## Goal
+## Goal and scope
 
-Build a mobile-friendly web demo of what happens after a civic complaint in Delhi. Show why a report goes to an agency, how jobs pass between agencies, and who has the work now.
+Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule agency routing and proof-based handovers through citizen confirmation. Support MCD, DJB and PWD. Show outside coverage for NDMC, Delhi Cantonment Board, DDA and other unsupported assets. No real submissions, agency integrations, real personal data, real project data, AI photo reading, map-company submissions or other cities.
 
-## Scope
+Ten types: blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; construction debris. Offer Something else without forcing a match.
 
-- Delhi only, with the Municipal Corporation of Delhi (MCD), Delhi Jal Board (DJB) and Public Works Department (PWD).
-- Five report types are overflowing or blocked sewer, blocked stormwater drain, missing or broken manhole cover, water pipe leak and damaged road surface.
-- Fixed rules give an agency, a reason and one of Confident, Likely or Unsure. Ask one more question when Unsure. If still Unsure, start with a joint inspection by the two possible agencies.
-- The Router agent structures citizen text, asks for missing details and drafts handover notes and citizen updates. Fixed rules own agency selection and every handover.
-- A job opens automatically after its predecessor finishes with proof. Show current responsibility, steps and overdue jobs on a public timeline.
-- Warn about another planned underground job on the same road. Provide a demo CIFS road-closure feed and eight made-up projects.
-- Say when an area or asset is outside coverage, including NDMC, Delhi Cantonment Board and DDA. Avoid guessing or assigning out-of-scope reports.
-- Real submissions, agency integrations, real project data, accounts, AI photo reading, Google or Waze feed submission and other cities are out of scope.
+Fixed rules choose the agency, confidence and fictional staff. AI sorts text and drafts grounded questions and notes, never chooses responsibility or advances work. Ask one extra question when ownership is Unsure, then offer to a sole remaining agency as not confirmed or use joint inspection if two remain. Current responsibility, proof, late jobs, transfers and citizen confirmation come from immutable history. Include fictional same-road warnings and a demo CIFS feed.
+
+## Stack and commands
+
+React, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Vercel static hosting. Four screens are Report, Project timeline, Agency desk and Closures. Ask before adding another service or large library.
+
+- Setup: `npm ci`
+- Local development: `npm run dev`
+- Lint: `npm run lint`
+- Type check: `npm run typecheck`
+- Unit tests: `npm test`
+- Browser tests after Playwright is added: `npx playwright test`
+- Build: `npm run build`
+
+Stage 2 creates a placeholder only. Later SQL and access rules live in `supabase/migrations`; never create a database without the user's instruction.
+
+## Repo and workflow
+
+`docs/` holds research, spec and decisions; `data/` holds fictional fixtures; `evals/` holds cases; `EVIDENCE.md` logs sessions; `evidence/` holds prompts and checked artifacts. `PLANS.md` lists ordered work and cut order. Mark eight holdout cases and keep them out of development and tuning.
+
+Use a feature branch and small commits as pieces finish. Open a PR, require lint, typecheck, tests and build to pass, and do not merge without the user's explicit instruction. Use a GitHub noreply commit address. Check files and history for personal data and secrets before publishing. Every session adds an honest `EVIDENCE.md` row and a commit. Never invent sources or results. Never contact or submit to a real government service or map company; read public source documents for research only. Every ownership claim must have a source or an unverified label. Explain decisions in plain language.
+
+## Code Review Rules
+
+1. Flag ownership rules without a source or unverified label, or AI selection of an agency or person.
+2. Flag skipped transfer, proof, check, citizen confirmation or duplicate job opening.
+3. Flag editable history, cross-visitor access, public personal details or exposed secrets.
 
 ## Stages
 
-1. Understand — verify evidence, define the problem and scope, and log decisions. No app code.
-2. Plan — choose the stack, define rules and jobs, and plan the demo and checks.
-3. Build — implement the demo.
-4. Test — run the agreed checks with made-up projects.
-5. Review — inspect correctness, accessibility and scope.
-6. Document — explain how to run, use and verify the demo.
-7. Ship — publish the demo as agreed.
-8. Automate — automate agreed checks and maintenance tasks within demo scope.
-
-## Repo layout
-
-- `README.md` describes the demo and its status.
-- `docs/` holds the problem brief, ownership research and decisions.
-- `EVIDENCE.md` records what each session did and checked.
-- `evidence/` holds prompts, session notes, screenshots and check results. See [evidence/README.md](evidence/README.md).
-
-The stack, commands and app layout will be added in the Plan stage.
-
-## Working rules
-
-- Never commit personal data, email addresses, keys or passwords. Use made-up sample data only. Use a GitHub noreply address for Git commit metadata.
-- Never contact, submit to or automate any real government website, app or helpline. Read public source documents for research only.
-- Every ownership rule needs a source or an “unverified” label.
-- Every session ends with a new `EVIDENCE.md` row and a commit.
-- Never invent evidence, test results or sources. If something failed, record that it failed.
-- Explain things in simple words for someone new to the tools.
-- Use small commits with clear messages and check files and history for private data before publishing.
-
-## Done
-
-Stage 1 is done when the public GitHub repo opens and shows several commits, every ownership claim has a link or an “unverified” label, and `EVIDENCE.md` has a complete first row. Stage 1 contains documentation only.
-
-The demo is done when all eight made-up projects can demonstrate the applicable routing, inspection, handover, timeline, overlap and closure-feed checks in the [problem brief](docs/problem-brief.md).
+Understand, Plan, Build, Test, Review, Document, Ship and Automate. Stage 2 plans the demo and creates only a bare placeholder. Build and later stages require their own work.

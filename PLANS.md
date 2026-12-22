@@ -1,0 +1,40 @@
+# Build plan
+
+The Stage 2 estimates are focused hours for one human developer, excluding account setup and review. Codex wall-clock times are recorded separately below. Deliver the deterministic flow first. AI sorting, transfers, proof and citizen confirmation are required.
+
+| # | Feature | Time | Status | Done when |
+| --- | --- | --- | --- | --- |
+| 1 | Project skeleton and CI | 1 h | done | Static placeholder builds and lint, typecheck, test and build pass in CI. |
+| 2 | Catalog and deterministic report chat | 2 h | planned | Ten bilingual types, picture choices, Something else and four accessible questions work offline without AI. |
+| 3 | Private reports, location and photo | 3 h | planned | Anonymous owner can confirm a pin, resize a safe photo and save private report details with RLS. |
+| 4 | Fixed ownership and staff rules | 3 h | planned | Rule confidence, follow-up, joint inspection, outside coverage and deterministic staff assignment pass cases. |
+| 5 | Event history and transitions | 4 h | planned | Idempotent server actions enforce role, proof, checks, transfers, two-refusal inspection and immutable history. |
+| 6 | Timeline, agency desk and citizen confirmation | 3 h | planned | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
+| 7 | Seed projects and role switch | 2 h | planned | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
+| 8 | AI sorting | 3 h | planned | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
+| 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
+| 10 | Closure feed | 1.5 h | planned | Starting-data CIFS and GeoJSON validate and expose only fictional public data. |
+| 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
+| 12 | Closures map | 1.5 h | deferred | Fictional closures appear on an accessible map with feed preview. |
+| 13 | Dig warning | 1.5 h | deferred | A same-road scheduled underground job holds rebuilding and explains why. |
+| 14 | AI follow-up questions and notes | 2 h | deferred | Bounded history-grounded drafts and questions fall back to templates. |
+| 15 | Full validation and review | 3 h | planned | Non-holdout checks, eight holdouts, privacy, accessibility and public feed pass and failures are recorded. |
+
+Issues #11–14 are deferred. Start them only if the core app works on the live link by Friday 25 December in the evening. Keep their cases and issues. Fixed questions and templates remain. AI sorting, transfers, proof and citizen confirmation remain core.
+
+| Due (IST) | Work |
+| --- | --- |
+| Thursday 24 December, noon | Ownership rules and handover |
+| Thursday 24 December, evening | Database and chat |
+| Friday 25 December, evening | Screens and working core on the live link |
+| Saturday 26 December | Testing and review |
+| Sunday 27 December | Documentation, release and automation |
+| Monday 28 December | Submission |
+
+## Actual Codex work (IST)
+
+Record start and end of each part, including the date. An implementation end marks local verification and preparation for publication. CI and merge can follow.
+
+| Part | Start | Local end |
+| --- | --- | --- |
+| Stage 2 fixes | 2026-12-22 17:27:11 IST | 2026-12-22 17:28:02 IST |

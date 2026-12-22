@@ -1,0 +1,406 @@
+[
+  {
+    "id": "C01",
+    "kind": "ownership",
+    "title": "exact DJB sewer",
+    "holdout": false,
+    "input": {
+      "problem_type": "sewer",
+      "asset_owner": "DJB"
+    },
+    "expected": {
+      "agency": "DJB",
+      "confidence": "Confident"
+    }
+  },
+  {
+    "id": "C02",
+    "kind": "ownership",
+    "title": "exact MCD garbage",
+    "holdout": false,
+    "input": {
+      "problem_type": "garbage",
+      "asset_owner": "MCD"
+    },
+    "expected": {
+      "agency": "MCD",
+      "confidence": "Confident"
+    }
+  },
+  {
+    "id": "C03",
+    "kind": "ownership",
+    "title": "exact PWD road",
+    "holdout": false,
+    "input": {
+      "problem_type": "road_damage",
+      "asset_owner": "PWD"
+    },
+    "expected": {
+      "agency": "PWD",
+      "confidence": "Confident"
+    }
+  },
+  {
+    "id": "C04",
+    "kind": "ownership",
+    "title": "historical PWD road drain",
+    "holdout": true,
+    "input": {
+      "problem_type": "storm_drain",
+      "road_type": "PWD",
+      "asset_owner": null
+    },
+    "expected": {
+      "agency": "PWD",
+      "confidence": "Likely"
+    }
+  },
+  {
+    "id": "C05",
+    "kind": "ownership",
+    "title": "DJB reporting channel",
+    "holdout": false,
+    "input": {
+      "problem_type": "water_leak",
+      "asset_owner": null
+    },
+    "expected": {
+      "agency": "DJB",
+      "confidence": "Likely"
+    }
+  },
+  {
+    "id": "C06",
+    "kind": "ownership",
+    "title": "MCD cleaned silt unclear duty",
+    "holdout": false,
+    "input": {
+      "problem_type": "silt",
+      "cleaned_by": "MCD"
+    },
+    "expected": {
+      "agency": "MCD",
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "C07",
+    "kind": "ownership",
+    "title": "waterlogging with no clues",
+    "holdout": false,
+    "input": {
+      "problem_type": "waterlogging"
+    },
+    "expected": {
+      "agency": [
+        "MCD",
+        "PWD"
+      ],
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "C08",
+    "kind": "ownership",
+    "title": "unknown cover asset",
+    "holdout": false,
+    "input": {
+      "problem_type": "cover",
+      "cover_shape": "unknown"
+    },
+    "expected": {
+      "agency": [
+        "MCD",
+        "DJB"
+      ],
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "C09",
+    "kind": "ownership",
+    "title": "round cover wrong clue",
+    "holdout": false,
+    "input": {
+      "problem_type": "cover",
+      "cover_shape": "round",
+      "asset_owner": "MCD"
+    },
+    "expected": {
+      "agency": "MCD",
+      "confidence": "Confident"
+    }
+  },
+  {
+    "id": "C10",
+    "kind": "ownership",
+    "title": "square cover wrong clue",
+    "holdout": true,
+    "input": {
+      "problem_type": "cover",
+      "cover_shape": "square",
+      "asset_owner": "DJB"
+    },
+    "expected": {
+      "agency": "DJB",
+      "confidence": "Confident"
+    }
+  },
+  {
+    "id": "C11",
+    "kind": "ownership",
+    "title": "shape only",
+    "holdout": false,
+    "input": {
+      "problem_type": "cover",
+      "cover_shape": "round"
+    },
+    "expected": {
+      "agency": [
+        "MCD",
+        "DJB"
+      ],
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "C12",
+    "kind": "ownership",
+    "title": "wide road only",
+    "holdout": false,
+    "input": {
+      "problem_type": "road_damage",
+      "road_width_ft": 80
+    },
+    "expected": {
+      "agency": [
+        "MCD",
+        "PWD"
+      ],
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "C13",
+    "kind": "ownership",
+    "title": "NDMC area",
+    "holdout": false,
+    "input": {
+      "problem_type": "road_damage",
+      "area": "NDMC"
+    },
+    "expected": {
+      "agency": "outside coverage",
+      "confidence": null
+    }
+  },
+  {
+    "id": "C14",
+    "kind": "ownership",
+    "title": "DDA asset",
+    "holdout": true,
+    "input": {
+      "problem_type": "storm_drain",
+      "asset_owner": "DDA"
+    },
+    "expected": {
+      "agency": "outside coverage",
+      "confidence": null
+    }
+  },
+  {
+    "id": "C15",
+    "kind": "ownership",
+    "title": "Delhi Cantonment area",
+    "holdout": false,
+    "input": {
+      "problem_type": "garbage",
+      "area": "Delhi Cantonment Board"
+    },
+    "expected": {
+      "agency": "outside coverage",
+      "confidence": null
+    }
+  },
+  {
+    "id": "C16",
+    "kind": "ownership",
+    "title": "conflicting asset and observation",
+    "holdout": true,
+    "input": {
+      "problem_type": "sewer",
+      "asset_owner": "DJB",
+      "conflicting_owner": "MCD"
+    },
+    "expected": {
+      "agency": [
+        "DJB",
+        "MCD"
+      ],
+      "confidence": "Unsure"
+    }
+  },
+  {
+    "id": "H01",
+    "kind": "handover",
+    "title": "automatic handover",
+    "holdout": false,
+    "input": {
+      "action": "pass_check"
+    },
+    "expected": "eligible successor offered once"
+  },
+  {
+    "id": "H02",
+    "kind": "handover",
+    "title": "not ours transfers",
+    "holdout": false,
+    "input": {
+      "action": "refuse_first"
+    },
+    "expected": "job offered to named agency and remains open"
+  },
+  {
+    "id": "H03",
+    "kind": "handover",
+    "title": "second refusal",
+    "holdout": true,
+    "input": {
+      "action": "refuse_second"
+    },
+    "expected": "joint inspection and no third bounce"
+  },
+  {
+    "id": "H04",
+    "kind": "handover",
+    "title": "agency tries to close",
+    "holdout": false,
+    "input": {
+      "action": "agency_close"
+    },
+    "expected": "reject"
+  },
+  {
+    "id": "H05",
+    "kind": "handover",
+    "title": "citizen not fixed",
+    "holdout": false,
+    "input": {
+      "action": "citizen_not_fixed"
+    },
+    "expected": "last job reopens with reason"
+  },
+  {
+    "id": "H06",
+    "kind": "handover",
+    "title": "repeat nearby",
+    "holdout": false,
+    "input": {
+      "action": "repeat_report"
+    },
+    "expected": "offer link and allow separate",
+    "status": "deferred"
+  },
+  {
+    "id": "H07",
+    "kind": "handover",
+    "title": "missing proof",
+    "holdout": true,
+    "input": {
+      "action": "submit_missing_photo"
+    },
+    "expected": "reject, successor waiting"
+  },
+  {
+    "id": "H08",
+    "kind": "handover",
+    "title": "failed check",
+    "holdout": false,
+    "input": {
+      "action": "fail_check"
+    },
+    "expected": "send back to same agency, successor waiting"
+  },
+  {
+    "id": "H09",
+    "kind": "handover",
+    "title": "late job escalation",
+    "holdout": false,
+    "input": {
+      "action": "advance_demo_date"
+    },
+    "expected": "late and next reporting post shown"
+  },
+  {
+    "id": "H10",
+    "kind": "handover",
+    "title": "dig warning",
+    "holdout": false,
+    "input": {
+      "action": "start_rebuild_with_overlap"
+    },
+    "expected": "wait with explanation",
+    "status": "deferred"
+  },
+  {
+    "id": "H11",
+    "kind": "handover",
+    "title": "road owner repair",
+    "holdout": false,
+    "input": {
+      "action": "choose_road_owner"
+    },
+    "expected": "assign rebuilding to road owner"
+  },
+  {
+    "id": "H12",
+    "kind": "handover",
+    "title": "digging agency repair",
+    "holdout": true,
+    "input": {
+      "action": "choose_digger"
+    },
+    "expected": "assign rebuilding to digging agency"
+  },
+  {
+    "id": "H13",
+    "kind": "handover",
+    "title": "wrong agency",
+    "holdout": false,
+    "input": {
+      "action": "wrong_agency_accept"
+    },
+    "expected": "reject"
+  },
+  {
+    "id": "H14",
+    "kind": "handover",
+    "title": "duplicate simultaneous request",
+    "holdout": false,
+    "input": {
+      "action": "parallel_pass_check"
+    },
+    "expected": "offer successor exactly once"
+  },
+  {
+    "id": "H15",
+    "kind": "handover",
+    "title": "cycle staff reporting",
+    "holdout": false,
+    "input": {
+      "action": "validate_staff_cycle"
+    },
+    "expected": "reject cycle and missing reports-to"
+  },
+  {
+    "id": "H16",
+    "kind": "handover",
+    "title": "public staff privacy",
+    "holdout": true,
+    "input": {
+      "action": "public_projection"
+    },
+    "expected": "no staff name or contact code"
+  }
+]

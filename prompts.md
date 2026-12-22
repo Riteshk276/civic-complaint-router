@@ -1,0 +1,10 @@
+# Prompt index
+
+- [Stage 1 Understand](evidence/prompts/01-understand.md)
+- [Stage 2 Plan request](evidence/prompts/02-plan.md)
+- [Stage 2 approval and changes](evidence/prompts/02c-plan-approval.md)
+- [Stage 2 continuation and decisions](evidence/prompts/02d-continue.md)
+
+The two category screenshots supplied between approval and continuation are in `evidence/screenshots`. The Stage 1 chat transcript is pending, and has not been reconstructed.
+
+- [Stage 3A rules and handover](evidence/prompts/03a-1-rules-and-handover.md)
