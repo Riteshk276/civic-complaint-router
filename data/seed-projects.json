@@ -9,30 +9,18 @@
       "lat": 28.601000000000003,
       "lon": 77.20100000000001
     },
-    "problem_type": "sewer",
+    "problem_type": "storm_drain",
     "initial_agency": "MCD",
-    "confidence": "Confident",
-    "asset_owner": "MCD",
-    "restoration": "digging_agency",
+    "confidence": "Likely",
+    "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO01-J1",
-        "kind": "work",
+        "kind": "storm drain cleaning",
         "agency": "MCD",
         "staff_id": "ME01",
         "depends_on": [],
         "due_day": "2026-12-04",
-        "sample_proof": null
-      },
-      {
-        "id": "DEMO01-J2",
-        "kind": "road rebuilding",
-        "agency": "MCD",
-        "staff_id": "ME01",
-        "depends_on": [
-          "DEMO01-J1"
-        ],
-        "due_day": "2026-12-10",
         "sample_proof": null
       }
     ],
@@ -53,9 +41,12 @@
         "job_id": "DEMO01-J1"
       }
     ],
-    "story": "Fictional sewer overflow first offered to MCD; MCD says not ours and names DJB, then transfer to DJB remains available as the opening action.",
+    "story": "The citizen describes dirty water spilling from a blocked drain on a colony road. MCD has the offer. On inspection, MCD can say “Not ours: this is a sewer line” and name DJB. DJB repairs the sewer, then MCD rebuilds its road.",
     "closure": null,
-    "planned_underground_overlap": null
+    "planned_underground_overlap": null,
+    "road_type": "colony road",
+    "road_owner": "MCD",
+    "citizen_words": "Dirty water is spilling out of a blocked drain on our colony road."
   },
   {
     "id": "DEMO02",
@@ -67,26 +58,26 @@
       "lat": 28.602,
       "lon": 77.202
     },
-    "problem_type": "garbage",
-    "initial_agency": "MCD",
+    "problem_type": "sewer",
+    "initial_agency": "DJB",
     "confidence": "Confident",
-    "asset_owner": "MCD",
+    "asset_owner": "DJB",
     "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO02-J1",
-        "kind": "work",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "kind": "sewer repair",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "depends_on": [],
         "due_day": "2026-12-04",
         "sample_proof": null
       },
       {
         "id": "DEMO02-J2",
-        "kind": "inspection follow-up",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "kind": "road rebuilding",
+        "agency": "PWD",
+        "staff_id": "PW01",
         "depends_on": [
           "DEMO02-J1"
         ],
@@ -99,42 +90,42 @@
         "id": "DEMO02-E1",
         "type": "project_created",
         "day": "2026-12-01",
-        "agency": "MCD",
+        "agency": "DJB",
         "staff_id": null
       },
       {
         "id": "DEMO02-E2",
         "type": "job_offered",
         "day": "2026-12-02",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "job_id": "DEMO02-J1"
       },
       {
         "id": "DEMO02-E3",
         "type": "job_accepted",
         "day": "2026-12-03",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "job_id": "DEMO02-J1"
       },
       {
         "id": "DEMO02-E4",
         "type": "job_started",
         "day": "2026-12-03",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "job_id": "DEMO02-J1"
       },
       {
         "id": "DEMO02-E5",
         "type": "proof_submitted",
         "day": "2026-12-05",
-        "agency": "MCD",
-        "staff_id": "MS01",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "job_id": "DEMO02-J1",
         "proof": {
-          "note": "Fictional cleaning complete",
+          "note": "Fictional sewer repair complete",
           "photo": "sample-placeholder",
           "checklist": [
             "site checked"
@@ -142,9 +133,11 @@
         }
       }
     ],
-    "story": "Fictional sample",
+    "story": "DJB submitted sewer repair proof after the due date. The inspector can pass it to offer road rebuilding to PWD.",
     "closure": null,
-    "planned_underground_overlap": null
+    "planned_underground_overlap": null,
+    "road_owner": "PWD",
+    "road_type": "PWD"
   },
   {
     "id": "DEMO03",
@@ -464,7 +457,6 @@
     "problem_type": "waterlogging",
     "initial_agency": "MCD",
     "confidence": "Unsure",
-    "asset_owner": "MCD",
     "restoration": "digging_agency",
     "jobs": [
       {

@@ -1,6 +1,6 @@
 [
   {
-    "id": "R01",
+    "id": "C01",
     "kind": "ownership",
     "title": "exact DJB sewer",
     "holdout": false,
@@ -14,7 +14,7 @@
     }
   },
   {
-    "id": "R02",
+    "id": "C02",
     "kind": "ownership",
     "title": "exact MCD garbage",
     "holdout": false,
@@ -28,7 +28,7 @@
     }
   },
   {
-    "id": "R03",
+    "id": "C03",
     "kind": "ownership",
     "title": "exact PWD road",
     "holdout": false,
@@ -42,7 +42,7 @@
     }
   },
   {
-    "id": "R04",
+    "id": "C04",
     "kind": "ownership",
     "title": "historical PWD road drain",
     "holdout": true,
@@ -57,7 +57,7 @@
     }
   },
   {
-    "id": "R05",
+    "id": "C05",
     "kind": "ownership",
     "title": "DJB reporting channel",
     "holdout": false,
@@ -71,7 +71,7 @@
     }
   },
   {
-    "id": "R06",
+    "id": "C06",
     "kind": "ownership",
     "title": "MCD cleaned silt unclear duty",
     "holdout": false,
@@ -85,7 +85,7 @@
     }
   },
   {
-    "id": "R07",
+    "id": "C07",
     "kind": "ownership",
     "title": "waterlogging with no clues",
     "holdout": false,
@@ -101,7 +101,7 @@
     }
   },
   {
-    "id": "R08",
+    "id": "C08",
     "kind": "ownership",
     "title": "unknown cover asset",
     "holdout": false,
@@ -118,7 +118,7 @@
     }
   },
   {
-    "id": "R09",
+    "id": "C09",
     "kind": "ownership",
     "title": "round cover wrong clue",
     "holdout": false,
@@ -133,7 +133,7 @@
     }
   },
   {
-    "id": "R10",
+    "id": "C10",
     "kind": "ownership",
     "title": "square cover wrong clue",
     "holdout": true,
@@ -148,7 +148,7 @@
     }
   },
   {
-    "id": "R11",
+    "id": "C11",
     "kind": "ownership",
     "title": "shape only",
     "holdout": false,
@@ -165,7 +165,7 @@
     }
   },
   {
-    "id": "R12",
+    "id": "C12",
     "kind": "ownership",
     "title": "wide road only",
     "holdout": false,
@@ -182,7 +182,7 @@
     }
   },
   {
-    "id": "R13",
+    "id": "C13",
     "kind": "ownership",
     "title": "NDMC area",
     "holdout": false,
@@ -196,7 +196,7 @@
     }
   },
   {
-    "id": "R14",
+    "id": "C14",
     "kind": "ownership",
     "title": "DDA asset",
     "holdout": true,
@@ -210,7 +210,7 @@
     }
   },
   {
-    "id": "R15",
+    "id": "C15",
     "kind": "ownership",
     "title": "Delhi Cantonment area",
     "holdout": false,
@@ -224,7 +224,7 @@
     }
   },
   {
-    "id": "R16",
+    "id": "C16",
     "kind": "ownership",
     "title": "conflicting asset and observation",
     "holdout": true,
@@ -299,7 +299,8 @@
     "input": {
       "action": "repeat_report"
     },
-    "expected": "offer link and allow separate"
+    "expected": "offer link and allow separate",
+    "status": "deferred"
   },
   {
     "id": "H07",
@@ -339,7 +340,8 @@
     "input": {
       "action": "start_rebuild_with_overlap"
     },
-    "expected": "wait with explanation"
+    "expected": "wait with explanation",
+    "status": "deferred"
   },
   {
     "id": "H11",

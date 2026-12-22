@@ -6,7 +6,7 @@ Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule
 
 Ten types: blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; construction debris. Offer Something else without forcing a match.
 
-Fixed rules choose the agency, confidence and fictional staff. AI sorts text and drafts grounded questions and notes, never chooses responsibility or advances work. Ask one extra question when ownership is Unsure, then use joint inspection if still unsure. Current responsibility, proof, late jobs, transfers and citizen confirmation come from immutable history. Include fictional same-road warnings and a demo CIFS feed.
+Fixed rules choose the agency, confidence and fictional staff. AI sorts text and drafts grounded questions and notes, never chooses responsibility or advances work. Ask one extra question when ownership is Unsure, then offer to a sole remaining agency as not confirmed or use joint inspection if two remain. Current responsibility, proof, late jobs, transfers and citizen confirmation come from immutable history. Include fictional same-road warnings and a demo CIFS feed.
 
 ## Stack and commands
 

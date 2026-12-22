@@ -6,3 +6,5 @@
 - [Stage 2 continuation and decisions](evidence/prompts/02d-continue.md)
 
 The two category screenshots supplied between approval and continuation are in `evidence/screenshots`. The Stage 1 chat transcript is pending, and has not been reconstructed.
+
+- [Stage 3A rules and handover](evidence/prompts/03a-1-rules-and-handover.md)

@@ -15,7 +15,7 @@ This is a design for a fictional Delhi demo. No database or app features exist y
 
 The ten types, bilingual labels, everyday terms, required questions and possible desks live in `data/problem-types.json`. Something else is an intake outcome, not a forced route. Rules operate on confirmed type, visible evidence, road type, area, cover shape and fictional exact-asset records. Each result carries rule ID, source, strength, reason, confidence and candidate agency or agencies. Evaluate outside coverage first; NDMC, Delhi Cantonment Board and DDA are outside the demo. Clearly outside Delhi is also outside. An unknown boundary remains Unsure, never a claim of ownership.
 
-Confident requires an applicable current official source covering all Delhi or an exact fictional asset record, without contradictions. Likely requires medium evidence, such as a historical document or local court order. Unsure means weak or unverified clues or contradictions. Ask one routing question and, if still Unsure between two supported agencies, start joint inspection. Shape and road width alone cannot yield Confident. Do not infer exclusive ownership from round or square covers.
+Confident requires an applicable current official source covering all Delhi or an exact fictional asset record, without contradictions. Likely requires medium evidence, such as a historical document or local court order. Unsure means weak or unverified clues or contradictions. Ask one routing question. If still Unsure with one supported agency, offer the job as not confirmed. With two supported agencies, start joint inspection. With no supported candidate, keep the report unresolved. Shape and road width alone cannot yield Confident. Do not infer exclusive ownership from round or square covers.
 
 | ID | Condition | Possible agency / desk | Evidence and strength | Reason |
 | --- | --- | --- | --- | --- |
@@ -29,6 +29,7 @@ Confident requires an applicable current official source covering all Delhi or a
 | R07 | Damaged road or road left dug up | Road owner or digging agency according to project setting | [Restoration research](ownership-research.md), medium | The recorded restoration arrangement determines the demo job. |
 | R08 | Garbage or construction debris | MCD sanitation, possible another owner | [MCD complaint channels](https://mcdonline.nic.in/portal/feedback), weak for specific asset | Reporting channel is not proof of duty. |
 | R09 | Waterlogging or conflicting clues | MCD, DJB or PWD, select two supported candidates for inspection | [Court order](https://delhihighcourt.nic.in/app/showFileJudgment/PMS05112026CW131902024_180928.pdf), medium | Cause and asset may be unknown. |
+| R10 | Blocked stormwater drain on a colony road | MCD engineering | [July 2025 High Court order, paras 7–9](https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf), medium | The order identifies MCD stormwater drains on the colony road in one case. Confirm the asset locally. |
 
 ## Jobs, proof and event transitions
 
@@ -38,7 +39,7 @@ A project has an ordered dependency graph. Templates are sewer repair → work c
 | --- | --- | --- | --- |
 | waiting | dependency check, server | All predecessors passed and no active dig hold | offered once to the server-selected agency and staff |
 | offered | accept, assigned agency | Matching project and agency | accepted |
-| offered/accepted/in progress | not ours, assigned agency | Reason and other supported agency required | offered to that agency with history; first refusal recorded |
+| offered/accepted/in progress | not ours, assigned agency | Reason and other supported agency required | offered to that agency with history and first refusal recorded. If the type is corrected, record it and rebuild the unfinished job template without discarding history |
 | offered | second refusal, receiving agency | Reason and other agency required | joint inspection by both; no third transfer |
 | accepted/sent back | start, assigned agency | Correct role | in progress |
 | in progress | submit, assigned agency | Note, sample completion photo and checklist all present | submitted for check |
@@ -52,7 +53,9 @@ An agency cannot close a complaint. Due dates mark offered work late if not acce
 
 ## Staff
 
-`data/demo-staff.json` is the sole staff roster. Names and contact codes are fictional and appear only on the agency desk. For each job the server chooses agency, then sub-department, problem type and ward, selecting the most junior eligible post with a deterministic ID tie-break. The server records only staff ID in the event and ignores browser-supplied staff IDs. A transfer repeats the selection at the receiving agency. Lateness derives an “escalated to” post by following `reportsTo`; it does not change the job's agency or assignee. Unknown staff/ward creates an explicit unassigned exception rather than inventing a person. I&FC entries are contacts only, never job assignees. Validate references and acyclic reporting chains. The 2017 sanitation chart includes Assistant Commissioner between superintendent and Deputy Commissioner. Real-world reporting lines and exact ward assignments remain unverified demo choices.
+`data/demo-staff.json` is the sole staff roster. Names and contact codes are fictional and appear only on the agency desk. For each job the server chooses agency, then sub-department, problem type and ward, selecting the most junior eligible post with a deterministic ID tie-break. The server records only staff ID in the event and ignores browser-supplied staff IDs. A transfer repeats the selection at the receiving agency. Lateness derives an “escalated to” post by following `reports_to`; it does not change the job's agency or assignee. Unknown staff/ward creates an explicit unassigned exception rather than inventing a person. I&FC entries are contacts only, never job assignees. Validate references and acyclic reporting chains. The 2017 sanitation chart includes Assistant Commissioner between superintendent and Deputy Commissioner. Real-world reporting lines and exact ward assignments remain unverified demo choices.
+
+For an already verified in-Delhi pin, use Demo Ward A west of longitude 77.23° E and Demo Ward B at or east of it. This is a fictional split. It does not establish Delhi coverage or any real ward.
 
 ## Architecture and data
 

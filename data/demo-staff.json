@@ -7,7 +7,7 @@
     "sub_department": "sanitation",
     "post": "Assistant Sanitary Inspector",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "MS02",
     "problem_types": [
       "garbage",
@@ -27,7 +27,7 @@
     "sub_department": "sanitation",
     "post": "Sanitary Inspector",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "MS03",
     "problem_types": [
       "garbage",
@@ -47,7 +47,7 @@
     "sub_department": "sanitation",
     "post": "Chief Sanitary Inspector",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "MS04",
     "problem_types": [
       "garbage",
@@ -67,7 +67,7 @@
     "sub_department": "sanitation",
     "post": "Sanitary Superintendent",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "MS05",
     "problem_types": [
       "garbage",
@@ -87,7 +87,7 @@
     "sub_department": "sanitation",
     "post": "Assistant Commissioner",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "MS06",
     "problem_types": [
       "garbage",
@@ -107,7 +107,7 @@
     "sub_department": "sanitation",
     "post": "Deputy Commissioner",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": null,
     "problem_types": [
       "garbage",
@@ -127,7 +127,7 @@
     "sub_department": "engineering",
     "post": "Junior Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "ME02",
     "problem_types": [
       "sewer",
@@ -154,7 +154,7 @@
     "sub_department": "engineering",
     "post": "Assistant Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "ME03",
     "problem_types": [
       "sewer",
@@ -181,7 +181,7 @@
     "sub_department": "engineering",
     "post": "Executive Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "ME04",
     "problem_types": [
       "sewer",
@@ -208,7 +208,7 @@
     "sub_department": "engineering",
     "post": "Superintending Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": null,
     "problem_types": [
       "sewer",
@@ -235,7 +235,7 @@
     "sub_department": "engineering",
     "post": "Junior Engineer for sewers",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "DJ03",
     "problem_types": [
       "sewer",
@@ -256,7 +256,7 @@
     "sub_department": "engineering",
     "post": "Junior Engineer for water",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "DJ03",
     "problem_types": [
       "water_leak"
@@ -275,7 +275,7 @@
     "sub_department": "engineering",
     "post": "Assistant Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "DJ04",
     "problem_types": [
       "sewer",
@@ -302,7 +302,7 @@
     "sub_department": "engineering",
     "post": "Executive Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "DJ05",
     "problem_types": [
       "sewer",
@@ -329,7 +329,7 @@
     "sub_department": "engineering",
     "post": "Superintending Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": "DJ06",
     "problem_types": [
       "sewer",
@@ -356,7 +356,7 @@
     "sub_department": "engineering",
     "post": "Chief Engineer",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": null,
     "problem_types": [
       "sewer",
@@ -559,7 +559,7 @@
     "sub_department": "inspection",
     "post": "Demo Inspector",
     "zone": "Demo Zone A",
-    "ward": "Demo Ward A",
+    "ward": "Demo Ward A and B",
     "reports_to": null,
     "problem_types": [
       "sewer",
