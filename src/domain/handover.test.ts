@@ -305,3 +305,63 @@ describe('seed walkthroughs', () => {
     });
   });
 });
+
+it('allows a joint inspector to name a third agency only with proof and a reason', () => {
+  const moved = send(sewerProject(), transfer);
+  const joint = send(moved, { ...transfer, id: 'second', actor: 'MCD', target: 'DJB', reason: 'Disputed' });
+  const action = { id: 'third', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'PWD', proof } as const;
+  expect(draft(joint, action).ok).toBe(false);
+  expect(draft(joint, { ...action, proof: undefined, reason: 'Pipe recorded' }).ok).toBe(false);
+  expect(projectState(send(joint, { ...action, reason: 'Pipe recorded' }), startDay).jobs[0]).toMatchObject({
+    status: 'offered', agency: 'PWD',
+  });
+});
+
+it('starts a new due period when a check fails or the citizen reopens a job', () => {
+  const submitted = submit(singleProject());
+  const failed = send(submitted, { id: 'late-fail', type: 'fail', actor: 'Inspector', jobId: 'test-J1', reason: 'Sample' }, laterDay);
+  const reopened = send(passed(submitted), { id: 'reopen', type: 'not_fixed', actor: 'Citizen', reason: 'Sample' }, laterDay);
+  for (const history of [failed, reopened]) {
+    expect(projectState(history, laterDay).jobs[0]).toMatchObject({ status: 'sent_back', dueDay: '2026-12-08', late: false });
+  }
+});
+
+it('tells the inspector when an unassigned road job can start and then offers it', () => {
+  const initial = fixtureProject({
+    id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+    report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' }, restoration: 'road_owner',
+  });
+  const action = { id: 'owner', type: 'assign_road_owner', actor: 'Inspector', jobId: 'test-J2', target: 'PWD', reason: 'Road record' } as const;
+  expect(draft(initial, action).ok).toBe(false);
+  const ready = passed(submit(initial));
+  expect(publicProject(ready, startDay).jobs[1]).toMatchObject({ notice: 'Road owner needed' });
+  expect(draft(ready, { ...action, reason: undefined }).ok).toBe(false);
+  expect(draft(ready, { ...action, actor: 'DJB' }).ok).toBe(false);
+  expect(projectState(send(ready, action), startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'PWD' });
+});
+
+it('publishes fixed reasons and acting posts while keeping notes private', () => {
+  const action = { ...transfer, reasonCode: 'different_asset', reason: 'typed private note' } as const;
+  const moved = send(sewerProject(), action);
+  const rejected = send(submit(moved, 'test-J1', 'MCD'), {
+    id: 'fail', type: 'fail', actor: 'Inspector', jobId: 'test-J1', reasonCode: 'work_incomplete', reason: 'typed private note',
+  } as const);
+  const reopened = send(passed(submit(singleProject())), {
+    id: 'reopen', type: 'not_fixed', actor: 'Citizen', reasonCode: 'other', reason: 'typed private note',
+  } as const);
+  expect(publicProject(rejected, startDay).history).toEqual(expect.arrayContaining([
+    expect.objectContaining({ reason: 'Different asset', agency: 'DJB', subDepartment: 'engineering', post: 'Junior Engineer for sewers' }),
+    expect.objectContaining({ reason: 'Work incomplete', agency: 'Independent', subDepartment: 'inspection', post: 'Demo Inspector' }),
+  ]));
+  expect(publicProject(reopened, startDay).history.at(-1)).toMatchObject({ reason: 'Other', post: 'Citizen' });
+  expect(JSON.stringify([publicProject(rejected, startDay), publicProject(reopened, startDay)])).not.toContain('typed private note');
+});
+
+it('prevents nested edits to returned project history', () => {
+  const history = sewerProject();
+  const created = history[0];
+  if (created.type !== 'created') throw new Error('Missing creation');
+  expect(Reflect.set(created.details, 'road', 'Changed')).toBe(false);
+  expect(Reflect.set(created.jobs[0], 'agency', 'MCD')).toBe(false);
+  expect(Reflect.set(history, 0, null)).toBe(false);
+});
