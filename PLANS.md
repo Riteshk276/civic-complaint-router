@@ -48,3 +48,6 @@ Part A boundary follow-up verified locally at 2026-12-22 17:38:59 IST.
 Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
 
 Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.
+
+Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
+Setup work started at 2026-12-22 17:58:01 IST and local verification ended at 2026-12-22 18:17:27 IST. This includes the pause for dashboard sign-in changes.

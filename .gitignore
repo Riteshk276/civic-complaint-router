@@ -23,3 +23,7 @@ service-account*.json
 # Generated frontend files
 node_modules/
 dist/
+
+# Cloudflare local state
+.wrangler/
+.dev.vars*
