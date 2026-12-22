@@ -1,4 +1,8 @@
-import { loadEnvFile } from 'node:process';
+import process, { loadEnvFile } from 'node:process';
+import console from 'node:console';
+import { URL } from 'node:url';
+
+const { fetch, AbortSignal } = globalThis;
 
 try {
   loadEnvFile('.env.local');
