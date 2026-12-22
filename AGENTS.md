@@ -10,7 +10,7 @@ Fixed rules choose the agency, confidence and fictional staff. AI sorts text and
 
 ## Stack and commands
 
-React, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Vercel static hosting. Four screens are Report, Project timeline, Agency desk and Closures. Ask before adding another service or large library.
+React, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Cloudflare Workers static assets. Four screens are Report, Project timeline, Agency desk and Closures. Ask before adding another service or large library.
 
 - Setup: `npm ci`
 - Local development: `npm run dev`

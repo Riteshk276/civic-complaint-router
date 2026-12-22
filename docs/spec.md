@@ -59,7 +59,7 @@ For an already verified in-Delhi pin, use Demo Ward A west of longitude 77.23° 
 
 ## Architecture and data
 
-React, Vite, TypeScript, vite-plugin-pwa, Vitest, Playwright, Leaflet and OpenStreetMap run on Vercel static hosting. Supabase provides anonymous authentication, Postgres, private storage and three Edge Functions. Only the Supabase URL and publishable key are browser settings. No Supabase secret or model key uses a VITE_ variable. Migrations later live in `supabase/migrations`. This stage creates no database.
+React, Vite, TypeScript, vite-plugin-pwa, Vitest, Playwright, Leaflet and OpenStreetMap run on Cloudflare Workers static assets. Supabase provides anonymous authentication, Postgres, private storage and three Edge Functions. Only the Supabase URL and publishable key are browser settings. No Supabase secret or model key uses a VITE_ variable. Migrations later live in `supabase/migrations`. This stage creates no database.
 
 | Table | Draft fields | Read | Change |
 | --- | --- | --- | --- |

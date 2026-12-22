@@ -38,3 +38,5 @@ Record start and end of each part, including the date. An implementation end mar
 | Part | Start | Local end |
 | --- | --- | --- |
 | Stage 2 fixes | 2026-12-22 17:27:11 IST | 2026-12-22 17:28:02 IST |
+
+Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
