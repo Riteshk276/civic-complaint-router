@@ -245,7 +245,8 @@
     "demo_contact_code": "DEMO-301",
     "demo": true,
     "job_eligible": true,
-    "post_source": "https://delhijalboard.delhi.gov.in/sites/default/files/inline-files/sap_2026.pdf"
+    "post_source": "https://delhijalboard.delhi.gov.in/sites/default/files/inline-files/sap_2026.pdf",
+    "post_note": "The Junior Engineer rank is sourced; this exact sewer/water specialisation is an unverified demo assignment."
   },
   {
     "id": "DJ02",
@@ -263,7 +264,8 @@
     "demo_contact_code": "DEMO-302",
     "demo": true,
     "job_eligible": true,
-    "post_source": "https://delhijalboard.delhi.gov.in/sites/default/files/inline-files/sap_2026.pdf"
+    "post_source": "https://delhijalboard.delhi.gov.in/sites/default/files/inline-files/sap_2026.pdf",
+    "post_note": "The Junior Engineer rank is sourced; this exact sewer/water specialisation is an unverified demo assignment."
   },
   {
     "id": "DJ03",
