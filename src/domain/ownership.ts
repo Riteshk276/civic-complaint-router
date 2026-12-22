@@ -1,5 +1,6 @@
 import catalog from '../../data/problem-types.json';
 import roster from '../../data/demo-staff.json';
+import seeds from '../../data/seed-projects.json';
 
 export type Agency = 'MCD' | 'DJB' | 'PWD';
 export type Ward = 'Demo Ward A' | 'Demo Ward B';
@@ -11,6 +12,7 @@ export interface ReportClues {
   problem_type?: unknown;
   area?: unknown;
   coverage?: unknown;
+  asset_id?: unknown;
   asset_owner?: unknown;
   conflicting_owner?: unknown;
   road_type?: unknown;
@@ -73,16 +75,28 @@ function outsideCoverage(input: ReportClues): Match | undefined {
   }
 }
 
+export interface DemoAssetRecord {
+  id: string;
+  problemType: string;
+  owner: Agency;
+  source: string;
+}
+
+const demoAssets: readonly DemoAssetRecord[] = seeds.flatMap(seed => {
+  const owner = toAgency(seed.asset_owner);
+  return owner ? [{ id: seed.id, problemType: seed.problem_type, owner, source: 'data/seed-projects.json' }] : [];
+});
+
 const exactAssetEvidence: RuleEvidence = {
   id: 'R01', strength: 'strong', sources: ['data/seed-projects.json'],
   reason: 'The fictional asset record identifies this agency.',
 };
 
-function exactAsset(input: ReportClues): Match | undefined {
-  const owner = toAgency(input.asset_owner);
+function exactAsset(input: ReportClues, record: DemoAssetRecord | undefined): Match | undefined {
+  const owner = record?.owner;
   const competing = toAgency(input.conflicting_owner);
-  if (owner && (!competing || competing === owner)) {
-    return { evidence: exactAssetEvidence, agencies: [owner], confidence: 'Confident' };
+  if (record && owner && (!competing || competing === owner)) {
+    return { evidence: { ...exactAssetEvidence, sources: [record.source] }, agencies: [owner], confidence: 'Confident' };
   }
 }
 
@@ -157,23 +171,31 @@ function typeMatch(input: ReportClues): Match {
   }
 }
 
-export function findAgency(input: ReportClues): OwnershipResult {
+export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[] = demoAssets): OwnershipResult {
+  const record = assets.find(asset => asset.id === input.asset_id && asset.problemType === input.problem_type);
+  const claimedOwner = toAgency(input.asset_owner);
+  const competingOwner = record && claimedOwner !== record.owner ? claimedOwner : undefined;
   const clues = {
     ...input,
     coverage: input.coverage === 'unknown' && ['inside', 'outside'].includes(label(input.follow_up?.coverage))
       ? label(input.follow_up?.coverage) : input.coverage,
     road_type: typeof input.follow_up?.road_type === 'string' ? input.follow_up.road_type : input.road_type,
     cleaned_by: toAgency(input.follow_up?.cleaned_by) ?? input.cleaned_by,
-    conflicting_owner: toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
+    asset_owner: record?.owner ?? input.asset_owner,
+    conflicting_owner: competingOwner ?? toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
   };
   const knownType = catalog.some(problem => problem.id === clues.problem_type);
   const unknownCoverage = clues.coverage === 'unknown'
     ? match('R13', 'unverified', [], 'This pin has not been confirmed inside Delhi.', [], 'Unsure',
       'Is the pin inside Delhi?')
     : undefined;
-  const selected = outsideCoverage(clues)
+  const unverifiedOwner = !record && claimedOwner && knownType
+    ? match('R14', 'unverified', [], 'The reported agency has no matching fictional asset record.', [claimedOwner])
+    : undefined;
+  const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
-    ?? (knownType ? exactAsset(clues) ?? districtOrConflict(clues) : undefined)
+    ?? (knownType ? exactAsset(clues, record) ?? districtOrConflict(clues) : undefined)
+    ?? unverifiedOwner
     ?? typeMatch(clues);
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';

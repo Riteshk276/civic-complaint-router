@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../evals/cases.json';
 import catalog from '../../data/problem-types.json';
-import { findAgency, pickStaff, wardForPin } from './ownership';
+import { findAgency, pickStaff, toAgency, wardForPin, type ReportClues } from './ownership';
 
 const developmentCases = cases.filter(entry => !entry.holdout && entry.kind === 'ownership');
 const wards = ['Demo Ward A', 'Demo Ward B'] as const;
 
+// The development fixtures label asset_owner as the owner in their fictional inventory.
+function findFromFixture(clues: ReportClues) {
+  const owner = toAgency(clues.asset_owner);
+  const type = clues.problem_type;
+  if (!owner || typeof type !== 'string') return findAgency(clues);
+  return findAgency({ ...clues, asset_id: 'fixture' }, [
+    { id: 'fixture', problemType: type, owner, source: 'evals/cases.json' },
+  ]);
+}
+
 describe('ownership development cases', () => {
   it.each(developmentCases)('$id $title', entry => {
     const expected = entry.expected as { agency: string | string[]; confidence: string | null };
-    const result = findAgency(entry.input);
+    const result = findFromFixture(entry.input);
     expect(result.agencies.map(candidate => candidate.agency)).toEqual(
       expected.agency === 'outside coverage' ? [] : [expected.agency].flat(),
     );
@@ -36,10 +46,11 @@ describe('ownership rule boundaries', () => {
     ['R10', { problem_type: 'storm_drain', road_type: 'colony road' }, { problem_type: 'storm_drain', road_type: 'PWD' }],
     ['R11', { problem_type: 'something_else' }, { problem_type: 'garbage' }],
     ['R12', { problem_type: 'storm_drain' }, { problem_type: 'storm_drain', road_type: 'colony road' }],
+    ['R14', { problem_type: 'cover', asset_owner: 'DJB' }, { problem_type: 'cover', asset_owner: 'DJB' }],
     ['R13', { problem_type: 'sewer', asset_owner: 'DJB', coverage: 'unknown' }, { problem_type: 'sewer', coverage: 'inside' }],
   ] as const)('%s has a matching and a contradicting case', (id, match, contradict) => {
-    expect(findAgency(match).rules.map(rule => rule.id)).toContain(id);
-    expect(findAgency(contradict).rules.map(rule => rule.id)).not.toContain(id);
+    expect((id === 'R14' ? findAgency(match) : findFromFixture(match)).rules.map(rule => rule.id)).toContain(id);
+    expect(findFromFixture(contradict).rules.map(rule => rule.id)).not.toContain(id);
   });
 
   it('routes the colony example to MCD as Likely, with the July 2025 source', () => {
@@ -78,6 +89,14 @@ describe('ownership rule boundaries', () => {
     expect(findAgency({ problem_type: 'cover', asset_owner: 'I&FC' })).toMatchObject({
       agencies: [], disposition: 'outside_coverage',
     });
+  });
+
+  it('treats an owner without a matching asset record as an unverified clue', () => {
+    expect(findAgency({ problem_type: 'sewer', asset_owner: 'DJB' })).toMatchObject({
+      confidence: 'Unsure', disposition: 'ask',
+    });
+    expect(findAgency({ problem_type: 'cover', asset_id: 'DEMO02', asset_owner: 'DJB' }).confidence).toBe('Unsure');
+    expect(findAgency({ problem_type: 'sewer', asset_id: 'DEMO02' }).confidence).toBe('Confident');
   });
 
   it('waits for coverage confirmation when the boundary is explicitly unknown', () => {

@@ -41,3 +41,5 @@ Record start and end of each part, including the date. An implementation end mar
 | Part A ownership | 2026-12-22 17:29:21 IST | 2026-12-22 17:31:05 IST |
 
 Part A boundary follow-up verified locally at 2026-12-22 17:38:59 IST.
+
+Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
