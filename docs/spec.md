@@ -32,6 +32,7 @@ Confident requires an applicable current official source covering all Delhi or a
 | R10 | Blocked stormwater drain on a colony road | MCD engineering | [July 2025 High Court order, paras 7–9](https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf), medium | The order identifies MCD stormwater drains on the colony road in one case. Confirm the asset locally. |
 | R11 | Type absent or outside the catalog | No agency | Unverified | Ask for the problem type and keep it unresolved if still unknown. |
 | R12 | Storm drain on an unknown road type | MCD or PWD engineering | Unverified | Ask whether this is a colony or PWD road. |
+| R13 | Coverage explicitly unknown | No agency | Unverified | Ask whether the pin is inside Delhi and leave it unresolved until coverage is known. |
 
 ## Jobs, proof and event transitions
 

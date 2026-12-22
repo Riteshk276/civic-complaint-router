@@ -26,4 +26,3 @@ Error: Cannot find module './handover' imported from ./src/domain/handover.test.
       Tests  no tests
    Start at  17:32:52
    Duration  157ms (worker 97%, environment 3%)
-

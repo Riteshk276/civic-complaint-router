@@ -26,4 +26,3 @@ Error: Cannot find module './ownership' imported from ./src/domain/ownership.tes
       Tests  no tests
    Start at  17:29:27
    Duration  151ms (worker 97%, environment 3%)
-
