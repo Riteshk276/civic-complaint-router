@@ -60,7 +60,7 @@
   {
     "id": "DEMO02",
     "demo": true,
-    "scenario": "late",
+    "scenario": "late_ready_for_handover",
     "road": "Demo Road B",
     "ward": "Demo Ward A",
     "location": {
@@ -80,6 +80,17 @@
         "staff_id": "MS01",
         "depends_on": [],
         "due_day": "2026-12-04",
+        "sample_proof": null
+      },
+      {
+        "id": "DEMO02-J2",
+        "kind": "inspection follow-up",
+        "agency": "MCD",
+        "staff_id": "MS01",
+        "depends_on": [
+          "DEMO02-J1"
+        ],
+        "due_day": "2026-12-10",
         "sample_proof": null
       }
     ],
@@ -106,6 +117,29 @@
         "agency": "MCD",
         "staff_id": "MS01",
         "job_id": "DEMO02-J1"
+      },
+      {
+        "id": "DEMO02-E4",
+        "type": "job_started",
+        "day": "2026-12-03",
+        "agency": "MCD",
+        "staff_id": "MS01",
+        "job_id": "DEMO02-J1"
+      },
+      {
+        "id": "DEMO02-E5",
+        "type": "proof_submitted",
+        "day": "2026-12-05",
+        "agency": "MCD",
+        "staff_id": "MS01",
+        "job_id": "DEMO02-J1",
+        "proof": {
+          "note": "Fictional cleaning complete",
+          "photo": "sample-placeholder",
+          "checklist": [
+            "site checked"
+          ]
+        }
       }
     ],
     "story": "Fictional sample",
