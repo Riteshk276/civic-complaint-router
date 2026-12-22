@@ -22,7 +22,7 @@ export interface ReportClues {
   road_owner?: unknown;
   digging_agency?: unknown;
   restoration?: unknown;
-  follow_up?: Readonly<{ coverage?: unknown; road_type?: unknown; cleaned_by?: unknown; conflicting_owner?: unknown }>;
+  follow_up?: Readonly<{ coverage?: unknown; agency?: unknown; water_source?: unknown; road_type?: unknown; cleaned_by?: unknown; conflicting_owner?: unknown }>;
 }
 
 interface RuleEvidence {
@@ -157,9 +157,12 @@ function typeMatch(input: ReportClues): Match {
     case 'road_damage':
     case 'road_dug': {
       const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
+      const clue = roadType === 'pwd' || roadType === 'pwd road' ? 'PWD'
+        : roadType === 'colony' || roadType === 'colony road' ? 'MCD' : undefined;
+      if (!owner && clue) return match('R07', 'unverified', [], 'The road type is a clue to who maintains it.', [clue]);
       return match('R07', 'medium', ['docs/ownership-research.md'],
         owner ? 'The fictional restoration setting identifies who rebuilds the road.' : 'Road width alone cannot identify who should rebuild it.',
-        owner ? [owner] : ['MCD', 'PWD'], owner ? 'Likely' : 'Unsure');
+        owner ? [owner] : ['MCD', 'PWD'], owner ? 'Likely' : 'Unsure', 'Is this a PWD road or a colony road?');
     }
     case 'garbage':
     case 'debris':
@@ -175,11 +178,12 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const record = assets.find(asset => asset.id === input.asset_id && asset.problemType === input.problem_type);
   const claimedOwner = toAgency(input.asset_owner);
   const competingOwner = record && claimedOwner !== record.owner ? claimedOwner : undefined;
+  const answeredRoadType = label(input.follow_up?.road_type);
   const clues = {
     ...input,
     coverage: input.coverage === 'unknown' && ['inside', 'outside'].includes(label(input.follow_up?.coverage))
       ? label(input.follow_up?.coverage) : input.coverage,
-    road_type: typeof input.follow_up?.road_type === 'string' ? input.follow_up.road_type : input.road_type,
+    road_type: ['pwd', 'pwd road', 'colony', 'colony road'].includes(answeredRoadType) ? answeredRoadType : input.road_type,
     cleaned_by: toAgency(input.follow_up?.cleaned_by) ?? input.cleaned_by,
     asset_owner: record?.owner ?? input.asset_owner,
     conflicting_owner: competingOwner ?? toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
@@ -192,16 +196,27 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const unverifiedOwner = !record && claimedOwner && knownType
     ? match('R14', 'unverified', [], 'The reported agency has no matching fictional asset record.', [claimedOwner])
     : undefined;
+  const namedAgency = toAgency(input.follow_up?.agency);
+  const reportedAgency = namedAgency && knownType
+    ? match('R14', 'unverified', [], 'The follow-up named an agency whose responsibility remains unconfirmed.', [namedAgency])
+    : undefined;
+  const waterSource = label(input.follow_up?.water_source);
+  const sourceTypes = new Map([['sewage', 'sewer'], ['pipe water', 'water_leak'],
+    ['pipe', 'water_leak'], ['water from a pipe', 'water_leak'], ['rainwater', 'storm_drain']]);
+  const refinedType = sourceTypes.get(waterSource);
+  const waterRoute = clues.problem_type === 'waterlogging' && refinedType
+    ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
-    ?? (knownType ? exactAsset(clues, record) ?? districtOrConflict(clues) : undefined)
+    ?? (knownType ? exactAsset(clues, record) ?? reportedAgency ?? waterRoute ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
     ?? typeMatch(clues);
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
   else if (confidence === 'Unsure') {
-    if (!input.follow_up) disposition = 'ask';
+    if (evidence.id === 'R08') disposition = 'offer_unconfirmed';
+    else if (!input.follow_up) disposition = 'ask';
     else if (agencies.length === 2) disposition = 'joint_inspection';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }

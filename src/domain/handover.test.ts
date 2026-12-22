@@ -159,7 +159,7 @@ describe('project transitions', () => {
     });
     expect(draft(history, { ...transfer, id: 'refusal-3' })).toMatchObject({ ok: false, history });
     const assigned = send(history, {
-      id: 'inspection', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'DJB', proof,
+      id: 'inspection', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'DJB', proof, reason: 'Verified ownership',
     });
     expect(projectState(assigned, startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'DJB' });
     expect(draft(assigned, { ...transfer, id: 'refusal-4' }).ok).toBe(false);
