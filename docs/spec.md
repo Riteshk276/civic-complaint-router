@@ -78,3 +78,15 @@ Development uses Gemini 3.5 Flash-Lite with invented text only, subject to avail
 Design at 360 px first with responsive layout, readable contrast, visible focus, labelled controls, keyboard operation, accessible status announcements and Hindi/English support. Installable manifest, icons and service worker cache only the app shell and safe static assets. Offline the app opens and retains unfinished text on the device, clearly saying a connection is required to send. Never cache private photos or project data in the service worker. Do not queue background submissions. Offer an update button when a new version is ready and concise iPhone Add to Home Screen help.
 
 Handle unsupported location, decode failure, offline, expiry, unknown agency, invalid role, invalid transition, repeated request, refused check, absent proof, unavailable model and limits with specific actionable feedback. Protect against double submission and preserve draft text where appropriate. Real agency integrations, real reports, AI photo analysis, real asset records, real identity accounts and all other cities are outside scope.
+
+## Model comparison checked 22 December 2026
+
+The OpenRouter model API returned all three requested IDs with structured output and reasoning parameters. Prices below are dollars per million input/output tokens, before any other fees. They can change. Require an eligible provider satisfying the data policy, structured-output and maximum-price settings at request time.
+
+| Model ID | Input | Output | Available parameters |
+| --- | --- | --- | --- |
+| `qwen/qwen4-35b-a3b` | $0.020 | $0.150 | structured outputs, reasoning, maximum tokens |
+| `mistralai/mistral-5-nano` | $0.042 | $0.120 | structured outputs, reasoning, maximum tokens |
+| `deepseek/deepseek-v4.1-flash-1214` | $0.034 | $0.460 | structured outputs, reasoning, maximum tokens |
+
+Start provider evaluation with Qwen, then compare actual Hindi and mixed-language cases and total prompt/output costs before selecting. The server-side model setting must remain changeable. Do not spend beyond the $5 total budget; apply a stricter key credit limit and transactional request caps. [OpenRouter model API](https://openrouter.ai/api/v1/models), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection), [reasoning controls](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens).

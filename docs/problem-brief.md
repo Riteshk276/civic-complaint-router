@@ -36,7 +36,7 @@ The ten demo types are blocked or overflowing sewer; sewage or silt left on the 
 
 - **Coverage** — Delhi only, with MCD, DJB and PWD. Show a clear outside-coverage message for NDMC, Delhi Cantonment Board, DDA and any other unsupported jurisdiction.
 - **Report** — A mobile-friendly flow takes a sample photo, the resident's description and a few answers. Fixed rules return the probable agency, the reason and a confidence level of Confident, Likely or Unsure. An Unsure result triggers one more question. If it stays Unsure, the first job is a joint inspection by the two possible agencies.
-- **Handover** — Each accepted report becomes a project with ordered jobs. Proof of completion opens the next job automatically. The project records who is responsible for restoring the road.
+- **Handover** — Each accepted report becomes a project with ordered jobs. A passed check of completion proof opens the next job automatically. The project records who is responsible for restoring the road.
 - **Tracking** — The public timeline shows completed steps, the current step, the responsible agency or agencies and any job that is late.
 - **Overlap and closures** — Warn when another underground job is planned on the same road. Make a sample CIFS road-closure feed available for the demo.
 - **Router agent** — Turn a resident's words into a structured report, ask for missing details, and draft handover notes and updates. Fixed rules control agency selection, confidence and job transitions.
@@ -50,7 +50,7 @@ Real complaint submissions, agency connections, real project data, real identity
 
 | Risk | How the demo should handle it |
 | --- | --- |
-| A weak clue looks like certainty. | Give a plain-language reason and confidence level. Use road width only as a clue and keep cover shape out of agency selection. |
+| A weak clue looks like certainty. | Give a plain-language reason and confidence level. Use road width only as a clue and treat cover shape only as an unverified clue. |
 | Assets on one road have different maintainers. | Keep the drain, sewer and road responsibilities separate. Use coverage checks and the joint-inspection path for ambiguity within scope. |
 | The next job opens before a repair is complete or opens twice. | Require proof and test repeated completion of the same job. |
 | A project needs a different road restoration arrangement. | Record the restoration assignment on each made-up project and exercise both arrangements in the demo. |
