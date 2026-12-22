@@ -7,6 +7,7 @@
 # Local settings and credentials
 .env
 .env.*
+!.env.example
 .envrc
 .direnv/
 *.key
