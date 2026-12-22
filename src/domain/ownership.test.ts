@@ -132,3 +132,24 @@ describe('staff coverage', () => {
     expect(pickStaff('I&FC', 'flood control', 'cover', wards[0])).toBeNull();
   });
 });
+
+it('uses useful follow-up answers and keeps the fallback when the answer is unknown', () => {
+  for (const water_source of ['sewage', 'pipe water']) {
+    expect(findAgency({ problem_type: 'waterlogging', follow_up: { water_source } })).toMatchObject({
+      agencies: [{ agency: 'DJB' }],
+    });
+  }
+  expect(findAgency({ problem_type: 'waterlogging', road_type: 'colony', follow_up: { water_source: 'rainwater' } })).toMatchObject({
+    agencies: [{ agency: 'MCD' }], confidence: 'Likely',
+  });
+  expect(findAgency({ problem_type: 'cover', follow_up: { agency: 'PWD' } })).toMatchObject({
+    agencies: [{ agency: 'PWD' }], disposition: 'offer_unconfirmed',
+  });
+  expect(findAgency({ problem_type: 'road_damage', follow_up: { road_type: 'PWD road' } })).toMatchObject({
+    agencies: [{ agency: 'PWD' }],
+  });
+  expect(findAgency({ problem_type: 'waterlogging', follow_up: { water_source: "I'm not sure" } }).disposition).toBe('joint_inspection');
+  for (const problem_type of ['garbage', 'debris']) {
+    expect(findAgency({ problem_type })).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
+  }
+});

@@ -8,7 +8,7 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 2 | Catalog and deterministic report chat | 2 h | planned | Ten bilingual types, picture choices, Something else and four accessible questions work offline without AI. |
 | 3 | Private reports, location and photo | 3 h | planned | Anonymous owner can confirm a pin, resize a safe photo and save private report details with RLS. |
 | 4 | Fixed ownership and staff rules | 3 h | rules implemented | Rule confidence, follow-up, joint inspection, outside coverage and deterministic staff assignment pass cases. |
-| 5 | Event history and transitions | 4 h | planned | Idempotent server actions enforce role, proof, checks, transfers, two-refusal inspection and immutable history. |
+| 5 | Event history and transitions | 4 h | domain implemented | Idempotent server actions enforce role, proof, checks, transfers, two-refusal inspection and immutable history. |
 | 6 | Timeline, agency desk and citizen confirmation | 3 h | planned | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
 | 7 | Seed projects and role switch | 2 h | planned | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
 | 8 | AI sorting | 3 h | planned | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
@@ -39,7 +39,12 @@ Record start and end of each part, including the date. An implementation end mar
 | --- | --- | --- |
 | Stage 2 fixes | 2026-12-22 17:27:11 IST | 2026-12-22 17:28:02 IST |
 | Part A ownership | 2026-12-22 17:29:21 IST | 2026-12-22 17:31:05 IST |
+| Part B handover | 2026-12-22 17:31:16 IST | 2026-12-22 17:37:35 IST |
+
+PR #16 merged at 2026-12-22 17:29:19 IST after CI. Part A test drafting began before branch creation, while Stage 2 CI was running.
 
 Part A boundary follow-up verified locally at 2026-12-22 17:38:59 IST.
 
 Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
+
+Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.
