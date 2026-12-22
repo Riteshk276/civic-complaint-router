@@ -26,6 +26,12 @@ Waze documents CIFS for partner feeds that can include road closures. The demo w
 
 See [ownership research](ownership-research.md) for the source checks, limits and open questions.
 
+## Observations from the requester
+
+The requester’s two MCD 311 screenshots from 22 December 2026 show 15 top-level categories and 18 options under Cleanliness. They include “Sewerage or Storm Water Overflow”, while the options do not clearly identify silt left on a road after cleaning. The other 14 categories were not opened. The app provides a tracking link. In one November 2026 complaint, the requester reports that the record was closed with a response naming DJB, with no transfer or stage-by-stage progress shown. The requester says the problem remained unfixed and they complained repeatedly. Their observation that people may give up is personal experience, not a measured rate. The complaint images contain personal information and are not retained in this repo.
+
+The ten demo types are blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; and construction debris. Something else preserves unmatched words. A fictional roster demonstrates assignment and escalation; public views omit fictional staff names and contact codes.
+
 ## In scope
 
 - **Coverage** — Delhi only, with MCD, DJB and PWD. Show a clear outside-coverage message for NDMC, Delhi Cantonment Board, DDA and any other unsupported jurisdiction.
@@ -38,7 +44,7 @@ See [ownership research](ownership-research.md) for the source checks, limits an
 
 ## Out of scope
 
-Real complaint submissions, agency connections, real project data, user accounts, AI photo reading, feed submission to Google or Waze, and places outside Delhi. Areas and assets run by agencies outside the three-agency scope are also excluded.
+Real complaint submissions, agency connections, real project data, real identity accounts, AI photo reading, feed submission to Google or Waze, and places outside Delhi. Areas and assets run by agencies outside the three-agency scope are also excluded.
 
 ## Risks
 
@@ -56,8 +62,8 @@ Real complaint submissions, agency connections, real project data, user accounts
 
 These are checks for later stages. Stage 1 defines them.
 
-1. Across eight made-up projects, cover all five report types, all three confidence levels, both road restoration arrangements, a late job, a same-road conflict and a closure. Include an outside-coverage check in the demo.
-2. Repeating the same structured report gives the same route, confidence and reason. Width or shape alone cannot produce an agency assignment. A known outside-coverage location shows the coverage message and creates no assigned work.
+1. Across eight made-up projects, exercise the ten report types across the seed projects and additional test cases, all three confidence levels, both road restoration arrangements, a late job, a same-road conflict and a closure. Include an outside-coverage check in the demo.
+2. Repeating the same structured report gives the same route, confidence and reason. Width or shape alone cannot produce a Confident assignment. A known outside-coverage location shows the coverage message and creates no assigned work.
 3. For an ambiguous in-scope report, the app asks one extra question. If the answer leaves the route Unsure, the first job names both candidate agencies for joint inspection.
 4. An unfinished job or a completion missing proof leaves the next job closed. Valid completion opens the next job once, with the project-specific agency. The public timeline shows the change and marks only open jobs past their due date as late.
 5. A second planned underground job on the same road produces a warning. A job on a different road produces no same-road warning.

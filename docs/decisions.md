@@ -17,3 +17,5 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 | 2026-12-22 | Adopt the revised problem statement and demonstrate sorting, routing and proof-based handover through citizen confirmation. | The requester updated the product story and identified ambiguous categories and a complaint closed without an observed transfer. | Treat AI sorting alone as the complete product. |
 | 2026-12-22 | Keep fictional staff in one demo file and use fixed staff assignment rules. | Show responsibility and escalation without publishing personal contacts. | Use AI to choose a person or put staff in a database table. |
 | 2026-12-22 | Cut repeat matching, the closures map, dig warnings, then AI-written questions and notes in that order. Keep AI sorting, transfers, proof and citizen confirmation. | The requester made sorting part of the core demo. | Cut AI sorting. |
+
+| 2026-12-22 | Include the Assistant Commissioner in the sanitation chain, for 25 fictional staff total. | The 2017 chart places that post between Sanitary Superintendent and Deputy Commissioner. | Skip the intermediate post. |
