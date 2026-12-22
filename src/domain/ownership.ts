@@ -86,13 +86,100 @@ function exactAsset(input: ReportClues): Match | undefined {
   }
 }
 
+const djbGrievances = 'https://delhijalboard.delhi.gov.in/jalboard/grievance-redressal-mechanism';
+const localCourtOrder = 'https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf';
+const assetQuestion = 'Is there a sign or asset record showing who looks after it?';
+
+function match(
+  id: string, strength: Strength, sources: string[], reason: string, agencies: Agency[],
+  confidence: Confidence = 'Unsure', question = assetQuestion,
+): Match {
+  return { evidence: { id, strength, sources, reason }, agencies, confidence, question };
+}
+
+function districtOrConflict(input: ReportClues): Match | undefined {
+  const asset = toAgency(input.asset_owner);
+  const competing = toAgency(input.conflicting_owner);
+  if (asset && competing && asset !== competing) {
+    return match('R09', 'unverified', [], 'Two ownership clues disagree.', [asset, competing]);
+  }
+  if (input.problem_type === 'waterlogging') {
+    return match('R09', 'medium',
+      ['https://delhihighcourt.nic.in/app/showFileJudgment/PMS05112026CW131902024_180928.pdf'],
+      'Water may be coming from a drain, sewer or pipe.', ['MCD', 'PWD'], 'Unsure',
+      'Is it rainwater, sewage, or water from a pipe?');
+  }
+}
+
+function typeMatch(input: ReportClues): Match {
+  const roadType = label(input.road_type);
+  switch (input.problem_type) {
+    case 'sewer':
+      return match('R02', 'medium', [djbGrievances],
+        'DJB accepts sewer complaints. The exact line owner still needs confirmation.', ['DJB'], 'Likely');
+    case 'storm_drain':
+      if (roadType === 'pwd' || roadType === 'pwd road') {
+        return match('R03', 'medium', ['https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
+          'PWD historically cleaned drains along its roads.', ['PWD'], 'Likely');
+      }
+      if (roadType === 'colony road' || roadType === 'colony') {
+        return match('R10', 'medium', [localCourtOrder],
+          'A local court case identified MCD storm drains on a colony road.', ['MCD'], 'Likely');
+      }
+      return match('R12', 'unverified', [], 'The road and drain owner are unknown.', ['MCD', 'PWD'],
+        'Unsure', 'Is the drain on a colony road or a PWD road?');
+    case 'water_leak':
+      return match('R04', 'medium', [djbGrievances],
+        'DJB accepts water leakage complaints. The exact pipe owner still needs confirmation.', ['DJB'], 'Likely');
+    case 'cover':
+      return match('R05', 'unverified', [djbGrievances],
+        'The cover shape does not identify the asset beneath it.', ['MCD', 'DJB']);
+    case 'silt': {
+      const cleaner = toAgency(input.cleaned_by);
+      return match('R06', 'unverified', [],
+        'The agency that cleaned the drain is a lead, but who removes the silt is unconfirmed.',
+        cleaner ? [cleaner] : ['MCD', 'DJB'], 'Unsure', 'Who cleaned the sewer or drain?');
+    }
+    case 'road_damage':
+    case 'road_dug': {
+      const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
+      return match('R07', 'medium', ['docs/ownership-research.md'],
+        owner ? 'The fictional restoration setting identifies who rebuilds the road.' : 'Road width alone cannot identify who should rebuild it.',
+        owner ? [owner] : ['MCD', 'PWD'], owner ? 'Likely' : 'Unsure');
+    }
+    case 'garbage':
+    case 'debris':
+      return match('R08', 'weak', ['https://mcdonline.nic.in/portal/feedback'],
+        'MCD accepts sanitation reports. That does not confirm duty at this site.', ['MCD']);
+    default:
+      return match('R11', 'unverified', [], 'The report has no matching supported problem type.', [],
+        'Unsure', 'Which supported problem type best describes the issue?');
+  }
+}
+
 export function findAgency(input: ReportClues): OwnershipResult {
-  const match = outsideCoverage(input) ?? exactAsset(input);
-  if (!match) throw new Error('No ownership rule yet');
+  const clues = {
+    ...input,
+    road_type: typeof input.follow_up?.road_type === 'string' ? input.follow_up.road_type : input.road_type,
+    cleaned_by: toAgency(input.follow_up?.cleaned_by) ?? input.cleaned_by,
+    conflicting_owner: toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
+  };
+  const knownType = catalog.some(problem => problem.id === clues.problem_type);
+  const selected = outsideCoverage(clues)
+    ?? (knownType ? exactAsset(clues) ?? districtOrConflict(clues) : undefined)
+    ?? typeMatch(clues);
+  const { agencies, evidence, confidence, question } = selected;
+  let disposition: Disposition = 'offer';
+  if (confidence === null) disposition = 'outside_coverage';
+  else if (confidence === 'Unsure') {
+    if (!input.follow_up) disposition = 'ask';
+    else if (agencies.length === 2) disposition = 'joint_inspection';
+    else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
+  }
   return {
-    agencies: match.agencies.map(agency => ({ agency, subDepartment: subDepartment(agency, input.problem_type) })),
-    confidence: match.confidence, rules: [match.evidence], reason: match.evidence.reason,
-    nextQuestion: null, disposition: match.confidence ? 'offer' : 'outside_coverage',
+    agencies: agencies.map(agency => ({ agency, subDepartment: subDepartment(agency, clues.problem_type) })),
+    confidence, rules: [evidence], reason: evidence.reason,
+    nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null, disposition,
   };
 }
 
@@ -117,7 +204,7 @@ export function pickStaff(agency: string, department: string, type: string, ward
     member.job_eligible && member.agency === agency && member.sub_department === department
     && member.problem_types.includes(type) && (member.ward === ward || member.ward === 'Demo Ward A and B'),
   );
-  return eligible.toSorted((left, right) => chainDepth(right) - chainDepth(left) || left.id.localeCompare(right.id, 'en'))[0] ?? null;
+  return eligible.sort((left, right) => chainDepth(right) - chainDepth(left) || left.id.localeCompare(right.id, 'en'))[0] ?? null;
 }
 
 export function wardForPin(longitude: number, coverage: 'inside' | 'outside' | 'unknown'): Ward | null {

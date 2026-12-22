@@ -1,0 +1,13 @@
+
+> civic-complaint-router@0.0.0 test
+> vitest run src/domain/ownership.test.ts
+
+
+ RUN  v5.1.2 .
+
+
+ Test Files  1 passed (1)
+      Tests  56 passed (56)
+   Start at  17:31:05
+   Duration  126ms (tests 36%, import 35%, transform 21%, worker 8%)
+

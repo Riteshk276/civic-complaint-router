@@ -35,6 +35,7 @@ describe('ownership rule boundaries', () => {
     ['R09', { problem_type: 'sewer', asset_owner: 'DJB', conflicting_owner: 'MCD' }, { problem_type: 'sewer', asset_owner: 'DJB' }],
     ['R10', { problem_type: 'storm_drain', road_type: 'colony road' }, { problem_type: 'storm_drain', road_type: 'PWD' }],
     ['R11', { problem_type: 'something_else' }, { problem_type: 'garbage' }],
+    ['R12', { problem_type: 'storm_drain' }, { problem_type: 'storm_drain', road_type: 'colony road' }],
   ] as const)('%s has a matching and a contradicting case', (id, match, contradict) => {
     expect(findAgency(match).rules.map(rule => rule.id)).toContain(id);
     expect(findAgency(contradict).rules.map(rule => rule.id)).not.toContain(id);
