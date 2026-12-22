@@ -7,6 +7,8 @@ import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
 
+const { fetch, FormData, Blob } = globalThis;
+
 // Never sign in until the migration and function files exist and the operator explicitly enables the live suite.
 await Promise.all([
   access('supabase/functions/project-action/index.ts'),
