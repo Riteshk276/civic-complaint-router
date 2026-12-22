@@ -1,5 +1,7 @@
 # Problem brief
 
+Delhi's complaint apps expect citizens to pick the right category and agency themselves. Real problems, such as sewage silt left on the road after a drain is cleaned, do not fit the options clearly. A complaint can even be closed with a note that another agency is responsible, instead of being passed to that agency. Our app lets people describe the problem in their own words, uses AI to sort it, uses clear rules to send it to the right sub-department or agency, and keeps it open, passing it from one agency to the next, until the repair is proven and the citizen can confirm it.
+
 ## Who has the problem
 
 - **Residents** need a simple way to describe a broken road or a problem with a drain, sewer, manhole or water pipe. They need to know what happens after reporting it and who has the next job.
