@@ -1,0 +1,29 @@
+
+> civic-complaint-router@0.0.0 test
+> vitest run src/domain/ownership.test.ts
+
+
+ RUN  v5.1.2 .
+
+ ❯ src/domain/ownership.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/domain/ownership.test.ts [ src/domain/ownership.test.ts ]
+Error: Cannot find module './ownership' imported from ./src/domain/ownership.test.ts
+ ❯ src/domain/ownership.test.ts:4:1
+      2| import cases from '../../evals/cases.json';
+      3| import catalog from '../../data/problem-types.json';
+      4| import { findAgency, pickStaff, wardForPin } from './ownership';
+       | ^
+      5|
+      6| const developmentCases = cases.filter(entry => !entry.holdout && entry…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  17:29:27
+   Duration  151ms (worker 97%, environment 3%)
+
