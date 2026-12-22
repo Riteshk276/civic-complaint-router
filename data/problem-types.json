@@ -18,8 +18,21 @@
       "MCD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "silt",
@@ -41,8 +54,27 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "storm_drain",
@@ -62,8 +94,21 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "waterlogging",
@@ -84,8 +129,27 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "cover",
@@ -107,8 +171,27 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "water_leak",
@@ -128,8 +211,21 @@
       "MCD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "road_damage",
@@ -149,8 +245,21 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "road_dug",
@@ -171,8 +280,27 @@
       "PWD"
     ],
     "sub_department": "engineering",
-    "sub_department_source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Maintenance engineering",
+        "source": "https://mcdonline.nic.in/portal/downloadFile/expression_of_interest_(eoi)_for_cleaning_desilting_of_box_type_drains_under_central_zone_25050704100151.pdf",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "DJB",
+        "sub_department": "Engineering Department",
+        "source": "https://delhijalboard.delhi.gov.in/jalboard/engineering-department",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "garbage",
@@ -191,8 +319,15 @@
       "MCD"
     ],
     "sub_department": "sanitation",
-    "sub_department_source": "https://www.cseindia.org/content/downloadreports/7779",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Sanitation",
+        "source": "https://www.cseindia.org/content/downloadreports/7779#page=15",
+        "specific_assignment": "unverified"
+      }
+    ]
   },
   {
     "id": "debris",
@@ -212,7 +347,20 @@
       "PWD"
     ],
     "sub_department": "sanitation",
-    "sub_department_source": "https://www.cseindia.org/content/downloadreports/7779",
-    "desk_assignment": "demo only; asset-specific responsibility unverified"
+    "desk_assignment": "demo only; asset-specific responsibility unverified",
+    "possible_desks": [
+      {
+        "agency": "MCD",
+        "sub_department": "Sanitation",
+        "source": "https://www.cseindia.org/content/downloadreports/7779#page=15",
+        "specific_assignment": "unverified"
+      },
+      {
+        "agency": "PWD",
+        "sub_department": "Roads and drains engineering",
+        "source": "https://www.pwddelhi.gov.in/allocation-of-business",
+        "specific_assignment": "unverified"
+      }
+    ]
   }
 ]
