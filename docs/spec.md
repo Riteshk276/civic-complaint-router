@@ -20,7 +20,7 @@ Confident requires an applicable current official source covering all Delhi or a
 | ID | Condition | Possible agency / desk | Evidence and strength | Reason |
 | --- | --- | --- | --- | --- |
 | R00 | Known outside jurisdiction or outside Delhi | Outside coverage | [Survey of multiple road owners](ownership-research.md), strong for plurality | The demo cannot assign unsupported agencies. |
-| R01 | Fictional exact asset owner exists, no contradictory clue | Named MCD, DJB or PWD desk | Fictional asset record, strong within demo | The sample inventory names this asset. |
+| R01 | Report asset ID and problem type match a fictional inventory record, with no contradictory clue | Named MCD, DJB or PWD desk | Fictional asset record, strong within demo | The sample inventory names this asset. |
 | R02 | Sewer blockage or overflow | DJB engineering, possibly MCD/PWD | [DJB grievance page](https://delhijalboard.delhi.gov.in/jalboard/grievance-redressal-mechanism), medium for actual asset | DJB accepts sewer complaints; asset owner needs confirmation. |
 | R03 | Storm drain on a road identified as PWD | PWD roads or MCD engineering | [2017 PWD monsoon order](https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6), strong in 2017, medium today | Historical PWD roadside cleaning arrangement needs current asset confirmation. |
 | R04 | Water leak | DJB water engineering, possible other asset owner | [DJB grievance page](https://delhijalboard.delhi.gov.in/jalboard/grievance-redressal-mechanism), medium for asset | A reporting channel does not identify every pipe owner. |
@@ -30,6 +30,10 @@ Confident requires an applicable current official source covering all Delhi or a
 | R08 | Garbage or construction debris | MCD sanitation, possible another owner | [MCD complaint channels](https://mcdonline.nic.in/portal/feedback), weak for specific asset | Reporting channel is not proof of duty. |
 | R09 | Waterlogging or conflicting clues | MCD, DJB or PWD, select two supported candidates for inspection | [Court order](https://delhihighcourt.nic.in/app/showFileJudgment/PMS05112026CW131902024_180928.pdf), medium | Cause and asset may be unknown. |
 | R10 | Blocked stormwater drain on a colony road | MCD engineering | [July 2025 High Court order, paras 7–9](https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf), medium | The order identifies MCD stormwater drains on the colony road in one case. Confirm the asset locally. |
+| R11 | Type absent or outside the catalog | No agency | Unverified | Ask for the problem type and keep it unresolved if still unknown. |
+| R12 | Storm drain on an unknown road type | MCD or PWD engineering | Unverified | Ask whether this is a colony or PWD road. |
+| R13 | Coverage explicitly unknown | No agency | Unverified | Ask whether the pin is inside Delhi and leave it unresolved until coverage is known. |
+| R14 | Reported agency with no matching fictional asset record | Agency named in report | Unverified | Ask about the asset before treating it as confirmed. |
 
 ## Jobs, proof and event transitions
 
