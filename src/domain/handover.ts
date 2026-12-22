@@ -1,6 +1,6 @@
 import {
   findAgency, pickStaff, staffById, subDepartment, toAgency,
-  type Agency, type Confidence, type ReportClues, type Ward,
+  type Agency, type Confidence, type DemoAssetRecord, type ReportClues, type Ward,
 } from './ownership';
 
 const workNames = {
@@ -146,10 +146,10 @@ function offer(job: JobDefinition, ward: Ward, day: string, unconfirmed = false)
   return { type: 'offered', day, jobId: job.id, agency: job.agency, staffId: person?.id ?? null, dueDay: dueAfter(day), unconfirmed };
 }
 
-export function createProject(input: ProjectInput, day: string): ProjectHistory {
+export function createProject(input: ProjectInput, day: string, assets?: readonly DemoAssetRecord[]): ProjectHistory {
   if (!Number.isFinite(dayNumber(day))) throw new Error('Invalid project day');
   const { report, ...details } = input;
-  const reading = findAgency(report);
+  const reading = findAgency(report, assets);
   const agency = reading.agencies[0]?.agency;
   const type = report.problem_type;
   const problemType = isProblemType(type) ? type : 'something_else';

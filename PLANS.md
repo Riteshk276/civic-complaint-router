@@ -44,3 +44,7 @@ Record start and end of each part, including the date. An implementation end mar
 PR #16 merged at 2026-12-22 17:29:19 IST after CI. Part A test drafting began before branch creation, while Stage 2 CI was running.
 
 Part A boundary follow-up verified locally at 2026-12-22 17:38:59 IST.
+
+Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
+
+Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.

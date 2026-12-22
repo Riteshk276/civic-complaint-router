@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import cases from '../../evals/cases.json';
 import seeds from '../../data/seed-projects.json';
 import roster from '../../data/demo-staff.json';
+import type { DemoAssetRecord } from './ownership';
 import {
   applyAction, createProject, projectState, publicProject, rosterProblems,
   type Action, type ProjectHistory,
@@ -11,11 +12,18 @@ const startDay = '2026-12-02';
 const laterDay = '2026-12-06';
 const proof = { note: 'Sample repair done', photo: 'sample-placeholder', checklist: ['Site checked'] };
 
-const sewerProject = () => createProject({
+const testAssets: readonly DemoAssetRecord[] = [
+  { id: 'TEST-SEWER', problemType: 'sewer', owner: 'DJB', source: 'src/domain/handover.test.ts' },
+  { id: 'TEST-COVER', problemType: 'cover', owner: 'DJB', source: 'src/domain/handover.test.ts' },
+];
+
+const fixtureProject = (input: Parameters<typeof createProject>[0]) => createProject(input, startDay, testAssets);
+
+const sewerProject = () => fixtureProject({
   id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
-  report: { problem_type: 'sewer', asset_owner: 'DJB' },
+  report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
   roadOwner: 'PWD', diggingAgency: 'DJB', restoration: 'road_owner',
-}, startDay);
+});
 
 function draft(history: ProjectHistory, action: Action, day = startDay) {
   return applyAction(history, action, day);
@@ -38,10 +46,10 @@ function passed(history: ProjectHistory, jobId = 'test-J1', day = startDay) {
 }
 
 function singleProject() {
-  return createProject({
+  return fixtureProject({
     id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
-    report: { problem_type: 'cover', asset_owner: 'DJB' },
-  }, startDay);
+    report: { problem_type: 'cover', asset_id: 'TEST-COVER' },
+  });
 }
 
 const transfer: Action = {
@@ -168,20 +176,20 @@ describe('project transitions', () => {
   });
 
   it('assigns restoration to the digging agency when configured', () => {
-    const project = createProject({
+    const project = fixtureProject({
       id: 'test', road: 'Demo Test Road', ward: 'Demo Ward B',
-      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
       roadOwner: 'PWD', diggingAgency: 'DJB', restoration: 'digging_agency',
-    }, startDay);
+    });
     expect(projectState(passed(submit(project)), startDay).jobs[1]).toMatchObject({ agency: 'DJB', staffId: 'DJ03' });
   });
 
   it('uses the transferred utility agency when the setting calls for the agency doing the digging', () => {
-    const initial = createProject({
+    const initial = fixtureProject({
       id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
-      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
       roadOwner: 'PWD', restoration: 'digging_agency',
-    }, startDay);
+    });
     const moved = send(initial, transfer);
     expect(projectState(passed(submit(moved, 'test-J1', 'MCD')), startDay).jobs[1]).toMatchObject({
       status: 'offered', agency: 'MCD',
@@ -189,11 +197,11 @@ describe('project transitions', () => {
   });
 
   it('keeps rebuilding unassigned when the road owner is unknown', () => {
-    const initial = createProject({
+    const initial = fixtureProject({
       id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
-      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
       restoration: 'road_owner',
-    }, startDay);
+    });
     const checked = passed(submit(initial));
     expect(projectState(checked, startDay)).toMatchObject({
       status: 'open', jobs: [{ status: 'done' }, { agency: null, status: 'waiting' }],
@@ -287,7 +295,7 @@ describe('seed walkthroughs', () => {
     const jobId = seed.id + '-J1';
     const original = createProject({
       id: seed.id, road: seed.road, ward: 'Demo Ward A',
-      report: { problem_type: seed.problem_type, asset_owner: seed.asset_owner },
+      report: { problem_type: seed.problem_type, asset_id: seed.id },
       roadOwner: 'PWD', restoration: 'road_owner',
     }, startDay);
     const ready = submit(original, jobId, 'DJB', seed.events.at(-1)!.day);
