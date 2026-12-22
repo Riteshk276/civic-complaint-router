@@ -42,16 +42,17 @@ A project has an ordered dependency graph. Templates are sewer repair → work c
 | waiting | dependency check, server | All predecessors passed and no active dig hold | offered once to the server-selected agency and staff |
 | offered | accept, assigned agency | Matching project and agency | accepted |
 | offered/accepted/in progress | not ours, assigned agency | Reason and other supported agency required | offered to that agency with history and first refusal recorded. If the type is corrected, record it and rebuild the unfinished job template without discarding history |
-| offered | second refusal, receiving agency | Reason and other agency required | joint inspection by both; no third transfer |
+| offered | second refusal, receiving agency | Reason and other supported agency required | joint inspection by the first and second agencies. No third transfer. |
+| joint inspection | resolve, inspector | Complete inspection proof and a participating agency selected | Offer the work to that agency. A correction on the initial job can reselect the template. |
 | accepted/sent back | start, assigned agency | Correct role | in progress |
 | in progress | submit, assigned agency | Note, sample completion photo and checklist all present | submitted for check |
 | submitted for check | fail, inspector | Reason present | sent back to same agency, downstream waiting |
 | submitted for check | pass, inspector | Complete proof | done; atomically offer all newly unblocked jobs |
-| all jobs done | citizen Fixed | Proof visible privately | confirmed fixed |
-| all jobs done | citizen Not fixed | Short reason required | last job sent back; later jobs remain waiting |
+| all jobs done | citizen Fixed | Proof visible privately and within the confirmation window | confirmed fixed |
+| all jobs done | citizen Not fixed | Short reason required within the confirmation window | last job sent back; later jobs remain waiting |
 | all jobs done | seven demo days pass | No citizen response | closed, not confirmed by citizen |
 
-An agency cannot close a complaint. Due dates mark offered work late if not accepted and open work late if not completed. State, timeline, current/next agency and lateness are projections of immutable events and demo date, not separately saved job statuses. The project setting chooses road owner or digging agency for restoration. A rebuilding job waits when a planned underground job on the same fictional road falls within the configured day window; show the reason and recalculate when schedules change.
+An agency cannot close a complaint. Due dates mark offered work late if not accepted and open work late if not completed. State, timeline, current/next agency and lateness are projections of immutable events and demo date, not separately saved job statuses. The project setting chooses road owner or digging agency for restoration. If a road-owner restoration job lacks a known road owner, it stays waiting and unassigned. Passing the road rebuilding check reopens the road. A rebuilding job waits when a planned underground job on the same fictional road falls within the configured day window; show the reason and recalculate when schedules change.
 
 ## Staff
 

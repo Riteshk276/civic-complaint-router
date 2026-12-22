@@ -176,6 +176,30 @@ describe('project transitions', () => {
     expect(projectState(passed(submit(project)), startDay).jobs[1]).toMatchObject({ agency: 'DJB', staffId: 'DJ03' });
   });
 
+  it('uses the transferred utility agency when the setting calls for the agency doing the digging', () => {
+    const initial = createProject({
+      id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      roadOwner: 'PWD', restoration: 'digging_agency',
+    }, startDay);
+    const moved = send(initial, transfer);
+    expect(projectState(passed(submit(moved, 'test-J1', 'MCD')), startDay).jobs[1]).toMatchObject({
+      status: 'offered', agency: 'MCD',
+    });
+  });
+
+  it('keeps rebuilding unassigned when the road owner is unknown', () => {
+    const initial = createProject({
+      id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+      report: { problem_type: 'sewer', asset_owner: 'DJB' },
+      restoration: 'road_owner',
+    }, startDay);
+    const checked = passed(submit(initial));
+    expect(projectState(checked, startDay)).toMatchObject({
+      status: 'open', jobs: [{ status: 'done' }, { agency: null, status: 'waiting' }],
+    });
+  });
+
   it('does not offer a project while the ownership follow-up is pending', () => {
     const input = { id: 'silt', road: 'Demo Silt Road', ward: 'Demo Ward A' as const };
     const report = { problem_type: 'silt', cleaned_by: 'MCD' };
