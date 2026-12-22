@@ -90,3 +90,5 @@ The OpenRouter model API returned all three requested IDs with structured output
 | `deepseek/deepseek-v4.1-flash-1214` | $0.034 | $0.460 | structured outputs, reasoning, maximum tokens |
 
 Start provider evaluation with Qwen, then compare actual Hindi and mixed-language cases and total prompt/output costs before selecting. The server-side model setting must remain changeable. Do not spend beyond the $5 total budget; apply a stricter key credit limit and transactional request caps. [OpenRouter model API](https://openrouter.ai/api/v1/models), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection), [reasoning controls](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens).
+
+For CIFS, each fictional road closure needs a stable unique incident ID, `ROAD_CLOSED`, a WGS84 latitude/longitude polyline, fictional street and an ISO 8601 start time with offset. Supply direction and end time as well; direction is required for a single coordinate. Keep feed geometry rounded to approximately 100 m and do not derive it from a citizen's exact pin. [CIFS elements](https://developers.google.com/waze/data-feed/cifs-specification?hl=en).
