@@ -23,6 +23,17 @@
         "depends_on": [],
         "due_day": "2026-12-04",
         "sample_proof": null
+      },
+      {
+        "id": "DEMO01-J2",
+        "kind": "road rebuilding",
+        "agency": "MCD",
+        "staff_id": "ME01",
+        "depends_on": [
+          "DEMO01-J1"
+        ],
+        "due_day": "2026-12-10",
+        "sample_proof": null
       }
     ],
     "events": [
@@ -145,11 +156,43 @@
       },
       {
         "id": "DEMO03-E3",
-        "type": "job_sent_back",
+        "type": "job_accepted",
         "day": "2026-12-03",
         "agency": "PWD",
         "staff_id": "PW01",
         "job_id": "DEMO03-J1"
+      },
+      {
+        "id": "DEMO03-E4",
+        "type": "job_started",
+        "day": "2026-12-03",
+        "agency": "PWD",
+        "staff_id": "PW01",
+        "job_id": "DEMO03-J1"
+      },
+      {
+        "id": "DEMO03-E5",
+        "type": "proof_submitted",
+        "day": "2026-12-04",
+        "agency": "PWD",
+        "staff_id": "PW01",
+        "job_id": "DEMO03-J1",
+        "proof": {
+          "note": "Fictional work completed",
+          "photo": "sample-placeholder",
+          "checklist": [
+            "site checked"
+          ]
+        }
+      },
+      {
+        "id": "DEMO03-E6",
+        "type": "check_failed",
+        "day": "2026-12-04",
+        "agency": "Inspector",
+        "staff_id": "IN01",
+        "job_id": "DEMO03-J1",
+        "reason": "Fictional repair needs attention"
       }
     ],
     "story": "Fictional sample",
@@ -192,11 +235,12 @@
       },
       {
         "id": "DEMO04-E2",
-        "type": "job_offered",
+        "type": "dig_hold_added",
         "day": "2026-12-02",
         "agency": "MCD",
-        "staff_id": "ME01",
-        "job_id": "DEMO04-J1"
+        "staff_id": null,
+        "job_id": "DEMO04-J1",
+        "reason": "Another fictional underground job is planned on this road in three days."
       }
     ],
     "story": "Fictional sample",
@@ -250,7 +294,15 @@
       },
       {
         "id": "DEMO05-E3",
-        "type": "job_in_progress",
+        "type": "job_accepted",
+        "day": "2026-12-03",
+        "agency": "DJB",
+        "staff_id": "DJ02",
+        "job_id": "DEMO05-J1"
+      },
+      {
+        "id": "DEMO05-E4",
+        "type": "job_started",
         "day": "2026-12-03",
         "agency": "DJB",
         "staff_id": "DJ02",
@@ -315,11 +367,50 @@
       },
       {
         "id": "DEMO06-E3",
-        "type": "job_done",
+        "type": "job_accepted",
         "day": "2026-12-03",
         "agency": "PWD",
         "staff_id": "PW01",
         "job_id": "DEMO06-J1"
+      },
+      {
+        "id": "DEMO06-E4",
+        "type": "job_started",
+        "day": "2026-12-03",
+        "agency": "PWD",
+        "staff_id": "PW01",
+        "job_id": "DEMO06-J1"
+      },
+      {
+        "id": "DEMO06-E5",
+        "type": "proof_submitted",
+        "day": "2026-12-04",
+        "agency": "PWD",
+        "staff_id": "PW01",
+        "job_id": "DEMO06-J1",
+        "proof": {
+          "note": "Fictional work completed",
+          "photo": "sample-placeholder",
+          "checklist": [
+            "site checked"
+          ]
+        }
+      },
+      {
+        "id": "DEMO06-E6",
+        "type": "check_passed",
+        "day": "2026-12-04",
+        "agency": "Inspector",
+        "staff_id": "IN01",
+        "job_id": "DEMO06-J1",
+        "reason": "Fictional check passed"
+      },
+      {
+        "id": "DEMO06-E7",
+        "type": "citizen_confirmed",
+        "day": "2026-12-05",
+        "agency": null,
+        "staff_id": null
       }
     ],
     "story": "Fictional sample",
@@ -349,7 +440,11 @@
         "staff_id": "ME01",
         "depends_on": [],
         "due_day": "2026-12-04",
-        "sample_proof": null
+        "sample_proof": null,
+        "joint_agencies": [
+          "MCD",
+          "PWD"
+        ]
       }
     ],
     "events": [
@@ -366,7 +461,11 @@
         "day": "2026-12-02",
         "agency": "MCD",
         "staff_id": "ME01",
-        "job_id": "DEMO07-J1"
+        "job_id": "DEMO07-J1",
+        "agencies": [
+          "MCD",
+          "PWD"
+        ]
       }
     ],
     "story": "Fictional sample",
@@ -417,7 +516,15 @@
       },
       {
         "id": "DEMO08-E3",
-        "type": "job_in_progress",
+        "type": "job_accepted",
+        "day": "2026-12-03",
+        "agency": "MCD",
+        "staff_id": "ME01",
+        "job_id": "DEMO08-J1"
+      },
+      {
+        "id": "DEMO08-E4",
+        "type": "job_started",
         "day": "2026-12-03",
         "agency": "MCD",
         "staff_id": "ME01",
