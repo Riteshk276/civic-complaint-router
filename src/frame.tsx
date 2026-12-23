@@ -1,5 +1,7 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, useContext, useRef, useState } from 'react';
+import { resetVisit } from './backend';
+import { RemoteError } from './remote';
 import { advanceDay, todayInDelhi } from './demo-date';
 
 const roles = ['Citizen', 'MCD', 'DJB', 'PWD', 'Inspector', 'Public'] as const;
@@ -17,6 +19,13 @@ export function Frame() {
   const [role, setRole] = useState<Role>('Citizen');
   const [day, setDay] = useState(() => advanceDay(todayInDelhi(), localStorage.getItem('civic-demo-day') ?? ''));
   const [resetVersion, setResetVersion] = useState(0);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<unknown>();
+  const afterReset = () => {
+    setResetVersion(value => value + 1);
+    setResetError(undefined);
+    dialog.current?.close();
+  };
   const dialog = useRef<HTMLDialogElement>(null);
   return <DemoContext.Provider value={{ role, day, resetVersion }}>
     <header className="frame-header">
@@ -37,22 +46,34 @@ export function Frame() {
         <p className="muted small">Shared links use the real date in Delhi.</p>
       </div>
     </header>
-    <main id="main"><Outlet /></main>
+    <main id="main"><Outlet key={resetVersion} /></main>
     {!shared && <nav aria-label="Main menu" className="bottom-menu"><div>
       <Link to="/" activeOptions={{ exact: true }}>Report</Link>
       <Link to="/projects">Projects</Link>
       <Link to="/agency">Agency desk</Link>
       <Link to="/closures">Closures</Link>
     </div></nav>}
-    <dialog ref={dialog} aria-labelledby="reset-title">
+    <dialog ref={dialog} aria-labelledby="reset-title" onCancel={event => { if (resetting) event.preventDefault(); }}>
       <h2 id="reset-title">Reset this demo?</h2>
       <p>This clears your demo reports, photos and changes, then restores the eight samples.</p>
+      <RemoteError error={resetError} onFresh={afterReset} />
       <div className="actions">
-        <button type="button" className="quiet" onClick={() => dialog.current?.close()} autoFocus>Cancel</button>
-        <button type="button" onClick={() => {
-          setResetVersion(value => value + 1);
+        <button type="button" className="quiet" disabled={resetting} onClick={() => {
+          setResetError(undefined);
           dialog.current?.close();
-        }}>Reset demo</button>
+        }} autoFocus>Cancel</button>
+        <button type="button" disabled={resetting} onClick={async () => {
+          setResetting(true);
+          setResetError(undefined);
+          try {
+            await resetVisit();
+            afterReset();
+          } catch (error) {
+            setResetError(error);
+          } finally {
+            setResetting(false);
+          }
+        }}>{resetting ? 'Resetting…' : 'Reset demo'}</button>
       </div>
     </dialog>
   </DemoContext.Provider>;

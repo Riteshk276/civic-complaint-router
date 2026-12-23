@@ -61,3 +61,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Stage 3B part | Start | Local end |
 | --- | --- | --- |
 | Navigation and frame | 2026-12-23 10:14:58 IST | 2026-12-23 10:16:29 IST |
+| Backend connection | 2026-12-23 10:16:51 IST | 2026-12-23 10:19:26 IST |
