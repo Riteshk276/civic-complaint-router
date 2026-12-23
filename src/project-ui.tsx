@@ -1,15 +1,12 @@
-import { useState } from 'react';
-import { backend, type ProjectState, type PublicProject } from './backend';
+import type { PublicProject } from './backend';
 import samplePicture from './assets/sample-proof.png';
 import { dateLabel } from './demo-date';
-import { RemoteError, useResource } from './remote';
 
-export const jobLabels: Record<ProjectState['jobs'][number]['status'], string> = {
+export const jobLabels: Record<PublicProject['jobs'][number]['status'], string> = {
   waiting: 'Waiting', offered: 'Offered', accepted: 'Accepted', in_progress: 'In progress',
   submitted: 'Waiting for a check', sent_back: 'Sent back', done: 'Check passed', joint_inspection: 'Joint inspection',
   site_check: 'Site check by the inspector',
 };
-export type Job = ProjectState['jobs'][number];
 
 export const departmentLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -54,23 +51,12 @@ export function ProjectProgress({ project }: { project: PublicProject }) {
   </section>;
 }
 
-export function ProofView({ proof, seed }: { proof: NonNullable<Job['proof']>; seed: boolean }) {
+export function ProofView({ proof }: { proof: { note?: string; photo: string | null; checklist: readonly string[] } }) {
   return <div className="stack proof">
-    <p>{proof.note}</p>
+    {proof.note && <p>{proof.note}</p>}
     <ul>{proof.checklist.map((item, index) => <li key={index}>{item}</li>)}</ul>
-    {seed && proof.photo === 'sample-placeholder'
+    {proof.photo === 'sample-placeholder'
       ? <figure><img className="photo" src={samplePicture} alt="Fictional illustration of a finished road repair" /><figcaption>Fictional sample proof</figcaption></figure>
-      : <PrivatePhoto path={proof.photo} alt="Completion proof photo" />}
+      : proof.photo && <img className="photo" src={proof.photo} alt="Completion proof photo" />}
   </div>;
-}
-
-export function PrivatePhoto({ path, alt }: { path: string; alt: string }) {
-  const photo = useResource(path, () => backend.photo(path));
-  const [failed, setFailed] = useState(false);
-  return <>
-    {photo.loading && <p role="status">Loading private photo…</p>}
-    <RemoteError error={photo.error} retry={photo.reload} />
-    {photo.data && <img className="photo" src={photo.data} alt={alt} onError={() => setFailed(true)} />}
-    {failed && <button type="button" className="quiet" onClick={() => { setFailed(false); photo.reload(); }}>Reload photo</button>}
-  </>;
 }

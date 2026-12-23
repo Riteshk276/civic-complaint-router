@@ -337,8 +337,8 @@ export function Report() {
       </form>}
       {stage === 'result' && receipt && <>
         <h2>Report saved</h2>
-        <Routing routing={receipt.routing} problemType={receipt.state.problemType} sortedByAi={Boolean(aiSuggestion)} />
-        <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
+        <Routing routing={receipt.view.routing!} problemType={receipt.view.timeline.problemType} sortedByAi={Boolean(aiSuggestion)} />
+        <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: receipt.view.id }}>Open project timeline</Link>
         <button type="button" className="quiet" onClick={() => {
           if (!aiSuggestion?.twoProblems) setText('');
           setAiSuggestion(null); setPin(null); setClues({}); setType(''); setPhoto(null); setArea(''); setStage('text');

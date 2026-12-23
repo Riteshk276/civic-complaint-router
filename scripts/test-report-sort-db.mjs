@@ -14,6 +14,7 @@ const store = join(directory, 'data');
 const migrations = new URL('../supabase/migrations/', import.meta.url);
 const base = new URL('20261223043543_civic_private_projects.sql', migrations);
 const quota = new URL('20261223183716_civic_report_sort_limits.sql', migrations);
+const views = new URL('20261224120000_civic_server_views.sql', migrations);
 const databaseArgs = ['-h', directory, '-U', 'postgres', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1'];
 const psql = async (...args) => (await run(bin('psql'), [...databaseArgs, ...args])).stdout.trim();
 const sql = statement => psql('-c', statement);
@@ -34,10 +35,16 @@ try {
     create role service_role bypassrls;
     create schema auth;
     create table auth.users(id uuid primary key);
-    create function auth.uid() returns uuid language sql as 'select null::uuid';
+    create function auth.uid() returns uuid language sql as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    grant usage on schema auth to authenticated;
     create schema storage;
     create table storage.buckets(id text, name text, public bool, file_size_limit int, allowed_mime_types text[]);
     create table storage.objects(bucket_id text, name text);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to anon, authenticated, service_role;
+    grant select on storage.objects to anon, authenticated, service_role;
     create function storage.foldername(text) returns text[] language sql as 'select string_to_array($1, ''/'')';
     create schema civic_internal;
     revoke all on schema civic_internal from public, anon, authenticated;
@@ -99,6 +106,35 @@ try {
   assert.equal(await sql(`select count(*) from civic_internal.report_sort_visitor_daily where visitor_id = '${id(1)}';`), '0');
   assert.equal(await sql('select requests from civic_internal.report_sort_site_daily;'), '200');
   console.log('PASS visitor deletion cascades to the visitor quota and leaves the anonymous site total.');
+
+  const visitor = id(2);
+  const project = id(32);
+  const fixture = JSON.stringify([{ id: project, requestId: project, road: 'Fictional Lane',
+    problemType: 'sewer', text: 'Private test report', answers: {}, history: [{ type: 'created' }] }]);
+  await sql(`set role service_role; select public.civic_create('${visitor}', '${fixture}');`);
+  await sql(`
+    insert into public.ai_usage(visitor_id,usage_day,provider) values ('${visitor}',current_date,'fixture');
+    insert into storage.objects values ('civic-photos','${visitor}/01'), ('unrelated-photos','fixture');
+  `);
+  const browser = (role, statement) =>
+    sql(`set role ${role}; set "request.jwt.claim.sub" = '${visitor}'; ${statement}`);
+  assert.equal(await browser('authenticated', 'select count(*) from public.projects;'), '1');
+  assert.equal(await browser('authenticated', "select count(*) from storage.objects where bucket_id = 'civic-photos';"), '1');
+  await psql('-f', fileURLToPath(views));
+  await sql('create policy unrelated_storage_access on storage.objects for select to anon, authenticated using (true);');
+  for (const role of ['anon', 'authenticated']) {
+    for (const table of ['projects', 'reports', 'events', 'ai_usage']) {
+      await assert.rejects(browser(role, `select * from public.${table};`), /permission denied/);
+    }
+    assert.equal(await browser(role, "select count(*) from storage.objects where bucket_id = 'civic-photos';"), '0');
+    assert.equal(await browser(role, "select count(*) from storage.objects where bucket_id = 'unrelated-photos';"), '1');
+  }
+  assert.equal(await sql(`select count(*) from pg_class where oid in ('public.projects'::regclass,
+    'public.reports'::regclass, 'public.events'::regclass, 'public.ai_usage'::regclass, 'storage.objects'::regclass)
+    and relrowsecurity;`), '5');
+  assert.equal(await sql(`set role service_role; select count(*) from public.reports where project_id = '${project}';`), '1');
+  assert.equal(await sql("set role service_role; select count(*) from storage.objects where bucket_id = 'civic-photos';"), '1');
+  console.log('PASS both browser roles lose private table and photo reads while RLS and service access remain active.');
 } finally {
   if (started) await run(bin('pg_ctl'), ['-D', store, '-m', 'fast', '-w', 'stop']);
   await rm(directory, { recursive: true, force: true });

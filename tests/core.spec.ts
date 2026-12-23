@@ -9,6 +9,8 @@ async function role(page: Page, value: string) {
   const agency = value !== 'Citizen';
   if (agency) await page.getByRole('button', { name: 'Agency', exact: true }).click();
   await page.getByRole('button', { name: value, exact: true }).click();
+  await expect(page).toHaveURL(agency ? new RegExp('/agency/' + value.toLowerCase() + '$') : /\/citizen$/);
+  if (agency) await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
 }
 const demoJob = (page: Page, job: string) =>
   page.getByRole('article').filter({ hasText: 'DEMO01' }).filter({ has: page.getByRole('heading', { name: job, exact: true }) });
@@ -309,6 +311,12 @@ test('wrong side addresses return to entry before requesting any private data', 
   await expect(page).toHaveURL(/\/$/);
   expect(privateCalls).toEqual([]);
   expect(server.signups).toBe(0);
+  await role(page, 'DJB');
+  await expect(demoJob(page, 'sewer repair')).toBeVisible();
+  const callsWithDjb = privateCalls.length;
+  await page.goto('/agency/pwd/closures');
+  await expect(page).toHaveURL(/\/$/);
+  expect(privateCalls).toHaveLength(callsWithDjb);
   await page.goto('/agency/unknown');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
@@ -333,4 +341,26 @@ test('switching keeps the demo date and reset works from both sides', async ({ p
     await expect(page.getByLabel('Demo date')).toHaveValue(todayInDelhi());
     await page.getByLabel('Demo date').fill('2090-01-01');
   }
+});
+
+test('entry, citizen and both desk types fit a 360 px phone', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  const capture = async (name: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    if (process.env.CIVIC_SIDE_SCREENSHOTS === '1') {
+      await page.screenshot({ path: 'evidence/screenshots/03b-2c-' + name + '.png' });
+    }
+  };
+  await expect(page.getByRole('heading', { name: 'Choose a side' })).toBeVisible();
+  await capture('entry');
+  await role(page, 'Citizen');
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toBeVisible();
+  await capture('citizen');
+  await role(page, 'DJB');
+  await expect(demoJob(page, 'sewer repair')).toBeVisible();
+  await capture('agency');
+  await role(page, 'Inspector');
+  await expect(page.getByRole('button', { name: 'Record site check' }).first()).toBeVisible();
+  await capture('inspector');
 });

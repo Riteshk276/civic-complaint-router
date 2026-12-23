@@ -8,6 +8,7 @@ function Entry() {
   const [pickDesk, setPickDesk] = useState(false);
   const navigate = useNavigate();
   function select(side: Side) {
+    setPickDesk(false);
     chooseSide(side);
     if (side === 'citizen') void navigate({ to: '/citizen' });
     else void navigate({ to: '/agency/$desk', params: { desk: side } });

@@ -1,13 +1,12 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, useContext, useRef, useState } from 'react';
-import { chooseSide, desks, isDesk } from './demo-side';
+import { chooseSide, isDesk } from './demo-side';
 import { resetVisit } from './backend';
 import { RemoteError } from './remote';
 import { advanceDay, dateLabel, readDemoDay, resetDemoDay, writeDemoDay } from './demo-date';
 
-export type Role = 'Citizen' | typeof desks[keyof typeof desks];
-type Demo = { role: Role; day: string; resetVersion: number; resetDay: () => void };
-const DemoContext = createContext<Demo>({ role: 'Citizen', day: '', resetVersion: 0, resetDay: () => {} });
+type Demo = { day: string; resetVersion: number; resetDay: () => void };
+const DemoContext = createContext<Demo>({ day: '', resetVersion: 0, resetDay: () => {} });
 export const useDemo = () => useContext(DemoContext);
 
 export function Missing() {
@@ -20,7 +19,6 @@ export function Frame() {
   const citizen = path === '/citizen' || path.startsWith('/citizen/');
   const segment = path.split('/')[2];
   const desk = path.startsWith('/agency/') && segment && isDesk(segment) ? segment : null;
-  const role = desk ? desks[desk] : 'Citizen';
   const [day, setDay] = useState(readDemoDay);
   const [resetVersion, setResetVersion] = useState(0);
   const [resetting, setResetting] = useState(false);
@@ -33,7 +31,7 @@ export function Frame() {
     dialog.current?.close();
   };
   const dialog = useRef<HTMLDialogElement>(null);
-  return <DemoContext.Provider value={{ role, day, resetVersion, resetDay }}>
+  return <DemoContext.Provider value={{ day, resetVersion, resetDay }}>
     <header className="frame-header">
       <div className="frame-inner">
         <Link to="/" className="brand">CitySetu</Link>

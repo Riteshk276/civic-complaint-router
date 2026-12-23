@@ -1,13 +1,9 @@
 import { notFound, redirect } from '@tanstack/react-router';
 
-export const desks = { mcd: 'MCD', djb: 'DJB', pwd: 'PWD', inspector: 'Inspector' } as const;
-export type Desk = keyof typeof desks;
-export type Side = 'citizen' | Desk;
-const key = 'citysetu-side';
+import { deskActors, isDesk, type Side } from './domain/side-views';
 
-export function isDesk(value: string): value is Desk {
-  return Object.hasOwn(desks, value);
-}
+export { deskActors as desks, isDesk, type Side };
+const key = 'citysetu-side';
 
 export function readSide(): Side | null {
   const value = sessionStorage.getItem(key);

@@ -13,6 +13,7 @@ const { fetch, FormData, Blob } = globalThis;
 await Promise.all([
   access('supabase/functions/project-action/index.ts'),
   access('supabase/functions/public-data/index.ts'),
+  access('supabase/migrations/20261224120000_civic_server_views.sql'),
 ]);
 if (process.env.CIVIC_LIVE_DATABASE_TEST !== 'apply') throw new Error('Live database tests require explicit approval.');
 const url = 'https://kwqlvrvnsngevoluqqud.supabase.co';
@@ -39,10 +40,10 @@ function headers(visitor) {
   return { apikey: key, Authorization: 'Bearer ' + visitor.token };
 }
 
-async function call(visitor, body, multipart = false) {
-  const response = await fetch(url + '/functions/v1/project-action', {
-    method: 'POST', headers: multipart ? headers(visitor) : { ...headers(visitor), 'Content-Type': 'application/json' },
-    body: multipart ? body : JSON.stringify(body),
+async function call(visitor, body, uploadSide) {
+  const response = await fetch(url + '/functions/v1/project-action' + (uploadSide ? '?side=' + uploadSide : ''), {
+    method: 'POST', headers: uploadSide ? headers(visitor) : { ...headers(visitor), 'Content-Type': 'application/json' },
+    body: uploadSide ? body : JSON.stringify(body),
   });
   return { status: response.status, data: await response.json() };
 }
@@ -53,33 +54,34 @@ async function account(visitor, body, status = 200) {
   return result.data;
 }
 
-async function rows(visitor, table, filters = {}) {
-  let query = visitor.client.from(table).select('*');
-  for (const [column, value] of Object.entries(filters)) query = query.eq(column, value);
-  const { data, error } = await query;
-  assert.ok(!error, table + ' should be readable by its owner.');
-  return data;
+function reportList(visitor) {
+  return account(visitor, { kind: 'view', side: 'citizen', day });
 }
 
-async function findSeed(visitor, seed_key) {
-  const result = await rows(visitor, 'projects', { seed_key });
+function reportView(visitor, projectId) {
+  return account(visitor, { kind: 'view', side: 'citizen', day, projectId });
+}
+
+async function findSeed(visitor, sample) {
+  const result = (await reportList(visitor)).filter(item => item.sample === sample);
   assert.equal(result.length, 1);
   return result[0];
 }
 
 function action(visitor, project, role, type, options = {}, status = 200) {
-  return account(visitor, { kind: 'action', projectId: project.id, role, day,
+  const side = role.replace(/^agency-/, '');
+  return account(visitor, { kind: 'action', projectId: project.id, side, role, day,
     action: { id: randomUUID(), jobId: project.id + '-J1', type, ...options } }, status);
 }
 
 async function upload(visitor, bytes = png, type = 'image/png') {
   const form = new FormData();
   form.set('photo', new Blob([bytes], { type }), 'fictional.png');
-  return call(visitor, form, true);
+  return call(visitor, form, 'citizen');
 }
 
 async function confirmed(visitor, report = {}, requestId = randomUUID()) {
-  return account(visitor, { kind: 'create', confirmed: true, requestId, report: {
+  return account(visitor, { kind: 'create', side: 'citizen', day, confirmed: true, requestId, report: {
     problem_type: 'silt', text: 'Made-up private words', pinConfirmed: true, pin: { lat: 28.61427, lon: 77.20418 },
     follow_up: { cleaned_by: 'MCD' }, ...report,
   } });
@@ -88,7 +90,7 @@ async function confirmed(visitor, report = {}, requestId = randomUUID()) {
 before(async () => {
   await addVisitor();
   await addVisitor();
-  for (const visitor of visitors) assert.equal((await rows(visitor, 'projects')).length, 8);
+  for (const visitor of visitors) assert.equal((await reportList(visitor)).length, 8);
 });
 
 after(async () => {
@@ -98,20 +100,29 @@ after(async () => {
   }), { mode: 0o600 });
 });
 
-test('visitors cannot read or change another visitor’s project, report, events or photo', async () => {
+test('private tables and the photo folder refuse browser reads, including the owner', async () => {
   const [one, two] = visitors;
   const project = await findSeed(two, 'DEMO01');
   const photo = await upload(two);
   assert.equal(photo.status, 200);
-  for (const table of ['projects', 'reports', 'events']) {
-    assert.deepEqual(await rows(one, table, { visitor_id: two.id }), [], table);
-    assert.ok((await rows(two, table, { visitor_id: two.id })).length > 0, table);
+  const attachment = await confirmed(two, { photoPath: photo.data.path });
+  assert.ok((await fetch(attachment.view.report.photo)).ok);
+  for (const visitor of visitors) {
+    for (const table of titles) {
+      assert.equal((await visitor.client.from(table).select('*')).error?.code, '42501', table);
+    }
+    const folder = visitor.client.storage.from('civic-photos');
+    const raw = two.id + '/01';
+    assert.ok((await folder.download(raw)).error);
+    assert.ok((await folder.createSignedUrl(raw, 300)).error);
+    const listing = await folder.list(two.id);
+    assert.ok(listing.error || listing.data.length === 0);
   }
-  await action(one, project, 'agency-mcd', 'accept', {}, 404);
-  assert.ok((await one.client.storage.from('civic-photos').download(photo.data.path)).error);
-  assert.ok(!(await two.client.storage.from('civic-photos').download(photo.data.path)).error);
-  await one.client.storage.from('civic-photos').remove([photo.data.path]);
-  assert.ok(!(await two.client.storage.from('civic-photos').download(photo.data.path)).error);
+  for (const side of ['citizen', 'djb', 'mcd', 'pwd', 'inspector']) {
+    const target = side === 'citizen' ? { projectId: project.id } : { jobId: project.id + '-J1' };
+    await account(one, { kind: 'view', side, day, ...target }, 404);
+  }
+  await action(one, project, 'agency-djb', 'accept', {}, 404);
 });
 
 test('browser cannot insert, update or delete any of the four tables', async () => {
@@ -133,42 +144,42 @@ test('a concurrent duplicate and a sequential retry open the next job exactly on
   const project = await findSeed(one, 'DEMO02');
   const id = randomUUID();
   const results = await Promise.all(['first', 'second'].map(() => action(one, project, 'inspector', 'pass', { id })));
-  assert.ok(results.every(result => result.state.jobs[1].agency === 'PWD'));
+  assert.ok(results.every(result => result.nextStep === 'Check passed. Now offered: road rebuilding to PWD.'));
   await action(one, project, 'inspector', 'pass', { id });
-  const events = await rows(one, 'events', { project_id: project.id });
-  assert.equal(events.filter(e => e.payload.type === 'offered' && e.payload.jobId === project.id + '-J2').length, 1);
-  assert.equal(events.filter(e => e.request_id === id).length, 1);
-  assert.equal(new Set(events.map(e => e.step)).size, events.length);
+  const view = await reportView(one, project.id);
+  const job = view.timeline.jobs[1];
+  assert.equal(job.agency, 'PWD');
+  assert.equal(view.timeline.history.filter(event => event.label === 'Job offered' && event.jobId === job.id).length, 1);
 });
 
 test('wrong agency is refused even when the payload claims the assigned agency', async () => {
   const [one] = visitors;
   const project = await findSeed(one, 'DEMO01');
-  await action(one, project, 'agency-pwd', 'accept', { actor: 'DJB', agency: 'DJB' }, 409);
+  await action(one, project, 'agency-pwd', 'accept', { agency: 'DJB' }, 404);
 });
 
 test('server ignores browser ward, agency and staff and classifies the pin', async () => {
   const [one] = visitors;
   const extra = { ward: 'Demo Ward B', staffId: 'PW02', agency: 'PWD', asset_id: 'DEMO02', coverage: 'outside' };
-  await account(one, { kind: 'create', confirmed: true, report: { problem_type: 'garbage' } }, 400);
+  await account(one, { kind: 'create', side: 'citizen', day, confirmed: true, report: { problem_type: 'garbage' } }, 400);
   const requestId = randomUUID();
   const [report, duplicate] = await Promise.all([
     confirmed(one, extra, requestId),
     confirmed(one, extra, requestId),
   ]);
-  assert.equal(duplicate.state.id, report.state.id);
-  assert.equal((await confirmed(one, extra, requestId)).state.id, report.state.id);
-  assert.equal((await rows(one, 'projects', { create_request_id: requestId })).length, 1);
-  assert.equal(report.ward, 'Demo Ward A');
-  assert.equal(report.state.jobs[0].agency, 'MCD');
-  assert.notEqual(report.state.jobs[0].staffId, 'PW02');
+  assert.equal(duplicate.view.id, report.view.id);
+  assert.equal((await confirmed(one, extra, requestId)).view.id, report.view.id);
+  assert.equal((await reportList(one)).filter(item => item.id === report.view.id).length, 1);
+  assert.equal(report.view.timeline.road, 'Demo Ward A');
+  assert.equal(report.view.timeline.jobs[0].agency, 'MCD');
+  assert.ok(!JSON.stringify(report).includes('PW02'));
   for (const testCase of [
     { pin: null, expected: 'unknown' },
     { pin: { lat: 19.07, lon: 72.87 }, expected: 'outside' },
   ]) {
     const result = await confirmed(one, { pin: testCase.pin, pinConfirmed: true });
-    assert.equal(result.coverage, testCase.expected);
-    assert.equal(result.state.jobs.length, 0);
+    assert.equal(result.view.report.answers.coverage, testCase.expected);
+    assert.equal(result.view.timeline.jobs.length, 0);
   }
 });
 
@@ -177,7 +188,7 @@ test('shared links omit private fields and exact pins', async () => {
   const photo = await upload(one);
   assert.equal(photo.status, 200);
   const created = await confirmed(one, { photoPath: photo.data.path });
-  const shared = await account(one, { kind: 'share', projectId: created.state.id });
+  const shared = await account(one, { kind: 'share', side: 'citizen', projectId: created.view.id });
   const response = await fetch(url + '/functions/v1/public-data/' + shared.token);
   assert.equal(response.status, 200);
   const body = await response.text();
@@ -200,10 +211,9 @@ test('uploads reject oversized, non-image and mislabeled files', async () => {
 test('DEMO01 starts at DJB and reaches citizen confirmation through two checks', async () => {
   const [one] = visitors;
   const project = await findSeed(one, 'DEMO01');
-  const original = await rows(one, 'reports', { project_id: project.id });
-  assert.equal(original[0].confirmed_type, 'sewer');
-  const offered = await rows(one, 'events', { project_id: project.id });
-  assert.deepEqual(offered.filter(row => row.payload.type === 'offered').map(row => row.payload.agency), ['DJB']);
+  const original = await reportView(one, project.id);
+  assert.equal(original.report.answers.problem_type, 'sewer');
+  assert.deepEqual(original.timeline.history.filter(event => event.label === 'Job offered').map(event => event.agency), ['DJB']);
   await action(one, project, 'agency-djb', 'refuse', { target: 'MCD', reason: 'Fictional attempt' }, 400);
   for (const [role, suffix] of [['agency-djb', '-J1'], ['agency-mcd', '-J2']]) {
     const jobId = project.id + suffix;
@@ -213,27 +223,29 @@ test('DEMO01 starts at DJB and reaches citizen confirmation through two checks',
     await action(one, project, 'inspector', 'pass', { jobId });
   }
   const fixed = await action(one, project, 'citizen', 'fixed');
-  assert.equal(fixed.state.status, 'confirmed_fixed');
+  assert.equal(fixed.view.timeline.status, 'confirmed_fixed');
 });
 
-test('Reset removes only the caller’s rows and photos', async () => {
+test('Reset removes only the caller’s reports and photos', async () => {
   const [one, two] = visitors;
-  const twoBefore = await rows(two, 'projects');
   const onePhoto = await upload(one);
   const twoPhoto = await upload(two);
   assert.equal(onePhoto.status, 200);
   assert.equal(twoPhoto.status, 200);
+  const first = await confirmed(one, { photoPath: onePhoto.data.path });
+  const second = await confirmed(two, { photoPath: twoPhoto.data.path });
+  const twoBefore = await reportList(two);
   await account(one, { kind: 'reset' });
-  for (const table of titles) assert.deepEqual(await rows(one, table), [], table);
-  assert.ok((await one.client.storage.from('civic-photos').download(onePhoto.data.path)).error);
-  assert.ok(!(await two.client.storage.from('civic-photos').download(twoPhoto.data.path)).error);
-  assert.deepEqual(await rows(two, 'projects'), twoBefore);
+  assert.deepEqual(await reportList(one), []);
+  assert.ok(!(await fetch(first.view.report.photo)).ok);
+  assert.ok((await fetch(second.view.report.photo)).ok);
+  assert.deepEqual(await reportList(two), twoBefore);
 });
 
 test('the same project share link works across concurrent calls and ends on reset', async () => {
   const [one] = visitors;
   const created = await confirmed(one);
-  const body = { kind: 'share', projectId: created.state.id };
+  const body = { kind: 'share', side: 'citizen', projectId: created.view.id };
   const [first, second] = await Promise.all([account(one, body), account(one, body)]);
   assert.ok(first.token === second.token, 'Concurrent calls return one link.');
   assert.ok((await account(one, body)).token === first.token, 'A later call returns the same link.');
@@ -249,30 +261,29 @@ test('20 reports exclude seed projects and an existing request can retry at the 
   const requests = Array.from({ length: 20 }, () => randomUUID());
   for (const id of requests) await confirmed(one, {}, id);
   const existing = await confirmed(one, {}, requests[0]);
-  assert.equal((await rows(one, 'projects', { create_request_id: requests[0] }))[0].id, existing.state.id);
-  const rejected = await account(one, { kind: 'create', confirmed: true, requestId: randomUUID(),
+  assert.equal((await reportList(one)).filter(item => item.id === existing.view.id).length, 1);
+  const rejected = await account(one, { kind: 'create', side: 'citizen', day, confirmed: true, requestId: randomUUID(),
     report: { problem_type: 'garbage' } }, 429);
   assert.match(rejected.error, /20 reports/);
-  assert.equal((await rows(one, 'projects')).length, 28);
+  assert.equal((await reportList(one)).length, 28);
 });
 
 test('concurrent photo uploads stop at 20 stored photos', async () => {
   const [, two] = visitors;
-  const storage = two.client.storage.from('civic-photos');
-  const previous = await storage.list(two.id);
-  assert.ok(!previous.error);
-  for (let count = previous.data.length; count < 19; count++) assert.equal((await upload(two)).status, 200);
+  await account(two, { kind: 'reset' });
+  await account(two, { kind: 'seed' });
+  for (let count = 0; count < 19; count++) assert.equal((await upload(two)).status, 200);
   const last = await Promise.all([upload(two), upload(two)]);
   assert.deepEqual(last.map(result => result.status).sort(), [200, 429]);
   assert.match(last.find(result => result.status === 429).data.error, /20 photos/);
-  assert.equal((await storage.list(two.id)).data.length, 20);
+  assert.equal((await upload(two)).status, 429);
 });
 
 test('the newest sample event is today in Kolkata and the earlier gaps are preserved', async () => {
   const [one] = visitors;
   const demo = await findSeed(one, 'DEMO02');
-  const ordered = (await rows(one, 'events', { project_id: demo.id })).sort((a, b) => a.step - b.step);
-  const days = ordered.map(event => event.payload.day);
+  const view = await reportView(one, demo.id);
+  const days = view.timeline.history.map(event => event.day);
   assert.equal(days.at(-1), day);
   assert.deepEqual(days.map(value => (Date.parse(day) - Date.parse(value)) / 86_400_000), [3, 3, 2, 2, 0]);
 });
@@ -291,18 +302,20 @@ test('missing, fake, publishable-only and fake retention credentials all get 401
 
 test('scheduled cleanup removes the aged visitor but keeps the fresh visitor', { timeout: 150000 }, async () => {
   const [one, two] = visitors;
+  await account(one, { kind: 'reset' });
   await account(one, { kind: 'seed' });
   const photo = await upload(one);
   assert.equal(photo.status, 200);
+  const report = await confirmed(one, { photoPath: photo.data.path });
   await writeFile(checkpoint, JSON.stringify({ oldVisitor: one.id, freshVisitor: two.id, phase: 'age-old-and-trigger-cron' }), { mode: 0o600 });
   for (let attempt = 0; attempt < 60; attempt++) {
     const { data } = await one.client.auth.getUser(one.token);
-    if (!data.user && !(await rows(one, 'projects')).length) break;
+    if (!data.user) break;
     await delay(2000);
   }
   assert.equal((await one.client.auth.getUser(one.token)).data.user, null);
-  for (const table of titles) assert.deepEqual(await rows(one, table), [], table);
-  assert.ok((await one.client.storage.from('civic-photos').download(photo.data.path)).error);
+  await account(one, { kind: 'view', day, side: 'citizen' }, 401);
+  assert.ok(!(await fetch(report.view.report.photo)).ok);
   assert.ok((await two.client.auth.getUser(two.token)).data.user);
-  assert.equal((await rows(two, 'projects')).length, 8);
+  assert.equal((await reportList(two)).length, 8);
 });
