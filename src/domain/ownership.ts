@@ -233,7 +233,8 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
   else if (confidence === 'Unsure') {
-    if (!input.follow_up && !(statedSign && selected === reportedAgency)) disposition = 'ask';
+    if (agencies.length === 1) disposition = 'offer_unconfirmed';
+    else if (!input.follow_up && !(statedSign && selected === reportedAgency)) disposition = 'ask';
     else if (agencies.length === 2) disposition = 'site_check';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }

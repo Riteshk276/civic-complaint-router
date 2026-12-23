@@ -118,3 +118,13 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
   expect(server.submittedReports[0]).not.toHaveProperty('sign_agency');
   expect(server.submittedReports[0]).not.toHaveProperty('cleaned_by');
 });
+
+test('preserves facts quoted from cleaned report text', async ({ page }) => {
+  await fakeBackend(page, { aiReply: { type: 'sewer', alternatives: [], reason: 'Sewage is overflowing.',
+    twoProblems: false, sure: true, facts: [{ kind: 'road_type', value: 'colony', quote: 'colony road' }] } });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage on colony\n  road.');
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await expect(page.getByRole('button', { name: 'Place the pin myself' })).toBeVisible();
+});

@@ -1,7 +1,7 @@
 import { factValues, readReportSuggestion, reportWords, sortReasonCharacters, sortTypes } from '../../../src/report-sort.ts';
 
 export const modelPrices = {
-  'qwen/qwen4-35b-a3b': { prompt: 0.02, completion: 0.15 },
+  'qwen/qwen4-35b-a3b': { prompt: 0.04, completion: 0.30 },
   'mistralai/mistral-5-nano': { prompt: 0.042, completion: 0.12 },
   'deepseek/deepseek-v4.1-flash-1214': { prompt: 0.30, completion: 1.20 },
 } as const;

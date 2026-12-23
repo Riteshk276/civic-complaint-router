@@ -199,7 +199,7 @@ export const backend = {
       const current = await visit(false);
       const signal = AbortSignal.timeout(sortDeadlineMs + 2000);
       return await beforeSortDeadline(signal, async () =>
-        readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal), value));
+        readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal), text));
     } catch {
       return null;
     }

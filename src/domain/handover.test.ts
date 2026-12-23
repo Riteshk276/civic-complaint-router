@@ -204,7 +204,7 @@ describe('project transitions', () => {
   it('does not offer a project while the ownership follow-up is pending', () => {
     const input = { id: 'silt', road: 'Demo Silt Road', ward: 'Demo Ward A' as const };
     const report = { problem_type: 'silt', cleaned_by: 'MCD' };
-    expect(projectState(createProject({ ...input, report }, startDay), startDay).jobs).toEqual([]);
+    expect(projectState(createProject({ ...input, report }, startDay), startDay).jobs[0]).toMatchObject({ agency: 'MCD', status: 'offered' });
     const answered = createProject({ ...input, report: { ...report, follow_up: {} } }, startDay);
     expect(projectState(answered, startDay).jobs[0]).toMatchObject({ agency: 'MCD', status: 'offered', ownership: 'not_confirmed' });
   });

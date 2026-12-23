@@ -24,7 +24,7 @@ const signals: Record<string, Signals> = {
       ['left', 'leftover', 'pile', 'pada', 'padi', 'पड़ा', 'पड़ी', 'ढेर', 'सफाई']],
   },
   storm_drain: {
-    together: [drain, ['blocked', 'clogged', 'choked', 'jam', 'jaam', 'jammed', 'बंद', 'जाम', 'चोक']],
+    together: [drain, ['blocked', 'clogged', 'choked', 'choke', 'band', 'jam', 'jaam', 'jammed', 'बंद', 'जाम', 'चोक']],
   },
   waterlogging: {
     words: ['standing water', 'waterlogging', 'paani bhara', 'pani bhara', 'paani jama', 'pani jama', 'पानी जमा', 'जल जमाव'],

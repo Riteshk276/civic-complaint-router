@@ -43,7 +43,6 @@ test('reports at phone width when location permission is refused', async ({ page
   await map.press('ArrowRight');
   await expect(page.getByLabel('Longitude')).toHaveValue('77.2091');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
-  await page.getByRole('button', { name: 'I’m not sure' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
   await expect(page.getByText('MCD · Sanitation')).toBeVisible();
@@ -218,13 +217,12 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   expect(server.submittedReports).toHaveLength(0);
   await page.getByLabel('Longitude').fill('77.119');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
-  await page.getByRole('button', { name: 'I’m not sure' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
   expect(server.submittedReports[0].pin).toEqual({ lat: device.latitude, lon: 77.119 });
 });
 
-test('silt keeps the first cleaner answer and asks a different follow-up', async ({ page }) => {
+test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
@@ -240,11 +238,10 @@ test('silt keeps the first cleaner answer and asks a different follow-up', async
   await requestedStreetTiles;
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'I’m not sure' }).click();
+  await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
-  expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB', follow_up: {} });
+  expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB' });
 });
 
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {

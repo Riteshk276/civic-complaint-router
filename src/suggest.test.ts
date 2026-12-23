@@ -69,3 +69,7 @@ it.each([
   expect(matches[0]?.id).toBe(expected);
   expect(matches[0].score).toBeGreaterThan(matches[1]?.score ?? 0);
 });
+
+it.each(['naali band hai', 'nala choke ho gaya'])('recognises %s as a blocked drain', text => {
+  expect(suggestTypes(text)[0]?.id).toBe('storm_drain');
+});
