@@ -224,8 +224,10 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const refinedType = sourceTypes.get(waterSource);
   const waterRoute = clues.problem_type === 'waterlogging' && refinedType
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
+  const sanitation = clues.problem_type === 'garbage' || clues.problem_type === 'debris';
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
+    ?? (sanitation ? baseline : undefined)
     ?? (knownType ? exactAsset(clues, record) ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
     ?? baseline;

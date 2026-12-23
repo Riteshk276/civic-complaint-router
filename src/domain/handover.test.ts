@@ -459,3 +459,13 @@ it('routes silt from a cleaner recorded at the site', () => {
     jobId: 'silt-J1', correctedType: 'silt', cleanedBy: 'DJB', proof } as Action);
   expect(projectState(result, startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'DJB' });
 });
+
+it.each(['garbage', 'debris'])('offers the Inspector’s %s finding to MCD despite a DJB sign', problem => {
+  const initial = createProject({ id: 'test', road: 'Fictional Lane', ward: 'Demo Ward A',
+    report: { problem_type: 'storm_drain', follow_up: {} } }, startDay);
+  const routed = send(initial, { id: 'waste-observation', type: 'record_site', actor: 'Inspector',
+    jobId: 'test-J1', correctedType: problem, signAgency: 'DJB', proof });
+  expect(projectState(routed, startDay).jobs[0]).toMatchObject({
+    status: 'offered', agency: 'MCD', ownership: 'not_confirmed',
+  });
+});

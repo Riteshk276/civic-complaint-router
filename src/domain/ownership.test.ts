@@ -161,3 +161,14 @@ it.each([
 ])('offers sole unconfirmed candidate immediately for $problem_type', report => {
   expect(findAgency(report)).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
 });
+
+it.each(['garbage', 'debris'])('offers %s to MCD even when another agency is named', problem_type => {
+  for (const clues of [{ sign_agency: 'DJB' }, { follow_up: { agency: 'PWD' } }]) {
+    expect(findAgency({ problem_type, coverage: 'inside', ...clues })).toMatchObject({
+      agencies: [{ agency: 'MCD', subDepartment: 'sanitation' }], confidence: 'Unsure', disposition: 'offer_unconfirmed',
+    });
+    expect(findAgency({ problem_type, coverage: 'outside', ...clues })).toMatchObject({
+      agencies: [], disposition: 'outside_coverage',
+    });
+  }
+});
