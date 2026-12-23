@@ -6,6 +6,7 @@ import { applyAction, projectState, type Action } from './domain/handover';
 import { pickStaff, staffById, toAgency, toRoadType, type RoadType } from './domain/ownership';
 import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
+import { readSide } from './demo-side';
 import { PhotoPicker, usePhotoUpload } from './photos';
 import { jobLabels, ProofView, type Job } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
@@ -41,22 +42,20 @@ function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor
   }, day).ok);
 }
 
-export function AgencyDesk() {
+export function AgencyDesk({ jobId }: { jobId?: string }) {
   const { role, day } = useDemo();
-  if (role === 'Citizen' || role === 'Public') return <section>
-    <h1>Agency desk</h1><p>Choose MCD, DJB, PWD or Inspector in View as to see that desk.</p>
-  </section>;
-  return <Desk actor={role} day={day} />;
+  if (role === 'Citizen') return null;
+  return <Desk key={role} actor={role} day={day} jobId={jobId} />;
 }
 
-function Desk({ actor, day }: { actor: Actor; day: string }) {
+function Desk({ actor, day, jobId }: { actor: Actor; day: string; jobId?: string }) {
   const [notice, setNotice] = useState('');
   const result = useResource('agency-desk', async () => {
     const list = await backend.list();
     return (await Promise.all(list.map(project => backend.project(project.id)))).filter(project => project !== null);
   });
   const entries = result.data?.flatMap(project => projectState(project.history, day).jobs.flatMap(job => {
-    if (job.status === 'done') return [];
+    if (job.status === 'done' || (jobId && job.id !== jobId)) return [];
     const actions = jobActions(project, job, day, actor);
     const visible = actor === 'Inspector' ? actions.length > 0 || job.status === 'site_check'
       : job.agency === actor || (job.status === 'joint_inspection' && job.inspectionAgencies.includes(actor));
@@ -84,6 +83,8 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
     result.reload();
   }
 
+  if (jobId && entries && !entries.length) return <section><h1>Job not found</h1></section>;
+
   return <section className="stack">
     <div><p className="small muted">Demo role · {actor}</p><h1>Agency desk</h1></div>
     {notice && <p className="notice" role="status">{notice}</p>}
@@ -104,6 +105,7 @@ function DeskJob({ entry, actor, day, onSaved }: {
   entry: Entry; actor: Actor; day: string; onSaved: (type: DeskAction, state: ProjectState) => void;
 }) {
   const { project, job, actions } = entry;
+  const desk = readSide();
   const [editor, setEditor] = useState<DeskAction>();
   const action = useCommand<{ state: ProjectState }>();
   const created = project.history[0];
@@ -136,7 +138,7 @@ function DeskJob({ entry, actor, day, onSaved }: {
       <p>{staff ? <>{staff.name} · {staff.post} · {staff.demo_contact_code}</> : 'No fictional staff member is assigned yet.'}</p>
       {job.late && <p>{escalated ? <>Escalates to {escalated.name} · {escalated.post} · {escalated.demo_contact_code}</>
         : 'No escalation contact is assigned.'}</p>}
-      <Link to="/projects/$projectId" params={{ projectId: project.id }}>Open timeline</Link>
+      {desk && desk !== 'citizen' && <Link to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
     </div>
     {actor === 'Inspector' && job.proof && <ProofView proof={job.proof} seed={Boolean(project.seed_key)} />}
     <RemoteError error={action.error} />

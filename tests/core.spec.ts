@@ -3,7 +3,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
 
-const role = (page: Page, value: string) => page.getByLabel('View as').selectOption(value);
+async function role(page: Page, value: string) {
+  const switchSide = page.getByRole('link', { name: 'Switch side' });
+  if (await switchSide.count()) await switchSide.click();
+  const agency = value !== 'Citizen';
+  if (agency) await page.getByRole('button', { name: 'Agency', exact: true }).click();
+  await page.getByRole('button', { name: value, exact: true }).click();
+}
 const demoJob = (page: Page, job: string) =>
   page.getByRole('article').filter({ hasText: 'DEMO01' }).filter({ has: page.getByRole('heading', { name: job, exact: true }) });
 
@@ -30,6 +36,7 @@ test('reports at phone width when location permission is refused', async ({ page
     });
   });
   await page.goto('/');
+  await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill("कूड़ा hasn't been collected");
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByText('Suggested because your report contains “कूड़ा”.')).toBeVisible();
@@ -46,7 +53,7 @@ test('reports at phone width when location permission is refused', async ({ page
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
   await expect(page.getByText('MCD · Sanitation')).toBeVisible();
-  await page.getByRole('link', { name: 'Projects', exact: true }).click();
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
   const firstCard = page.getByRole('article').first();
   await expect(firstCard.getByRole('heading', { name: 'Garbage not collected' })).toBeVisible();
   await expect(firstCard).toContainText('Demo Ward A');
@@ -58,7 +65,7 @@ test('reports at phone width when location permission is refused', async ({ page
 
 test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirmation', async ({ page }) => {
   const server = await fakeBackend(page);
-  await page.goto('/agency');
+  await page.goto('/');
   await role(page, 'MCD');
   await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
   await role(page, 'DJB');
@@ -78,7 +85,7 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
   await demoJob(page, 'road rebuilding').getByRole('button', { name: 'Pass check' }).click();
   await expect(page.getByText('Check passed. The citizen can now confirm the repair.')).toBeVisible();
   await role(page, 'Citizen');
-  await page.getByRole('link', { name: 'Projects', exact: true }).click();
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
   await page.getByRole('link', { name: 'Demo Road A', exact: true }).click();
   await expect(page.getByAltText('Fictional illustration of a finished road repair')).toHaveCount(2);
   await page.getByRole('button', { name: 'Fixed', exact: true }).click();
@@ -89,6 +96,7 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
 test('a citizen sewer report reaches Confirmed fixed without anyone selecting an agency', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
+  await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the drain on our colony road.');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
@@ -103,13 +111,11 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
   const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
   expect(server.submittedReports[0]).toMatchObject({ problem_type: 'sewer', road_type: 'colony' });
 
-  await page.getByRole('link', { name: 'Agency desk' }).click();
   for (const [agency, kind] of [['DJB', 'sewer repair'], ['MCD', 'road rebuilding']]) {
     await role(page, agency);
-    const card = page.getByRole('article').filter({ has: page.getByRole('link', { name: 'Open timeline' }) })
-      .filter({ has: page.locator('a[href="' + link + '"]') }).filter({
-        has: page.getByRole('heading', { name: kind, exact: true }),
-      });
+    const projectId = link!.split('/').at(-1);
+    const jobId = projectId + (agency === 'DJB' ? '-J1' : '-J2');
+    const card = page.getByRole('article').filter({ has: page.locator('a[href$="/jobs/' + jobId + '"]') });
     await card.getByRole('button', { name: 'Accept', exact: true }).click();
     await card.getByRole('button', { name: 'Start work', exact: true }).click();
     if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
@@ -132,7 +138,7 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
 
 test('DEMO07 stays with the Inspector until the broken pipe is recorded with proof', async ({ page }) => {
   await fakeBackend(page);
-  await page.goto('/agency');
+  await page.goto('/');
   await role(page, 'Inspector');
   const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
   await expect(card.getByText('Possible agencies · MCD and PWD')).toBeVisible();
@@ -169,6 +175,8 @@ test('shared timeline uses public output without signing in', async ({ page }) =
 
 test('refreshes a valid project deep link and rejects a bad ID', async ({ page }) => {
   const server = await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
   await page.goto('/projects/' + firstProject);
   await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   await page.reload();
@@ -180,7 +188,7 @@ test('refreshes a valid project deep link and rejects a bad ID', async ({ page }
 
 test('a double tap sends one action ID', async ({ page }) => {
   const server = await fakeBackend(page, { delayAction: true });
-  await page.goto('/agency');
+  await page.goto('/');
   await role(page, 'DJB');
   const drain = demoJob(page, 'sewer repair');
   await drain.getByRole('button', { name: 'Accept', exact: true }).evaluate(button => {
@@ -198,6 +206,7 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   const device = { latitude: 28.662347, longitude: 77.118765, accuracy: 12 };
   await context.setGeolocation(device);
   await page.goto('/');
+  await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('garbage beside the fictional crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
@@ -225,6 +234,7 @@ test('locates the device, then submits only the moved and confirmed pin', async 
 test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
+  await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
@@ -247,6 +257,8 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
   await fakeBackend(page, { expiredFirstVisit: true });
   await page.goto('/');
+  await role(page, 'DJB');
+  await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
   await page.getByText('Demo settings', { exact: true }).click();
   const date = page.getByLabel('Demo date');
   const future = '2090-01-01';
@@ -270,6 +282,7 @@ test('Reset and a fresh visit both clear the saved future date', async ({ page }
 test('word matching asks the citizen to choose when two problems fit equally well', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
+  await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Potholes and rubbish by the crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
@@ -278,4 +291,46 @@ test('word matching asks the citizen to choose when two problems fit equally wel
   await expect(page.getByRole('button', { name: 'Garbage not collected' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Something else' })).toBeVisible();
   expect(server.creates).toBe(0);
+});
+
+test('wrong side addresses return to entry before requesting any private data', async ({ page }) => {
+  const server = await fakeBackend(page);
+  const privateCalls: string[] = [];
+  page.on('request', request => {
+    if (/civic-demo-backend[.]example/.test(request.url())) privateCalls.push(request.url());
+  });
+  for (const path of ['/citizen/reports', '/agency/djb', '/agency/djb/jobs/' + firstProject + '-J1']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Choose a side' })).toBeVisible();
+  }
+  await role(page, 'Citizen');
+  await page.goto('/agency/djb');
+  await expect(page).toHaveURL(/\/$/);
+  expect(privateCalls).toEqual([]);
+  expect(server.signups).toBe(0);
+  await page.goto('/agency/unknown');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('switching keeps the demo date and reset works from both sides', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByText('Demo settings', { exact: true }).click();
+  await page.getByLabel('Demo date').fill('2090-01-01');
+  for (const side of ['DJB', 'Citizen']) {
+    await role(page, side);
+    const settings = page.locator('details.demo-settings');
+    if (!(await settings.evaluate(element => (element as HTMLDetailsElement).open))) {
+      await page.getByText('Demo settings', { exact: true }).click();
+    }
+    await expect(page.getByLabel('Demo date')).toHaveValue('2090-01-01');
+    await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByLabel('Demo date')).toHaveValue(todayInDelhi());
+    await page.getByLabel('Demo date').fill('2090-01-01');
+  }
 });

@@ -91,7 +91,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
 }
 
 export function Report() {
-  const { day, role } = useDemo();
+  const { day } = useDemo();
   const [stage, setStage] = useState<Stage>('text');
   const [text, setText] = useState('');
   const [type, setType] = useState('');
@@ -115,7 +115,6 @@ export function Report() {
     if (stage !== 'text' || visitedStep) step.current?.focus();
   }, [stage, visitedStep]);
 
-  if (role !== 'Citizen') return <section><h1>Report</h1><p>Choose Citizen in View as to make a report.</p></section>;
 
   const suggestions = suggestTypes(text);
   const wordTie = !aiSuggestion && suggestions.length > 1 && suggestions[0].score === suggestions[1].score;
@@ -339,7 +338,7 @@ export function Report() {
       {stage === 'result' && receipt && <>
         <h2>Report saved</h2>
         <Routing routing={receipt.routing} problemType={receipt.state.problemType} sortedByAi={Boolean(aiSuggestion)} />
-        <Link className="button" to="/projects/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
+        <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
         <button type="button" className="quiet" onClick={() => {
           if (!aiSuggestion?.twoProblems) setText('');
           setAiSuggestion(null); setPin(null); setClues({}); setType(''); setPhoto(null); setArea(''); setStage('text');

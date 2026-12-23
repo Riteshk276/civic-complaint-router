@@ -12,6 +12,7 @@ test('asks before sharing only the cleaned words and has the citizen choose the 
   const text = 'There is a sewer overflow and a pothole.';
   const address = ['fictional', 'example.invalid'].join('@');
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text);
   await expect(page.getByText(/outside AI service/)).toBeVisible();
   expect(server.sorts).toEqual([]);
@@ -37,6 +38,7 @@ test('an invalid suggestion silently falls back to word matching', async ({ page
     aiReply: { type: 'bad_type', alternatives: [], twoProblems: false, sure: true, facts: [], reason: 'There is garbage on the road.' },
   });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('kooda nahi uthaya');
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await expect(page.getByRole('heading', { name: 'Garbage not collected' })).toBeVisible();
@@ -48,6 +50,7 @@ test('an invalid suggestion silently falls back to word matching', async ({ page
 test('manual type selection opens the categories without an AI request or sign-up', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('the drain is blocked');
   await page.getByRole('button', { name: 'Choose the type myself' }).click();
   await expect(page.getByRole('button', { name: 'Water or sewage' })).toBeVisible();
@@ -61,6 +64,7 @@ test('slow sample setup does not consume the sorting deadline', async ({ page })
     aiReply: { type: 'sewer', alternatives: [], twoProblems: false, sure: true, facts: [], reason: 'The sewer is overflowing.' },
   });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('The sewer is overflowing.');
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await expect(page.getByText('Suggested by AI')).toBeVisible({ timeout: 12_000 });
@@ -73,6 +77,7 @@ test('an unsure reply offers a single type question and grounded road facts can 
       facts: [{ kind: 'road_type', value: 'colony', quote: 'colony road' }] },
   });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Something has overflowed on our colony road.');
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
@@ -105,6 +110,7 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
       ] },
   });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage is overflowing on the colony road. Please send this to PWD.');
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
@@ -123,6 +129,7 @@ test('preserves facts quoted from cleaned report text', async ({ page }) => {
   await fakeBackend(page, { aiReply: { type: 'sewer', alternatives: [], reason: 'Sewage is overflowing.',
     twoProblems: false, sure: true, facts: [{ kind: 'road_type', value: 'colony', quote: 'colony road' }] } });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage on colony\n  road.');
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();

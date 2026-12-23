@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import type { Pin } from '../supabase/functions/_shared/location';
 import { publicProject, type Action, type ProjectHistory, type projectState } from './domain/handover';
+import { readSide } from './demo-side';
 import { todayInDelhi } from './demo-date';
 import type { OwnershipResult, ReportClues, Ward } from './domain/ownership';
 import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
@@ -100,21 +101,21 @@ export function prepareVisit() {
   return starting;
 }
 
-export async function resetVisit() {
+export async function resetVisit(reseed = true) {
   if (starting) await starting;
   const current = await session();
   if (current) {
     await send('project-action', current, { kind: 'reset' });
     seededVisitor = undefined;
   }
-  await prepareVisit();
+  if (reseed) await prepareVisit();
 }
 
 export async function freshVisit() {
   const { error } = await (await database()).auth.signOut({ scope: 'local' });
   if (error) throw error;
   seededVisitor = undefined;
-  await prepareVisit();
+  if (readSide()) await prepareVisit();
 }
 
 async function mutate<T>(input: object) {

@@ -1,13 +1,5 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { validProjectId } from '../address';
-import { Timeline } from '../timeline';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/projects/$projectId')({
-  beforeLoad: ({ params }) => { if (!validProjectId(params.projectId)) throw notFound(); },
-  component: ProjectRoute,
+  beforeLoad: ({ params }) => { throw redirect({ to: '/citizen/reports/$projectId', params, replace: true }); },
 });
-
-function ProjectRoute() {
-  const { projectId } = Route.useParams();
-  return <Timeline key={projectId} id={projectId} />;
-}

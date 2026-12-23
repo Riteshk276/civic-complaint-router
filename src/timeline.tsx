@@ -11,15 +11,7 @@ import { Routing } from './report';
 import { problemName } from './suggest';
 
 export function Timeline({ id }: { id: string }) {
-  const { role } = useDemo();
-  return role === 'Public' ? <PublicPreview id={id} /> : <PrivateTimeline id={id} />;
-}
-
-function PublicPreview({ id }: { id: string }) {
-  const view = useResource(id, () => backend.preview(id));
-  if (view.loading) return <p role="status">Loading public timeline…</p>;
-  if (view.error) return <RemoteError error={view.error} retry={view.reload} />;
-  return view.data ? <PublicTimeline project={view.data} /> : <ProjectMissing />;
+  return <PrivateTimeline id={id} />;
 }
 
 export function Shared({ token }: { token: string }) {
@@ -41,7 +33,7 @@ function PublicTimeline({ project }: { project: PublicProject }) {
 }
 
 function ProjectMissing() {
-  return <section><h1>Project not found</h1><p>This project is unavailable in your demo visit.</p><Link to="/projects">Back to Projects</Link></section>;
+  return <section><h1>Project not found</h1><p>This project is unavailable in your demo visit.</p><Link to="/citizen/reports">Back to My reports</Link></section>;
 }
 
 function PrivateTimeline({ id }: { id: string }) {
