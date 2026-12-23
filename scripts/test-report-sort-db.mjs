@@ -13,7 +13,7 @@ const directory = await mkdtemp('/tmp/civic-sort-db-');
 const store = join(directory, 'data');
 const migrations = new URL('../supabase/migrations/', import.meta.url);
 const base = new URL('20261223043543_civic_private_projects.sql', migrations);
-const quota = new URL('20261223064210_civic_report_sort_limits.sql', migrations);
+const quota = new URL('20261223183716_civic_report_sort_limits.sql', migrations);
 const databaseArgs = ['-h', directory, '-U', 'postgres', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1'];
 const psql = async (...args) => (await run(bin('psql'), [...databaseArgs, ...args])).stdout.trim();
 const sql = statement => psql('-c', statement);
