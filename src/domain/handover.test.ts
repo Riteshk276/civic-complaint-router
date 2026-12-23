@@ -225,10 +225,10 @@ describe('project transitions', () => {
       [initial, ['accept']], [accepted, ['start']], [progress, ['submit']],
       [submitted, ['pass', 'fail']], [done, ['fixed', 'not_fixed']],
     ] as const;
-    const all = ['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed', 'resolve_inspection'] as const;
+    const all = ['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed', 'record_site'] as const;
     for (const [history, valid] of states) {
       for (const type of all) {
-        const actor = type === 'pass' || type === 'fail' || type === 'resolve_inspection' ? 'Inspector'
+        const actor = type === 'pass' || type === 'fail' || type === 'record_site' ? 'Inspector'
           : type === 'fixed' || type === 'not_fixed' ? 'Citizen' : 'DJB';
         const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', target: 'MCD', reason: 'Demo reason', proof } as const;
         expect(draft(history, action).ok, type).toBe(valid.some(allowed => allowed === type));
@@ -302,14 +302,12 @@ describe('seed walkthroughs', () => {
   });
 });
 
-it('allows a joint inspector to name a third agency only with proof and a reason', () => {
+it('finishes a previously saved joint inspection using facts and proof', () => {
   const joint = savedJointInspection();
-  const action = { id: 'third', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'PWD', proof } as const;
-  expect(draft(joint, action).ok).toBe(false);
-  expect(draft(joint, { ...action, proof: undefined, reason: 'Pipe recorded' }).ok).toBe(false);
-  expect(projectState(send(joint, { ...action, reason: 'Pipe recorded' }), startDay).jobs[0]).toMatchObject({
-    status: 'offered', agency: 'PWD',
-  });
+  const action = { id: 'legacy-check', type: 'record_site', actor: 'Inspector', jobId: 'test-J1',
+    correctedType: 'road_damage', roadType: 'pwd', proof } as const;
+  expect(draft(joint, { ...action, proof: undefined }).ok).toBe(false);
+  expect(projectState(send(joint, action), startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'PWD' });
 });
 
 it('starts a new due period when a check fails or the citizen reopens a job', () => {
@@ -369,4 +367,24 @@ it('opens an inspector site check without assigning either possible agency', () 
     agency: null, status: 'site_check', inspectionAgencies: ['MCD', 'PWD'],
   });
   expect(history.some(event => event.type === 'offered')).toBe(false);
+});
+
+it('requires site proof and routes by the inspector’s facts without an agency selection', () => {
+  const initial = createProject({
+    id: 'test', road: 'Demo Unclear Road', ward: 'Demo Ward A',
+    report: { problem_type: 'storm_drain', follow_up: {} },
+  }, startDay);
+  const action = { id: 'observe', type: 'record_site', actor: 'Inspector', jobId: 'test-J1',
+    correctedType: 'storm_drain', proof } as const;
+  expect(draft(initial, { ...action, proof: undefined }).ok).toBe(false);
+  expect(draft(initial, { ...action, actor: 'MCD' }).ok).toBe(false);
+  const stillOpen = send(initial, action);
+  expect(projectState(stillOpen, startDay).jobs[0]).toMatchObject({
+    status: 'site_check', agency: null, missingFact: 'Is the drain on a colony road or a PWD road?',
+  });
+  const routed = send(stillOpen, { ...action, id: 'new-observation', correctedType: 'water_leak' });
+  expect(projectState(routed, startDay)).toMatchObject({ problemType: 'water_leak', jobs: [
+    { status: 'offered', agency: 'DJB', kind: 'pipe repair' }, { status: 'waiting', kind: 'road rebuilding' },
+  ] });
+  expect(JSON.stringify(publicProject(routed, startDay))).not.toContain(proof.note);
 });

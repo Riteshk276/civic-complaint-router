@@ -1,6 +1,6 @@
 import {
-  findAgency, pickStaff, staffById, subDepartment, toAgency,
-  type Agency, type Confidence, type DemoAssetRecord, type ReportClues, type Ward,
+  findAgency, pickStaff, staffById, subDepartment, toAgency, toRoadType,
+  type Agency, type Confidence, type DemoAssetRecord, type ReportClues, type RoadType, type Ward,
 } from './ownership.ts';
 
 const workNames = {
@@ -64,6 +64,8 @@ interface Job extends JobDefinition {
   proof: Proof | null;
   refusals: number;
   inspectionAgencies: readonly Agency[];
+  missingFact: string | null;
+  unconfirmedRoute?: boolean;
 }
 
 interface Stamp {
@@ -81,7 +83,10 @@ type ProjectEvent = Stamp & (
   | { type: 'submitted'; jobId: string; proof: Proof }
   | { type: 'failed' | 'reopened'; jobId: string; reason: string }
   | { type: 'transferred' | 'inspection_resolved'; jobId: string; fromAgency: Agency | null; jobs: readonly JobDefinition[]; correctedType?: ProblemType; reason: string; proof?: Proof }
-  | { type: 'joint_inspection' | 'site_check'; jobId: string; agencies: readonly Agency[]; reason: string }
+  | { type: 'joint_inspection'; jobId: string; agencies: readonly Agency[]; reason: string }
+  | { type: 'site_check'; jobId: string; agencies: readonly Agency[]; missingFact: string; finding?: SiteFinding }
+  | { type: 'site_routed'; jobId: string; jobs: readonly JobDefinition[]; confidence: Confidence | null;
+      unconfirmed: boolean; finding: SiteFinding }
   | { type: 'road_owner_assigned'; jobId: string; agency: Agency; reason: string }
   | { type: 'fixed' }
 );
@@ -89,7 +94,7 @@ type ProjectEvent = Stamp & (
 export type ProjectHistory = readonly Readonly<ProjectEvent>[];
 export interface Action {
   readonly id: string;
-  readonly type: 'accept' | 'start' | 'submit' | 'pass' | 'fail' | 'fixed' | 'not_fixed' | 'resolve_inspection' | 'assign_road_owner';
+  readonly type: 'accept' | 'start' | 'submit' | 'pass' | 'fail' | 'fixed' | 'not_fixed' | 'record_site' | 'assign_road_owner';
   readonly actor: Actor;
   readonly jobId?: string;
   readonly proof?: Proof;
@@ -97,6 +102,15 @@ export interface Action {
   readonly reasonCode?: ReasonCode;
   readonly target?: Agency;
   readonly correctedType?: string;
+  readonly roadType?: RoadType;
+  readonly signAgency?: Agency;
+}
+
+interface SiteFinding {
+  problemType: ProblemType;
+  roadType?: RoadType;
+  signAgency?: Agency;
+  proof: Proof;
 }
 
 const publicReasons = {
@@ -137,7 +151,7 @@ function isProblemType(type: unknown): type is ProblemType {
   return typeof type === 'string' && Object.hasOwn(workNames, type);
 }
 
-function template(details: ProjectDetails, type: ProblemType, agency: Agency): JobDefinition[] {
+function template(details: ProjectDetails, type: ProblemType, agency: Agency | null): JobDefinition[] {
   const firstId = details.id + '-J1';
   const repairAgency = details.restoration === 'digging_agency'
     ? details.diggingAgency ?? agency : details.roadOwner ?? null;
@@ -161,7 +175,7 @@ function template(details: ProjectDetails, type: ProblemType, agency: Agency): J
 function asWaiting(job: JobDefinition, refusals = 0): Job {
   return {
     ...job, status: 'waiting', ownership: 'routed', staffId: null, dueDay: null,
-    proof: null, refusals, inspectionAgencies: [],
+    proof: null, refusals, inspectionAgencies: [], missingFact: null,
   };
 }
 
@@ -180,13 +194,14 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
   const problemType = isProblemType(type) ? type : 'something_else';
   const canOpen = reading.disposition === 'offer' || reading.disposition === 'offer_unconfirmed';
   const canInspect = reading.disposition === 'site_check';
-  const jobs = agency && isProblemType(type) && (canOpen || canInspect) ? template(details, type, agency) : [];
+  const jobs = agency && isProblemType(type) && (canOpen || canInspect) ? template(details, type, canInspect ? null : agency) : [];
   const history: ProjectEvent[] = [{ type: 'created', day, details, problemType, confidence: reading.confidence, jobs }];
   if (canOpen && jobs[0]) {
     history.push(offer(jobs[0], details.ward, day, reading.disposition === 'offer_unconfirmed'));
   } else if (canInspect && jobs[0]) {
     history.push({
-      type: 'site_check', day, jobId: jobs[0].id, reason: reading.reason,
+      type: 'site_check', day, jobId: jobs[0].id,
+      missingFact: findAgency({ ...report, follow_up: undefined }, assets).nextQuestion ?? 'What problem is present at the site?',
       agencies: reading.agencies.map(candidate => candidate.agency),
     });
   }
@@ -244,9 +259,17 @@ function replay(history: ProjectHistory) {
       case 'road_owner_assigned':
         Object.assign(job, { agency: event.agency });
         break;
+      case 'site_routed':
+        if (job.dependsOn.length === 0) {
+          problemType = event.finding.problemType;
+          confidence = event.confidence;
+        }
+        jobs = event.jobs.map(definition => jobs.find(previous => previous.id === definition.id && previous.status === 'done')
+          ?? { ...asWaiting(definition), unconfirmedRoute: definition.id === event.jobId && event.unconfirmed });
+        break;
       case 'site_check':
         Object.assign(job, { agency: null, status: 'site_check', inspectionAgencies: event.agencies,
-          staffId: null, proof: null, dueDay: dueAfter(event.day) });
+          staffId: null, proof: null, dueDay: dueAfter(event.day), missingFact: event.missingFact });
         break;
       case 'joint_inspection':
         Object.assign(job, {
@@ -299,45 +322,42 @@ function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
   const state = replay(history);
   const ready = state.jobs.filter(job => job.status === 'waiting' && job.agency !== null
     && job.dependsOn.every(id => state.jobs.some(dependency => dependency.id === id && dependency.status === 'done')));
-  return ready.length ? [...history, ...ready.map(job => offer(job, state.details.ward, day, job.refusals === 1))] : history;
+  return ready.length ? [...history, ...ready.map(job => offer(job, state.details.ward, day, job.unconfirmedRoute ?? job.refusals === 1))] : history;
 }
 
 type JobState = ReturnType<typeof projectState>['jobs'][number];
 
-function revisedJobs(history: ProjectHistory, job: JobState, agency: Agency, correctedType?: ProblemType): JobDefinition[] {
+function recordSite(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
+  if (job.status !== 'site_check' && job.status !== 'joint_inspection') return 'This job has no open site check.';
+  if (!isProblemType(action.correctedType) || (job.dependsOn.length > 0 && action.correctedType !== job.problemType)
+    || !completeProof(action.proof) || action.target) {
+    return 'Record the observed problem, note, photo and checklist.';
+  }
+  const roadType = toRoadType(action.roadType);
+  const signAgency = toAgency(action.signAgency);
+  const finding = { problemType: action.correctedType, roadType, signAgency, proof: copyProof(action.proof) };
+  const clues = { problem_type: finding.problemType, road_type: roadType };
+  const route = findAgency({ ...clues, follow_up: { agency: signAgency } });
+  const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
+  if (!agency) return {
+    ...stamp, type: 'site_check', jobId: job.id, agencies: route.agencies.map(item => item.agency), finding,
+    missingFact: findAgency(clues).nextQuestion ?? 'What problem is present at the site?',
+  };
   const state = replay(history);
-  if (job.dependsOn.length === 0) {
-    return template(state.details, correctedType ?? job.problemType, agency).map(definition =>
-      definition.id === job.id ? { ...definition, agency } : definition);
-  }
-  return state.jobs.map(({ id, kind, problemType, agency: owner, dependsOn }) => ({
-    id, kind, problemType, agency: id === job.id ? agency : owner, dependsOn,
-  }));
-}
-
-function changeOwner(
-  history: ProjectHistory, action: Action, job: JobState, stamp: Stamp,
-): ProjectEvent | string {
-  const target = toAgency(action.target);
-  const validCorrection = action.correctedType === undefined
-    || (isProblemType(action.correctedType) && job.dependsOn.length === 0);
-  if (!validCorrection) return 'Only the initial job can change the problem type.';
-  const correctedType = isProblemType(action.correctedType) ? action.correctedType : undefined;
-
-  if (action.actor !== 'Inspector' || job.status !== 'joint_inspection') return 'Only an inspector can resolve joint inspection.';
-  if (!target || !completeProof(action.proof) || !action.reason?.trim()) {
-    return 'Select a supported agency and give complete inspection proof and a reason.';
-  }
   return {
-    ...stamp, type: 'inspection_resolved', jobId: job.id, fromAgency: job.agency, correctedType,
-    jobs: revisedJobs(history, job, target, correctedType), reason: action.reason,
-    proof: copyProof(action.proof),
+    ...stamp, type: 'site_routed', jobId: job.id, finding, confidence: route.confidence,
+    unconfirmed: route.disposition === 'offer_unconfirmed',
+    jobs: job.dependsOn.length === 0
+      ? template(state.details, finding.problemType, agency).map(definition =>
+        definition.id === job.id ? { ...definition, agency } : definition)
+      : state.jobs.map(({ id, kind, problemType, agency: owner, dependsOn }) =>
+        ({ id, kind, problemType, agency: id === job.id ? agency : owner, dependsOn })),
   };
 }
 
 function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
   const event = { ...stamp, jobId: job.id };
-  const inspectorAction = action.type === 'pass' || action.type === 'fail' || action.type === 'resolve_inspection' || action.type === 'assign_road_owner';
+  const inspectorAction = action.type === 'pass' || action.type === 'fail' || action.type === 'record_site' || action.type === 'assign_road_owner';
   if (inspectorAction ? action.actor !== 'Inspector' : action.actor !== job.agency) {
     return 'Only the assigned agency or authorised inspector may perform this action.';
   }
@@ -367,8 +387,8 @@ function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, st
       }
       return 'Assign a supported road owner and give a reason when the road job is ready.';
     }
-    case 'resolve_inspection':
-      return changeOwner(history, action, job, stamp);
+    case 'record_site':
+      return recordSite(history, action, job, stamp);
   }
   return 'That action is not available in this job status.';
 }
@@ -434,6 +454,7 @@ const publicEventLabels: Record<ProjectEvent['type'], string> = {
   failed: 'Work check failed',
   transferred: 'Agency disputed responsibility and the job moved',
   site_check: 'Site check by the inspector',
+  site_routed: 'Site check recorded and job routed',
   joint_inspection: 'Joint inspection requested because ownership was uncertain',
   inspection_resolved: 'Joint inspection assigned the job',
   reopened: 'Citizen reported that work was still needed',
@@ -454,7 +475,7 @@ export function publicProject(history: ProjectHistory, day: string) {
     jobs: state.jobs.map(job => ({
       id: job.id, kind: job.kind, agency: job.agency, status: job.status, ownership: job.ownership,
       dueDay: job.dueDay, late: job.late, owner: publicStaff(job.staffId), escalatedTo: publicStaff(job.escalatedTo),
-      inspectionAgencies: job.inspectionAgencies, notice: job.roadOwnerNeeded ? 'Road owner needed' : null,
+      inspectionAgencies: job.inspectionAgencies, notice: job.roadOwnerNeeded ? 'Road owner needed' : job.missingFact,
     })),
     history: history.map(event => {
       const staff = publicStaff(event.type === 'offered' ? event.staffId : event.actorStaffId ?? null);

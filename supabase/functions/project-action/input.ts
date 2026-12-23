@@ -1,5 +1,5 @@
 import catalog from '../../../data/problem-types.json' with { type: 'json' };
-import { toAgency, type ReportClues } from '../../../src/domain/ownership.ts';
+import { toAgency, toRoadType, type ReportClues } from '../../../src/domain/ownership.ts';
 import type { Action } from '../../../src/domain/handover.ts';
 import { record, RequestError, uuid } from '../_shared/http.ts';
 import { locate, parsePin } from '../_shared/location.ts';
@@ -9,7 +9,7 @@ const demoActors = new Map<string, Action['actor']>([
   ['agency-mcd', 'MCD'], ['agency-djb', 'DJB'], ['agency-pwd', 'PWD'], ['inspector', 'Inspector'], ['citizen', 'Citizen'],
 ]);
 const actions = new Set(['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed',
-  'resolve_inspection', 'assign_road_owner']);
+  'record_site', 'assign_road_owner']);
 
 export function textField(value: unknown, max: number): string | undefined {
   return typeof value === 'string' ? value.trim().slice(0, max) : undefined;
@@ -56,6 +56,10 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
     throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
   }
+  const signAgency = toAgency(input.signAgency);
+  if (input.type === 'record_site' && input.signAgency && !signAgency) {
+    throw new RequestError(400, 'Enter MCD, DJB or PWD only if the name appears on a sign or record.');
+  }
   const source = record(input.proof);
   const checklist = Array.isArray(source.checklist) ? source.checklist.slice(0, 30).flatMap(item =>
     typeof item === 'string' ? [item.trim().slice(0, 400)] : []) : [];
@@ -63,6 +67,8 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     id: input.id, actor, type: input.type as Action['type'],
     jobId: textField(input.jobId, 80),
     target: toAgency(input.target),
+    roadType: toRoadType(input.roadType),
+    signAgency,
     reason: textField(input.reason, 2000),
     reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
     correctedType: textField(input.correctedType, 40),

@@ -59,6 +59,13 @@ export function toAgency(input: unknown): Agency | undefined {
   return supported.find(agency => agency.toLowerCase() === label(input));
 }
 
+export type RoadType = 'colony' | 'pwd';
+export function toRoadType(input: unknown): RoadType | undefined {
+  const value = label(input);
+  if (value === 'colony' || value === 'colony road') return 'colony';
+  if (value === 'pwd' || value === 'pwd road') return 'pwd';
+}
+
 export function subDepartment(agency: Agency, type: unknown): string {
   return agency === 'MCD' && (type === 'garbage' || type === 'debris') ? 'sanitation' : 'engineering';
 }

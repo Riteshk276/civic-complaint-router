@@ -61,7 +61,7 @@ async function advance(db: ServiceClient, visitor: string, input: Record<string,
     if (!result.ok) throw new RequestError(409, result.reason);
 
     const image = action.proof?.photo;
-    if ((action.type === 'submit' || action.type === 'resolve_inspection') && image
+    if ((action.type === 'submit' || action.type === 'record_site') && image
       && !(project.seed_key && image === 'sample-placeholder')) await requirePhoto(db, visitor, image);
 
     const { data, error } = await db.rpc('civic_append', {
