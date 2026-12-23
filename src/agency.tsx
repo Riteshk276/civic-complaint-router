@@ -13,7 +13,7 @@ import { problemTypes } from './suggest';
 
 const agencies: Agency[] = ['MCD', 'DJB', 'PWD'];
 const actionLabels = {
-  accept: 'Accept', start: 'Start work', submit: 'Submit proof', refuse: 'Not ours',
+  accept: 'Accept', start: 'Start work', submit: 'Submit proof',
   pass: 'Pass check', fail: 'Send back', resolve_inspection: 'Settle joint inspection', assign_road_owner: 'Name road owner',
 };
 type DeskAction = keyof typeof actionLabels;
@@ -31,7 +31,7 @@ function group(job: Job) {
 function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor): DeskAction[] {
   const types: DeskAction[] = actor === 'Inspector'
     ? ['pass', 'fail', 'resolve_inspection', 'assign_road_owner']
-    : ['accept', 'start', 'submit', 'refuse'];
+    : ['accept', 'start', 'submit'];
   // Ask the same domain transition function the server uses which controls are available.
   const target = agencies.find(agency => agency !== job.agency);
   return types.filter(type => applyAction(project.history, {
@@ -70,8 +70,6 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
       setNotice(next.length ? 'Check passed. Now offered: ' + next.map(job => job.kind + ' to ' + job.agency).join(', ') + '.'
         : state.status === 'awaiting_citizen' ? 'Check passed. The citizen can now confirm the repair.'
           : 'Check passed. No new agency job opened yet.');
-    } else if (type === 'refuse') {
-      setNotice(next.length ? 'Job moved to ' + next[0].agency + '.' : 'The job is waiting for joint inspection.');
     } else {
       setNotice(actionLabels[type] + ' saved.');
     }
@@ -155,7 +153,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
   const proof = type === 'submit' || type === 'resolve_inspection';
-  const needsTarget = type === 'refuse' || type === 'resolve_inspection' || type === 'assign_road_owner';
+  const needsTarget = type === 'resolve_inspection' || type === 'assign_road_owner';
   const checkbox = type === 'resolve_inspection' ? 'The agencies inspected the asset' : 'The work area and result were checked';
   const disabled = busy || processing || (type !== 'submit' && !reason.trim()) || (needsTarget && !target)
     || (proof && (!note.trim() || !check || (!photo && !sample)));
@@ -176,11 +174,11 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
       {needsTarget && <label>{type === 'assign_road_owner' ? 'Road owner' : 'Responsible agency'}
         <select value={target ?? ''} required onChange={event => setTarget(toAgency(event.target.value))}>
           <option value="">Choose an agency</option>
-          {agencies.filter(agency => type !== 'refuse' || agency !== job.agency)
+          {agencies
             .map(agency => <option key={agency}>{agency}</option>)}
         </select>
       </label>}
-      {(type === 'refuse' || type === 'resolve_inspection') && !job.dependsOn.length && <label>Correct the problem type (optional)
+      {(type === 'resolve_inspection') && !job.dependsOn.length && <label>Correct the problem type (optional)
         <select value={correctedType} onChange={event => setCorrectedType(event.target.value)}>
           <option value="">Keep the current type</option>
           {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}

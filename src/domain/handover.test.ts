@@ -52,9 +52,30 @@ function singleProject() {
   });
 }
 
-const transfer: Action = {
-  id: 'refusal-1', type: 'refuse', actor: 'DJB', jobId: 'test-J1', reason: 'Site is a storm drain', target: 'MCD',
-};
+function savedTransfer(history: ProjectHistory, agency: 'DJB' | 'MCD', correctedType?: 'sewer'): ProjectHistory {
+  const [job, ...rest] = projectState(history, startDay).jobs;
+  const created = history[0];
+  const downstream = created.type === 'created' && created.details.restoration === 'digging_agency'
+    ? rest.map(item => ({ ...item, agency })) : rest;
+  return [...history, {
+    type: 'transferred', day: startDay, jobId: job.id, fromAgency: job.agency, correctedType,
+    jobs: [{ ...job, agency, ...(correctedType ? { kind: 'sewer repair', problemType: correctedType } : {}) },
+      ...(correctedType ? [{ id: job.id.replace(/J1$/, 'J2'), kind: 'road rebuilding',
+        problemType: 'road_damage' as const, agency: 'MCD' as const, dependsOn: [job.id] }] : downstream)],
+    reason: 'typed private note', reasonCode: 'different_asset', actor: job.agency ?? 'Inspector', actorStaffId: job.staffId,
+  }, { type: 'offered', day: startDay, jobId: job.id, agency, staffId: agency === 'DJB' ? 'DJ01' : 'ME01',
+    dueDay: '2026-12-04', unconfirmed: true }];
+}
+
+function savedJointInspection(): ProjectHistory {
+  return [...savedTransfer(sewerProject(), 'MCD'), {
+    type: 'joint_inspection', day: startDay, jobId: 'test-J1', agencies: ['DJB', 'MCD'], reason: 'Old site dispute',
+  }];
+}
+
+const legacyRefusal = {
+  id: 'reject', type: 'refuse', actor: 'DJB', jobId: 'test-J1', reason: 'Demo rejection', target: 'MCD',
+} as unknown as Action;
 
 const developmentCases = cases.filter(c => c.kind === 'handover' && !c.holdout);
 const checks: Record<string, () => void> = {
@@ -69,13 +90,7 @@ const checks: Record<string, () => void> = {
   },
   refuse_first: () => {
     const initial = sewerProject();
-    expect(draft(initial, { ...transfer, reason: ' ' })).toMatchObject({ ok: false, history: initial });
-    expect(draft(initial, { ...transfer, target: undefined })).toMatchObject({ ok: false, history: initial });
-    const moved = send(initial, transfer);
-    expect(projectState(moved, startDay)).toMatchObject({
-      status: 'open', jobs: [{ status: 'offered', agency: 'MCD', staffId: 'ME01' }, { status: 'waiting' }],
-    });
-    expect(moved.slice(0, initial.length)).toEqual(initial);
+    expect(draft(initial, legacyRefusal)).toMatchObject({ ok: false, history: initial });
   },
   agency_close: () => {
     const ready = passed(submit(singleProject()));
@@ -149,22 +164,6 @@ describe('project transitions', () => {
     expect(draft(history, { id: 'pass', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).ok).toBe(false);
   });
 
-  it('sends a second refusal to joint inspection, and forbids a third bounce', () => {
-    let history = send(sewerProject(), transfer);
-    history = send(history, {
-      ...transfer, id: 'refusal-2', actor: 'MCD', target: 'DJB', reason: 'Owner still disputed',
-    });
-    expect(projectState(history, startDay)).toMatchObject({
-      status: 'open', jobs: [{ status: 'joint_inspection', inspectionAgencies: ['DJB', 'MCD'] }, { status: 'waiting' }],
-    });
-    expect(draft(history, { ...transfer, id: 'refusal-3' })).toMatchObject({ ok: false, history });
-    const assigned = send(history, {
-      id: 'inspection', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'DJB', proof, reason: 'Verified ownership',
-    });
-    expect(projectState(assigned, startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'DJB' });
-    expect(draft(assigned, { ...transfer, id: 'refusal-4' }).ok).toBe(false);
-  });
-
   it('confirms Fixed and times out only after seven complete demo days', () => {
     const ready = passed(submit(singleProject()));
     expect(projectState(ready, '2026-12-08').status).toBe('awaiting_citizen');
@@ -190,7 +189,7 @@ describe('project transitions', () => {
       report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
       roadOwner: 'PWD', restoration: 'digging_agency',
     });
-    const moved = send(initial, transfer);
+    const moved = savedTransfer(initial, 'MCD');
     expect(projectState(passed(submit(moved, 'test-J1', 'MCD')), startDay).jobs[1]).toMatchObject({
       status: 'offered', agency: 'MCD',
     });
@@ -223,10 +222,10 @@ describe('project transitions', () => {
     const submitted = submit(initial);
     const done = passed(submitted);
     const states = [
-      [initial, ['accept', 'refuse']], [accepted, ['start', 'refuse']], [progress, ['submit', 'refuse']],
+      [initial, ['accept']], [accepted, ['start']], [progress, ['submit']],
       [submitted, ['pass', 'fail']], [done, ['fixed', 'not_fixed']],
     ] as const;
-    const all = ['accept', 'start', 'submit', 'pass', 'fail', 'refuse', 'fixed', 'not_fixed', 'resolve_inspection'] as const;
+    const all = ['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed', 'resolve_inspection'] as const;
     for (const [history, valid] of states) {
       for (const type of all) {
         const actor = type === 'pass' || type === 'fail' || type === 'resolve_inspection' ? 'Inspector'
@@ -269,10 +268,7 @@ describe('seed walkthroughs', () => {
       problemType: 'storm_drain', confidence: 'Likely', jobs: [{ status: 'offered', agency: 'MCD', kind: 'storm drain cleaning' }],
     });
     const firstOffer = history;
-    history = send(history, {
-      id: 'transfer', actor: 'MCD', type: 'refuse', jobId, target: 'DJB',
-      reason: 'Not ours: this is a sewer line', correctedType: 'sewer',
-    });
+    history = savedTransfer(history, 'DJB', 'sewer');
     expect(projectState(history, startDay)).toMatchObject({
       problemType: 'sewer', jobs: [
         { kind: 'sewer repair', status: 'offered', agency: 'DJB', staffId: 'DJ01' },
@@ -307,8 +303,7 @@ describe('seed walkthroughs', () => {
 });
 
 it('allows a joint inspector to name a third agency only with proof and a reason', () => {
-  const moved = send(sewerProject(), transfer);
-  const joint = send(moved, { ...transfer, id: 'second', actor: 'MCD', target: 'DJB', reason: 'Disputed' });
+  const joint = savedJointInspection();
   const action = { id: 'third', type: 'resolve_inspection', actor: 'Inspector', jobId: 'test-J1', target: 'PWD', proof } as const;
   expect(draft(joint, action).ok).toBe(false);
   expect(draft(joint, { ...action, proof: undefined, reason: 'Pipe recorded' }).ok).toBe(false);
@@ -341,8 +336,7 @@ it('tells the inspector when an unassigned road job can start and then offers it
 });
 
 it('publishes fixed reasons and acting posts while keeping notes private', () => {
-  const action = { ...transfer, reasonCode: 'different_asset', reason: 'typed private note' } as const;
-  const moved = send(sewerProject(), action);
+  const moved = savedTransfer(sewerProject(), 'MCD');
   const rejected = send(submit(moved, 'test-J1', 'MCD'), {
     id: 'fail', type: 'fail', actor: 'Inspector', jobId: 'test-J1', reasonCode: 'work_incomplete', reason: 'typed private note',
   } as const);

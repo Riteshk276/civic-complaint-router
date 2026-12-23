@@ -52,36 +52,13 @@ test('reports at phone width when location permission is refused', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('DEMO01 moves from MCD to DJB and back through two checks to Fixed', async ({ page }) => {
-  const server = await fakeBackend(page);
+test('the assigned agency has only Accept for an offered job', async ({ page }) => {
+  await fakeBackend(page);
   await page.goto('/agency');
   await role(page, 'MCD');
-  const drain = demoJob(page, 'storm drain cleaning');
-  await drain.getByRole('button', { name: 'Not ours', exact: true }).click();
-  await drain.getByLabel('Reason', { exact: true }).fill('This is a demo sewer line.');
-  await drain.getByLabel('Responsible agency').selectOption('DJB');
-  await drain.getByLabel('Correct the problem type (optional)').selectOption('sewer');
-  await drain.getByRole('button', { name: 'Confirm not ours' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Job moved to DJB.' })).toBeVisible();
-  await role(page, 'DJB');
-  await work(page, 'sewer repair');
-  await role(page, 'Inspector');
-  await demoJob(page, 'sewer repair').getByRole('button', { name: 'Pass check' }).click();
-  await expect(page.getByText('Check passed. Now offered: road rebuilding to MCD.')).toBeVisible();
-  await role(page, 'MCD');
-  await work(page, 'road rebuilding');
-  await role(page, 'Inspector');
-  await demoJob(page, 'road rebuilding').getByRole('button', { name: 'Pass check' }).click();
-  await expect(page.getByText('Check passed. The citizen can now confirm the repair.')).toBeVisible();
-  await role(page, 'Citizen');
-  await page.getByRole('link', { name: 'Projects', exact: true }).click();
-  await page.getByRole('link', { name: 'Demo Road A', exact: true }).click();
-  await expect(page.getByText('Job moved · MCD → DJB')).toBeVisible();
-  await expect(page.getByAltText('Fictional illustration of a finished road repair')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Fixed', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
-  expect(server.actions.filter(action => action.type === 'pass')).toHaveLength(2);
-  expect(server.signups).toBe(1);
+  const job = demoJob(page, 'storm drain cleaning');
+  await expect(job.getByRole('button')).toHaveText(['Accept']);
+  await work(page, 'storm drain cleaning');
 });
 
 test('shared timeline uses public output without signing in', async ({ page }) => {

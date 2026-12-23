@@ -8,7 +8,7 @@ const reportTypes = new Set(catalog.map(problem => problem.id).concat('something
 const demoActors = new Map<string, Action['actor']>([
   ['agency-mcd', 'MCD'], ['agency-djb', 'DJB'], ['agency-pwd', 'PWD'], ['inspector', 'Inspector'], ['citizen', 'Citizen'],
 ]);
-const actions = new Set(['accept', 'start', 'submit', 'pass', 'fail', 'refuse', 'fixed', 'not_fixed',
+const actions = new Set(['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed',
   'resolve_inspection', 'assign_road_owner']);
 
 export function textField(value: unknown, max: number): string | undefined {

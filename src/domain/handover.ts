@@ -89,7 +89,7 @@ type ProjectEvent = Stamp & (
 export type ProjectHistory = readonly Readonly<ProjectEvent>[];
 export interface Action {
   readonly id: string;
-  readonly type: 'accept' | 'start' | 'submit' | 'pass' | 'fail' | 'refuse' | 'fixed' | 'not_fixed' | 'resolve_inspection' | 'assign_road_owner';
+  readonly type: 'accept' | 'start' | 'submit' | 'pass' | 'fail' | 'fixed' | 'not_fixed' | 'resolve_inspection' | 'assign_road_owner';
   readonly actor: Actor;
   readonly jobId?: string;
   readonly proof?: Proof;
@@ -106,7 +106,6 @@ const publicReasons = {
 } as const;
 type ReasonCode = keyof typeof publicReasons;
 const reasonsByAction = {
-  refuse: ['different_asset', 'outside_remit', 'other'],
   fail: ['work_incomplete', 'proof_insufficient', 'other'],
   not_fixed: ['problem_remains', 'problem_returned', 'other'],
 };
@@ -321,33 +320,14 @@ function changeOwner(
   if (!validCorrection) return 'Only the initial job can change the problem type.';
   const correctedType = isProblemType(action.correctedType) ? action.correctedType : undefined;
 
-  if (action.type === 'resolve_inspection') {
-    if (action.actor !== 'Inspector' || job.status !== 'joint_inspection') return 'Only an inspector can resolve joint inspection.';
-    if (!target || !completeProof(action.proof) || !action.reason?.trim()) {
-      return 'Select a supported agency and give complete inspection proof and a reason.';
-    }
-    return {
-      ...stamp, type: 'inspection_resolved', jobId: job.id, fromAgency: job.agency, correctedType,
-      jobs: revisedJobs(history, job, target, correctedType), reason: action.reason,
-      proof: copyProof(action.proof),
-    };
+  if (action.actor !== 'Inspector' || job.status !== 'joint_inspection') return 'Only an inspector can resolve joint inspection.';
+  if (!target || !completeProof(action.proof) || !action.reason?.trim()) {
+    return 'Select a supported agency and give complete inspection proof and a reason.';
   }
-
-  if (!target || target === job.agency || !action.reason?.trim()) return 'Give a reason and name another supported agency.';
-  if (job.refusals > 1) return 'This job has already been resolved by joint inspection.';
-  if (job.refusals === 1) {
-    if (job.status !== 'offered') return 'A second refusal is available only while the offer is pending.';
-    const first = history.find(event => event.type === 'transferred' && event.jobId === job.id);
-    if (first?.type !== 'transferred' || !first.fromAgency || !job.agency) return 'The initial agency could not be established.';
-    return {
-      ...stamp, type: 'joint_inspection', jobId: job.id, agencies: [first.fromAgency, job.agency], reason: action.reason,
-    };
-  }
-
-  if (!['offered', 'accepted', 'in_progress'].includes(job.status)) return 'This job cannot be refused in its current state.';
   return {
-    ...stamp, type: 'transferred', jobId: job.id, fromAgency: job.agency, correctedType,
+    ...stamp, type: 'inspection_resolved', jobId: job.id, fromAgency: job.agency, correctedType,
     jobs: revisedJobs(history, job, target, correctedType), reason: action.reason,
+    proof: copyProof(action.proof),
   };
 }
 
@@ -383,7 +363,6 @@ function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, st
       }
       return 'Assign a supported road owner and give a reason when the road job is ready.';
     }
-    case 'refuse':
     case 'resolve_inspection':
       return changeOwner(history, action, job, stamp);
   }
@@ -403,7 +382,7 @@ export function applyAction(history: ProjectHistory, action: Action, day: string
   if (!Number.isFinite(dayNumber(day)) || (previousDay && day < previousDay)) return reject('Use a valid demo day at or after the latest event.');
   const state = projectState(history, day);
   const job = state.jobs.find(item => item.id === action.jobId);
-  const codedAction = action.type === 'refuse' || action.type === 'fail' || action.type === 'not_fixed';
+  const codedAction = action.type === 'fail' || action.type === 'not_fixed';
   const reasonCode = codedAction ? action.reasonCode ?? (action.reason?.trim() ? 'other' : undefined) : undefined;
   if (codedAction && (!reasonCode || !reasonsByAction[action.type].includes(reasonCode))) {
     return reject('Choose a reason for this action.');
