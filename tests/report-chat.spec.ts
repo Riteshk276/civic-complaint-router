@@ -54,3 +54,14 @@ test('manual type selection opens the categories without an AI request or sign-u
   expect(server.sorts).toEqual([]);
   expect(server.signups).toBe(0);
 });
+
+test('slow sample setup does not consume the sorting deadline', async ({ page }) => {
+  await fakeBackend(page, {
+    seedDelay: 6400,
+    aiReply: { type: 'sewer', alternatives: [], twoProblems: false, reason: 'The sewer is overflowing.' },
+  });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('The sewer is overflowing.');
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await expect(page.getByText('Suggested by AI')).toBeVisible({ timeout: 12_000 });
+});

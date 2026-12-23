@@ -194,14 +194,12 @@ export const backend = {
   async sortReport(value: string) {
     const text = reportWords(value);
     if (!text) return null;
-    const signal = AbortSignal.timeout(sortDeadlineMs);
     try {
-      return await beforeSortDeadline(signal, async () => {
-        await prepareVisit();
-        const current = await visit(false);
-        signal.throwIfAborted();
-        return readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal));
-      });
+      await prepareVisit();
+      const current = await visit(false);
+      const signal = AbortSignal.timeout(sortDeadlineMs + 2000);
+      return await beforeSortDeadline(signal, async () =>
+        readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal)));
     } catch {
       return null;
     }
