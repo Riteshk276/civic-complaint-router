@@ -9,18 +9,29 @@
       "lat": 28.601000000000003,
       "lon": 77.20100000000001
     },
-    "problem_type": "storm_drain",
-    "initial_agency": "MCD",
+    "problem_type": "sewer",
+    "initial_agency": "DJB",
     "confidence": "Likely",
     "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO01-J1",
-        "kind": "storm drain cleaning",
-        "agency": "MCD",
-        "staff_id": "ME01",
+        "kind": "sewer repair",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "depends_on": [],
         "due_day": "2026-12-04",
+        "sample_proof": null
+      },
+      {
+        "id": "DEMO01-J2",
+        "kind": "road rebuilding",
+        "agency": "MCD",
+        "staff_id": "ME01",
+        "depends_on": [
+          "DEMO01-J1"
+        ],
+        "due_day": null,
         "sample_proof": null
       }
     ],
@@ -29,24 +40,24 @@
         "id": "DEMO01-E1",
         "type": "project_created",
         "day": "2026-12-01",
-        "agency": "MCD",
+        "agency": "DJB",
         "staff_id": null
       },
       {
         "id": "DEMO01-E2",
         "type": "job_offered",
         "day": "2026-12-02",
-        "agency": "MCD",
-        "staff_id": "ME01",
+        "agency": "DJB",
+        "staff_id": "DJ01",
         "job_id": "DEMO01-J1"
       }
     ],
-    "story": "The citizen describes dirty water spilling from a blocked drain on a colony road. MCD has the offer. On inspection, MCD can say “Not ours: this is a sewer line” and name DJB. DJB repairs the sewer, then MCD rebuilds its road.",
+    "story": "DJB receives the sewer job. Once the Inspector passes the sewer repair, MCD automatically gets road rebuilding. The Inspector checks the road, then the citizen confirms.",
     "closure": null,
     "planned_underground_overlap": null,
     "road_type": "colony road",
     "road_owner": "MCD",
-    "citizen_words": "Dirty water is spilling out of a blocked drain on our colony road."
+    "citizen_words": "Dirty water that smells of sewage is coming up from the drain on our colony road."
   },
   {
     "id": "DEMO02",
@@ -447,7 +458,7 @@
   {
     "id": "DEMO07",
     "demo": true,
-    "scenario": "unsure_joint_inspection",
+    "scenario": "unsure_site_check",
     "road": "Demo Road G",
     "ward": "Demo Ward A",
     "location": {
@@ -455,19 +466,19 @@
       "lon": 77.20700000000001
     },
     "problem_type": "waterlogging",
-    "initial_agency": "MCD",
+    "initial_agency": null,
     "confidence": "Unsure",
     "restoration": "digging_agency",
     "jobs": [
       {
         "id": "DEMO07-J1",
-        "kind": "inspection",
-        "agency": "MCD",
-        "staff_id": "ME01",
+        "kind": "site check",
+        "agency": null,
+        "staff_id": null,
         "depends_on": [],
         "due_day": "2026-12-04",
         "sample_proof": null,
-        "joint_agencies": [
+        "possible_agencies": [
           "MCD",
           "PWD"
         ]
@@ -478,15 +489,15 @@
         "id": "DEMO07-E1",
         "type": "project_created",
         "day": "2026-12-01",
-        "agency": "MCD",
+        "agency": null,
         "staff_id": null
       },
       {
         "id": "DEMO07-E2",
-        "type": "job_offered",
+        "type": "site_check_requested",
         "day": "2026-12-02",
-        "agency": "MCD",
-        "staff_id": "ME01",
+        "agency": "Inspector",
+        "staff_id": "IN01",
         "job_id": "DEMO07-J1",
         "agencies": [
           "MCD",
@@ -494,7 +505,7 @@
         ]
       }
     ],
-    "story": "Fictional sample",
+    "story": "The Inspector checks the source of standing water, records a broken water pipe with proof, and the rules offer the repair to DJB.",
     "closure": null,
     "planned_underground_overlap": null
   },

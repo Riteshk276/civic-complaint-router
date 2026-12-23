@@ -246,26 +246,19 @@ describe('project transitions', () => {
 });
 
 describe('seed walkthroughs', () => {
-  it('takes DEMO01 from its MCD offer through correction, two checks and Fixed', () => {
+  it('takes DEMO01 from its first DJB offer through two checks and Fixed', () => {
     const seed = seeds.find(entry => entry.id === 'DEMO01')!;
     const jobId = seed.id + '-J1';
     let history = createProject({
       id: seed.id, road: seed.road, ward: 'Demo Ward A',
       report: { problem_type: seed.problem_type, road_type: seed.road_type },
-      roadOwner: 'MCD', restoration: 'road_owner',
     }, startDay);
     expect(projectState(history, startDay)).toMatchObject({
-      problemType: 'storm_drain', confidence: 'Likely', jobs: [{ status: 'offered', agency: 'MCD', kind: 'storm drain cleaning' }],
-    });
-    const firstOffer = history;
-    history = savedTransfer(history, 'DJB', 'sewer');
-    expect(projectState(history, startDay)).toMatchObject({
-      problemType: 'sewer', jobs: [
+      problemType: 'sewer', confidence: 'Likely', jobs: [
         { kind: 'sewer repair', status: 'offered', agency: 'DJB', staffId: 'DJ01' },
         { kind: 'road rebuilding', status: 'waiting', agency: 'MCD' },
       ],
     });
-    expect(history.slice(0, firstOffer.length)).toEqual(firstOffer);
     history = submit(history, jobId);
     expect(projectState(history, startDay).jobs[1].status).toBe('waiting');
     history = passed(history, jobId);

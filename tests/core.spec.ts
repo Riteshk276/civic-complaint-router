@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { test, expect, type Page } from '@playwright/test';
 import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
@@ -55,13 +56,56 @@ test('reports at phone width when location permission is refused', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('the assigned agency has only Accept for an offered job', async ({ page }) => {
-  await fakeBackend(page);
+test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirmation', async ({ page }) => {
+  const server = await fakeBackend(page);
   await page.goto('/agency');
   await role(page, 'MCD');
-  const job = demoJob(page, 'storm drain cleaning');
-  await expect(job.getByRole('button')).toHaveText(['Accept']);
-  await work(page, 'storm drain cleaning');
+  await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
+  await role(page, 'DJB');
+  const sewer = demoJob(page, 'sewer repair');
+  await expect(sewer.getByRole('button')).toHaveText(['Accept']);
+  await expect(page.getByRole('button', { name: 'Not ours' })).toHaveCount(0);
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await sewer.screenshot({ path: 'evidence/screenshots/03b-2b-agency-desk.png' });
+  }
+  await work(page, 'sewer repair');
+  await role(page, 'Inspector');
+  await sewer.getByRole('button', { name: 'Pass check' }).click();
+  await expect(page.getByText('Check passed. Now offered: road rebuilding to MCD.')).toBeVisible();
+  await role(page, 'MCD');
+  await work(page, 'road rebuilding');
+  await role(page, 'Inspector');
+  await demoJob(page, 'road rebuilding').getByRole('button', { name: 'Pass check' }).click();
+  await expect(page.getByText('Check passed. The citizen can now confirm the repair.')).toBeVisible();
+  await role(page, 'Citizen');
+  await page.getByRole('link', { name: 'Projects', exact: true }).click();
+  await page.getByRole('link', { name: 'Demo Road A', exact: true }).click();
+  await expect(page.getByAltText('Fictional illustration of a finished road repair')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Fixed', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
+  expect(server.actions.filter(action => action.type === 'pass')).toHaveLength(2);
+});
+
+test('DEMO07 stays with the Inspector until the broken pipe is recorded with proof', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/agency');
+  await role(page, 'Inspector');
+  const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
+  await expect(card.getByText('Possible agencies · MCD and PWD')).toBeVisible();
+  await card.getByRole('button', { name: 'Record site check' }).click();
+  await card.getByLabel('What did you find on site?').selectOption('water_leak');
+  await card.getByLabel('What kind of road is it?').selectOption('colony');
+  await expect(card.getByRole('button', { name: 'Confirm record site check' })).toBeDisabled();
+  await card.getByLabel('Proof note').fill('The fictional pipe is broken.');
+  await card.getByLabel('I inspected the asset on site').check();
+  await card.getByLabel('Use sample picture').check();
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await card.screenshot({ path: 'evidence/screenshots/03b-2b-site-check.png' });
+  }
+  await card.getByRole('button', { name: 'Confirm record site check' }).click();
+  await expect(page.getByText('Site check saved. Job offered to DJB.')).toBeVisible();
+  await role(page, 'DJB');
+  await expect(card.getByRole('heading', { name: 'pipe repair' })).toBeVisible();
 });
 
 test('shared timeline uses public output without signing in', async ({ page }) => {
@@ -72,9 +116,9 @@ test('shared timeline uses public output without signing in', async ({ page }) =
   });
   await page.goto('/shared/' + shareToken);
   await expect(page.getByText('Public project · Read only')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   await expect(page.getByLabel('View as')).toHaveCount(0);
-  await expect(page.getByText('Dirty water is spilling out', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('Dirty water that smells of sewage', { exact: false })).toHaveCount(0);
   expect(privateCalls).toEqual([]);
   expect(server.signups).toBe(0);
 });
@@ -82,9 +126,9 @@ test('shared timeline uses public output without signing in', async ({ page }) =
 test('refreshes a valid project deep link and rejects a bad ID', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/projects/' + firstProject);
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   expect(server.signups).toBe(1);
   await page.goto('/projects/not-an-id');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
@@ -93,8 +137,8 @@ test('refreshes a valid project deep link and rejects a bad ID', async ({ page }
 test('a double tap sends one action ID', async ({ page }) => {
   const server = await fakeBackend(page, { delayAction: true });
   await page.goto('/agency');
-  await role(page, 'MCD');
-  const drain = demoJob(page, 'storm drain cleaning');
+  await role(page, 'DJB');
+  const drain = demoJob(page, 'sewer repair');
   await drain.getByRole('button', { name: 'Accept', exact: true }).evaluate(button => {
     (button as HTMLButtonElement).click();
     (button as HTMLButtonElement).click();
