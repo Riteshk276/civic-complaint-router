@@ -33,11 +33,11 @@ export function readReportSuggestion(value: unknown): ReportSuggestion | null {
     || new Set(alternatives).size !== alternatives.length || typeof twoProblems !== 'boolean'
     || typeof reason !== 'string') return null;
   const sentence = reason.trim();
-  if (!sentence || Array.from(sentence).length > 250 || /[\r\n]/.test(sentence)
+  const usable = sentence.length > 0 && !(Array.from(sentence).length > 250 || /[\r\n]/.test(sentence)
     || /[.!?।॥！？](?:\s|$)/u.test(sentence.replace(/[.!?।॥！？]+$/u, ''))
     || /\b(?:MCD|DJB|PWD|NDMC|DDA|Delhi Jal Board|Municipal Corporation|Public Works Department|Cantonment Board|assigned to)\b|दिल्ली जल बोर्ड|नगर निगम|लोक निर्माण विभाग|छावनी बोर्ड/iu.test(sentence)
-    || sentence !== redact(sentence)) return null;
-  return { type, alternatives, reason: sentence, twoProblems };
+    || sentence !== redact(sentence));
+  return { type, alternatives, reason: usable ? sentence : 'The report words suggest this problem type.', twoProblems };
 }
 
 export async function beforeSortDeadline<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T | null> {

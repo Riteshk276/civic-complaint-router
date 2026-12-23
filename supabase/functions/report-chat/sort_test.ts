@@ -38,9 +38,6 @@ Deno.test('blank or malformed provider answers and unsupported types fall back',
     new Response('unavailable'),
     completion({ ...english, type: 'imagined_type' }),
     completion({ ...english, agency: 'DJB' }),
-    completion({ ...english, reason: 'Send this to DJB.' }),
-    completion({ ...english, reason: 'Send this to the Delhi Jal Board.' }),
-    completion({ ...english, reason: 'The sewer is overflowing. Send someone.' }),
     completion({ ...english, alternatives: ['cover', 'cover'] }),
   ]) {
     const response = await handleReportChat(visit({ text: 'sewer overflow' }), { ...defaults, request: () => Promise.resolve(output) });
@@ -134,4 +131,14 @@ Deno.test('an unauthorised or expired visitor cannot reach a reservation or prov
   });
   equal(expired.status, 401);
   equal(reserved, false);
+});
+
+Deno.test('unsafe and abbreviated reasons preserve the valid type', async () => {
+  for (const reason of ['MCD did not come and sewage is overflowing.', 'Sewage is overflowing. It is on the street.',
+    'Sewage is overflowing on St. No. 5.', 'गली नं. 5 में सीवर बह रहा है।']) {
+    const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
+      ...defaults, request: () => Promise.resolve(completion({ ...english, reason })),
+    });
+    deepStrictEqual(await response.json(), { ...english, reason: 'The report words suggest this problem type.' });
+  }
 });
