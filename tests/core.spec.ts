@@ -33,6 +33,14 @@ test('reports at phone width when location permission is refused', async ({ page
   await expect(page.getByText(/Your location is unavailable/)).toBeVisible();
   const map = page.getByRole('region', { name: /Pin map/ });
   await expect(map).toBeVisible();
+  const menuIsAboveMap = await map.evaluate(element => {
+    const control = element.querySelector('.leaflet-control-zoom-in')!;
+    const menu = document.querySelector('.bottom-menu')!;
+    window.scrollBy(0, control.getBoundingClientRect().top - menu.getBoundingClientRect().top);
+    const bounds = control.getBoundingClientRect();
+    return menu.contains(document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2));
+  });
+  expect(menuIsAboveMap).toBe(true);
   await map.focus();
   await map.press('ArrowRight');
   await expect(page.getByLabel('Longitude')).toHaveValue('77.2091');
