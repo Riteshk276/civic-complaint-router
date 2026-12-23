@@ -19,14 +19,25 @@ export async function uploadPhoto(db: ServiceClient, request: Request, visitor: 
   if (file.size > maxPhotoBytes) throw new RequestError(413, 'Photo must be 5 MB or smaller.');
   const extension = imageExtension(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.type);
   if (!extension) throw new RequestError(415, 'Use a JPEG, PNG or WebP image.');
-  const path = visitor + '/' + crypto.randomUUID() + '.' + extension;
-  const { error } = await db.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
-  if (error) throw error;
-  return { path };
+  // There are only 20 legal object names. Storage enforces uniqueness even under concurrent uploads.
+  const storage = db.storage.from(bucket);
+  const { data: files, error: listError } = await storage.list(visitor, { limit: 20 });
+  if (listError) throw listError;
+  const occupied = new Set(files.map(item => item.name));
+  for (let number = 1; number <= 20; number++) {
+    const slot = String(number).padStart(2, '0');
+    if (occupied.has(slot)) continue;
+    const path = visitor + '/' + slot;
+    const { error } = await storage.upload(path, file, { contentType: file.type, upsert: false });
+    if (!error) return { path };
+    if (!('status' in error && String(error.status) === '409')
+      && !('statusCode' in error && String(error.statusCode) === '409')) throw error;
+  }
+  throw new RequestError(429, 'You can store up to 20 photos. Reset the demo to clear them.');
 }
 
 export async function requirePhoto(db: ServiceClient, visitor: string, path: string) {
-  if (!path.startsWith(visitor + '/') || !/^[0-9a-f-]{36}\.(?:jpg|png|webp)$/.test(path.slice(visitor.length + 1))) {
+  if (!path.startsWith(visitor + '/') || !/^(?:0[1-9]|1[0-9]|20)$/.test(path.slice(visitor.length + 1))) {
     throw new RequestError(400, 'Use a photo uploaded by this visitor.');
   }
   const { data, error } = await db.storage.from(bucket).exists(path);

@@ -2,6 +2,7 @@ import seeds from '../../../data/seed-projects.json' with { type: 'json' };
 import { applyAction, createProject, type Action, type ProjectHistory } from '../../../src/domain/handover.ts';
 import { toAgency } from '../../../src/domain/ownership.ts';
 import { locate, roundPin } from '../_shared/location.ts';
+import { demoDay } from './input.ts';
 
 export interface NewProject {
   id: string;
@@ -22,7 +23,11 @@ const seedActionTypes = {
   check_failed: 'fail', check_passed: 'pass', citizen_confirmed: 'fixed',
 } as const;
 
-export function demoProjects(): NewProject[] {
+const newestSeedDay = seeds.flatMap(seed => seed.events.map(event => event.day)).sort().at(-1)!;
+
+export function demoProjects(today = demoDay()): NewProject[] {
+  const offset = Date.parse(today) - Date.parse(newestSeedDay);
+  const shift = (day: string) => new Date(Date.parse(day) + offset).toISOString().slice(0, 10);
   return seeds.map(seed => {
     const id = crypto.randomUUID();
     const pin = seed.location;
@@ -35,7 +40,7 @@ export function demoProjects(): NewProject[] {
     let history = createProject({
       id, road: seed.road, ward, report: clues, roadOwner: toAgency(seed.road_owner),
       restoration: seed.restoration === 'digging_agency' ? 'digging_agency' : 'road_owner',
-    }, firstDay);
+    }, shift(firstDay));
     for (const event of seed.events) {
       if (!Object.hasOwn(seedActionTypes, event.type)) continue;
       const actor = event.agency === 'Inspector' ? 'Inspector'
@@ -47,7 +52,7 @@ export function demoProjects(): NewProject[] {
         proof: 'proof' in event ? event.proof : undefined,
         reason: 'reason' in event ? event.reason : undefined,
       };
-      const next = applyAction(history, action, event.day);
+      const next = applyAction(history, action, shift(event.day));
       if (!next.ok) throw new Error('Seed ' + seed.id + ': ' + next.reason);
       history = next.history;
     }

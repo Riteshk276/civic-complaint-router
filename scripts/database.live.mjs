@@ -21,7 +21,7 @@ const checkpoint = process.env.CIVIC_TEST_CHECKPOINT;
 assert.ok(key?.startsWith('sb_publishable_') && checkpoint, 'Configure the publishable key and private checkpoint path.');
 
 const titles = ['projects', 'reports', 'events', 'ai_usage'];
-const day = '2026-12-22';
+const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
 const proof = { note: 'Private fictional proof', photo: 'sample-placeholder', checklist: ['Fictional work checked'] };
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK9sAAAAASUVORK5CYII=', 'base64');
 const visitors = [];
@@ -226,6 +226,65 @@ test('Reset removes only the caller’s rows and photos', async () => {
   assert.ok((await one.client.storage.from('civic-photos').download(onePhoto.data.path)).error);
   assert.ok(!(await two.client.storage.from('civic-photos').download(twoPhoto.data.path)).error);
   assert.deepEqual(await rows(two, 'projects'), twoBefore);
+});
+
+test('the same project share link works across concurrent calls and ends on reset', async () => {
+  const [one] = visitors;
+  const created = await confirmed(one);
+  const body = { kind: 'share', projectId: created.state.id };
+  const [first, second] = await Promise.all([account(one, body), account(one, body)]);
+  assert.ok(first.token === second.token, 'Concurrent calls return one link.');
+  assert.ok((await account(one, body)).token === first.token, 'A later call returns the same link.');
+  const link = url + '/functions/v1/public-data/' + first.token;
+  assert.equal((await fetch(link)).status, 200);
+  await account(one, { kind: 'reset' });
+  assert.equal((await fetch(link)).status, 404);
+});
+
+test('20 reports exclude seed projects and an existing request can retry at the limit', async () => {
+  const [one] = visitors;
+  await account(one, { kind: 'seed' });
+  const requests = Array.from({ length: 20 }, () => randomUUID());
+  for (const id of requests) await confirmed(one, {}, id);
+  const existing = await confirmed(one, {}, requests[0]);
+  assert.equal((await rows(one, 'projects', { create_request_id: requests[0] }))[0].id, existing.state.id);
+  const rejected = await account(one, { kind: 'create', confirmed: true, requestId: randomUUID(),
+    report: { problem_type: 'garbage' } }, 429);
+  assert.match(rejected.error, /20 reports/);
+  assert.equal((await rows(one, 'projects')).length, 28);
+});
+
+test('concurrent photo uploads stop at 20 stored photos', async () => {
+  const [, two] = visitors;
+  const storage = two.client.storage.from('civic-photos');
+  const previous = await storage.list(two.id);
+  assert.ok(!previous.error);
+  for (let count = previous.data.length; count < 19; count++) assert.equal((await upload(two)).status, 200);
+  const last = await Promise.all([upload(two), upload(two)]);
+  assert.deepEqual(last.map(result => result.status).sort(), [200, 429]);
+  assert.match(last.find(result => result.status === 429).data.error, /20 photos/);
+  assert.equal((await storage.list(two.id)).data.length, 20);
+});
+
+test('the newest sample event is today in Kolkata and the earlier gaps are preserved', async () => {
+  const [one] = visitors;
+  const demo = await findSeed(one, 'DEMO02');
+  const ordered = (await rows(one, 'events', { project_id: demo.id })).sort((a, b) => a.step - b.step);
+  const days = ordered.map(event => event.payload.day);
+  assert.equal(days.at(-1), day);
+  assert.deepEqual(days.map(value => (Date.parse(day) - Date.parse(value)) / 86_400_000), [3, 3, 2, 2, 0]);
+});
+
+test('missing, fake, publishable-only and fake retention credentials all get 401', async () => {
+  async function request(body, options = {}) {
+    return (await fetch(url + '/functions/v1/project-action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...options }, body: JSON.stringify(body),
+    })).status;
+  }
+  assert.equal(await request({ kind: 'seed' }), 401);
+  assert.equal(await request({ kind: 'seed' }, { Authorization: 'Bearer invalid-demo-token' }), 401);
+  assert.equal(await request({ kind: 'seed' }, { apikey: key }), 401);
+  assert.equal(await request({ kind: 'retention' }, { Authorization: 'Bearer invalid-retention-token' }), 401);
 });
 
 test('scheduled cleanup removes the aged visitor but keeps the fresh visitor', { timeout: 150000 }, async () => {

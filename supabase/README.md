@@ -8,7 +8,7 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 ## Part D
 
-The SQL migrations define the four application tables, a private bucket, service-only transaction functions and the retention job. Edge Functions import the same domain files as the website. The dashboard and deployed project stay untouched until approval to apply.
+The SQL migrations define the four application tables, a private bucket, service-only transaction functions and the retention job. Edge Functions import the same domain files as the website. The functions use the default key from `SUPABASE_SECRET_KEYS`.
 
 The simplified Delhi polygon comes from the DataMeet India community via the [geoBoundaries India ADM1 release](https://www.geoboundaries.org/api/current/gbOpen/IND/ADM1/), under [CC BY 2.5 India](https://creativecommons.org/licenses/by/2.5/in/). The demo uses it for approximate Delhi coverage and adds a 500 m confirmation buffer to account for boundary uncertainty. It does not establish asset ownership or an agency boundary.
 
@@ -24,3 +24,5 @@ CIVIC_LIVE_DATABASE_TEST=apply CIVIC_TEST_CHECKPOINT=/tmp/civic-live-checkpoint.
 ```
 
 When the checkpoint reports `age-old-and-trigger-cron`, use authorised management access to age only the test account it identifies and invoke the scheduled cleanup once. When it reports `remove-short-lived-test-accounts`, remove the remaining test accounts and the checkpoint. Never commit the checkpoint or print keys. Dig hold behaviour stays deferred. The seed fixtures replay the supported actions through the same rules.
+
+Samples preserve relative dates and end on the current Asia/Kolkata day. Each share link is stable until reset. A visitor may keep 20 personal reports and 20 photos, in addition to the eight sample reports.

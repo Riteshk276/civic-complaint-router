@@ -15,8 +15,8 @@ export function textField(value: unknown, max: number): string | undefined {
   return typeof value === 'string' ? value.trim().slice(0, max) : undefined;
 }
 
-export function demoDay(input?: unknown): string {
-  if (input === undefined) return new Date().toISOString().slice(0, 10);
+export function demoDay(input?: unknown, now = new Date()): string {
+  if (input === undefined) return now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
   if (typeof input !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input)) throw new RequestError(400, 'Use an ISO demo day.');
   const timestamp = Date.parse(input + 'T00:00:00Z');
   if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== input) {

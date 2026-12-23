@@ -1,7 +1,7 @@
 import { applyAction, createProject, projectState } from '../../../src/domain/handover.ts';
 import { findAgency } from '../../../src/domain/ownership.ts';
 import { readHistory } from '../_shared/history.ts';
-import { bearer, errorResponse, json, preflight, record, RequestError, serviceClient, sha256, uuid,
+import { bearer, errorResponse, json, preflight, record, RequestError, serviceClient, uuid,
   type ServiceClient } from '../_shared/http.ts';
 import { roundPin } from '../_shared/location.ts';
 import { confirmedReport, decodeAction, demoDay } from './input.ts';
@@ -10,6 +10,7 @@ import { demoProjects, type NewProject } from './seeds.ts';
 
 async function storeProjects(db: ServiceClient, visitor: string, batch: NewProject[]) {
   const { data, error } = await db.rpc('civic_create', { p_visitor: visitor, p_batch: batch });
+  if (error?.code === 'PT429') throw new RequestError(429, 'You can keep up to 20 reports. Reset the demo to clear them.');
   if (error) throw error;
   return data as string[];
 }
@@ -78,11 +79,15 @@ async function advance(db: ServiceClient, visitor: string, input: Record<string,
 async function share(db: ServiceClient, visitor: string, projectId: unknown) {
   const project = await ownedProject(db, visitor, projectId);
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
-  const { data, error } = await db.from('projects').update({ share_hash: await sha256(token) })
-    .eq('id', project.id).eq('visitor_id', visitor).select('id').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new RequestError(404, 'Project not found.');
-  return { token };
+  const write = await db.from('projects').update({ share_token: token })
+    .eq('id', project.id).eq('visitor_id', visitor).is('share_token', null).select('share_token').maybeSingle();
+  if (write.error) throw write.error;
+  if (write.data) return { token: write.data.share_token };
+  const existing = await db.from('projects').select('share_token')
+    .eq('id', project.id).eq('visitor_id', visitor).maybeSingle();
+  if (existing.error) throw existing.error;
+  if (!existing.data?.share_token) throw new RequestError(404, 'Project not found.');
+  return { token: existing.data.share_token };
 }
 
 async function retention(db: ServiceClient, token: string) {

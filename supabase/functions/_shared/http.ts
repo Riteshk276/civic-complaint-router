@@ -16,7 +16,8 @@ export function preflight() {
 
 export function serviceClient() {
   const url = Deno.env.get('SUPABASE_URL');
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const keys = record(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'));
+  const key = typeof keys.default === 'string' ? keys.default : undefined;
   if (url !== 'https://kwqlvrvnsngevoluqqud.supabase.co' || !key) throw new Error('Supabase server environment is incomplete.');
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
@@ -42,9 +43,4 @@ export class RequestError extends Error {
 export function errorResponse(error: unknown) {
   if (error instanceof RequestError) return json({ error: error.message }, error.status);
   return json({ error: 'Request could not be completed.' }, 500);
-}
-
-export async function sha256(value: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
 }

@@ -5,7 +5,7 @@ create table public.projects (
   create_request_id uuid not null,
   road text not null,
   public_location jsonb,
-  share_hash text unique,
+  share_token text unique,
   created_at timestamptz not null default now(),
   unique (id, visitor_id),
   unique (visitor_id, seed_key),
@@ -82,15 +82,18 @@ declare
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_visitor::text, 0));
   for item in select value from pg_catalog.jsonb_array_elements(p_batch) loop
-    project := null;
-    insert into public.projects (id, visitor_id, seed_key, create_request_id, road, public_location)
-    values ((item->>'id')::uuid, p_visitor, item->>'seedKey', (item->>'requestId')::uuid, item->>'road',
-      nullif(item->'location', 'null'::jsonb))
-    on conflict do nothing returning id into project;
-    if project is null then
-      select p.id into strict project from public.projects p
-      where p.visitor_id = p_visitor and (p.seed_key = item->>'seedKey' or p.create_request_id = (item->>'requestId')::uuid);
-    else
+    select p.id into project from public.projects p
+    where p.visitor_id = p_visitor and (p.seed_key = item->>'seedKey' or p.create_request_id = (item->>'requestId')::uuid);
+    if not found then
+      if item->>'seedKey' is null and (
+        select count(*) from public.projects where visitor_id = p_visitor and seed_key is null
+      ) >= 20 then
+        raise sqlstate 'PT429' using message = 'You can keep up to 20 reports.';
+      end if;
+      insert into public.projects (id, visitor_id, seed_key, create_request_id, road, public_location)
+      values ((item->>'id')::uuid, p_visitor, item->>'seedKey', (item->>'requestId')::uuid, item->>'road',
+        nullif(item->'location', 'null'::jsonb))
+      returning id into project;
       insert into public.reports (project_id, visitor_id, confirmed_type, private_text, exact_pin, photo_path, answers)
       values (project, p_visitor, item->>'problemType', item->>'text', nullif(item->'pin', 'null'::jsonb),
         item->>'photoPath', item->'answers');
