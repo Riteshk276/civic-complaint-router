@@ -4,3 +4,5 @@ PASS clean browser opened confirmed shared page without auth or private data req
 PASS app Reset restored exactly eight samples without another anonymous signup.
 PASS captured ten phone screenshots.
 PASS hosted test visitor reset and zero projects remained.
+PASS post-review 360 px hosted browser: permitted device location stayed local, the request used the fictional pin, silt kept its cleaner answer after a distinct question, and the DJB report reached Confirmed fixed.
+PASS post-review hosted visitor reset and zero projects remained.

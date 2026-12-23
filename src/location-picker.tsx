@@ -13,7 +13,6 @@ export function LocationPicker({ initial, onConfirm }: {
   const [latitude, setLatitude] = useState(String(pin.lat));
   const [longitude, setLongitude] = useState(String(pin.lon));
   const [notice, setNotice] = useState('');
-  const [accuracy, setAccuracy] = useState<number>();
   const [waiting, setWaiting] = useState(false);
   const [borderConfirmed, setBorderConfirmed] = useState(false);
   const validPin = latitude.trim() && longitude.trim() ? parsePin({ lat: Number(latitude), lon: Number(longitude) }) : null;
@@ -36,7 +35,6 @@ export function LocationPicker({ initial, onConfirm }: {
     setNotice('');
     const failed = () => {
       setWaiting(false);
-      setAccuracy(undefined);
       update(delhiPin);
       setNotice('Your location is unavailable. The map is open on Delhi. Move the pin to the problem.');
       setShowMap(true);
@@ -44,20 +42,23 @@ export function LocationPicker({ initial, onConfirm }: {
     if (!navigator.geolocation) { failed(); return; }
     navigator.geolocation.getCurrentPosition(position => {
       setWaiting(false);
-      setAccuracy(Math.round(position.coords.accuracy));
-      update({ lat: position.coords.latitude, lon: position.coords.longitude });
+      const device = parsePin({ lat: position.coords.latitude, lon: position.coords.longitude });
+      const coverage = locate(device, false).coverage;
+      const locationHint = coverage === 'inside' ? 'Your device appears to be in Delhi.'
+        : coverage === 'outside' ? 'Your device appears to be outside Delhi.' : 'The Delhi boundary is uncertain for this reading.';
+      setNotice(locationHint + ' The map starts with a fictional Delhi pin.');
+      update(delhiPin);
       setShowMap(true);
     }, failed, { timeout: 8000, maximumAge: 0 });
   }
 
   return <div className="stack">
-    <div><h2>Where is it?</h2><p>Confirm a pin to check if the spot is in the Delhi demo area. Use a made-up location for this demo.</p></div>
+    <div><h2>Where is it?</h2><p>Use a made-up pin. Device location checks Delhi coverage on this phone and opens the map on a sample pin.</p></div>
     <div className="actions">
       <button type="button" disabled={waiting} onClick={useLocation}>{waiting ? 'Finding location…' : 'Use my location'}</button>
       {!showMap && <button type="button" className="quiet" disabled={waiting} onClick={() => setShowMap(true)}>Open Delhi map</button>}
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
-    {accuracy !== undefined && <p className="small muted">Location accuracy about {accuracy} m.</p>}
     {showMap && <>
       <p className="small">Tap the map, drag the pin, or focus the map and use arrow keys.</p>
       <Suspense fallback={<p role="status">Opening map…</p>}><PinMap pin={pin} onChange={update} /></Suspense>

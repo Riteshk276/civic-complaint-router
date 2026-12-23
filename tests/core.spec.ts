@@ -116,3 +116,40 @@ test('a double tap sends one action ID', async ({ page }) => {
   expect(server.actions.map(action => action.type)).toEqual(['accept']);
   expect(server.actions[0].id).toMatch(/^[a-f0-9-]{36}$/);
 });
+
+test('device location stays private and a fictional pin is submitted', async ({ context, page }) => {
+  const server = await fakeBackend(page);
+  await context.grantPermissions(['geolocation']);
+  const device = { latitude: 28.662347, longitude: 77.118765, accuracy: 12 };
+  await context.setGeolocation(device);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('garbage beside the fictional crossing');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(page.getByLabel('Latitude')).not.toHaveValue(String(device.latitude));
+  await expect(page.getByLabel('Longitude')).not.toHaveValue(String(device.longitude));
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
+  expect(server.submittedReports[0].pin).toEqual({ lat: 28.6139, lon: 77.209 });
+});
+
+test('silt keeps the first cleaner answer and asks a different follow-up', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  const cleaner = 'Who cleaned the sewer or drain?';
+  await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'DJB', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Delhi map' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'I’m not sure' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('DJB · engineering')).toBeVisible();
+  expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB', follow_up: {} });
+});

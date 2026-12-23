@@ -17,7 +17,7 @@ const cors = {
 };
 
 export async function fakeBackend(page: Page, { delayAction = false } = {}) {
-  const server = { signups: 0, actions: [] as Action[], creates: 0 };
+  const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[] };
   const day = todayInDelhi();
   const projects = new Map<string, PrivateProject>(fixtures.map((fixture, index) => {
     const id = firstProject.slice(0, -1) + (index + 1);
@@ -66,6 +66,7 @@ export async function fakeBackend(page: Page, { delayAction = false } = {}) {
         case 'create': {
           server.creates++;
           const report = input.report as ConfirmedReport;
+          server.submittedReports.push(report);
           const { coverage, ward } = locate(report.pin, report.pinConfirmed);
           const { text, pin, photoPath, pinConfirmed, ...clues } = report;
           void pinConfirmed;

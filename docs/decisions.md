@@ -38,3 +38,5 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 - A confirmed report or job action keeps one request ID across retries. A completed photo upload is reused when the same image is retried. The browser redraws photos to JPEG before upload.
 - Public links use the hosted public projection with the Kolkata date. An owner can preview that same projection before creating a share link. The role selector is for fictional role-play.
 - Phone-size CI tests intercept the browser's fake Supabase origin. The hosted anonymous flow is checked separately.
+- Device geolocation checks Delhi coverage in memory. The map starts on the same fictional pin whether or not permission is granted. Submissions use the confirmed demo pin.
+- If intake already asked about the road or who cleaned a drain, the extra routing question asks whether a sign names an agency. A visitor who is unsure can keep the first answer.

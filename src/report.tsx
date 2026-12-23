@@ -32,14 +32,12 @@ function intakeQuestion(type: string): Question | undefined {
   if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
 }
 
-function routingChoices(routing: OwnershipResult): { key: keyof Follow; options: Choice[] } {
+function routingChoices(routing: OwnershipResult): { key: keyof Follow; options: Choice[]; prompt?: string } {
   switch (routing.rules[0]?.id) {
     case 'R09': return { key: 'water_source', options: water };
-    case 'R12': return { key: 'road_type', options: roads };
-    case 'R07':
-      if (routing.nextQuestion?.includes('colony road')) return { key: 'road_type', options: roads };
-      break;
-    case 'R06': return { key: 'cleaned_by', options: agencies };
+    case 'R06':
+    case 'R12': return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this drain?' };
+    case 'R07': return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this road?' };
     case 'R11':
     case 'R13': return { key: 'agency', options: [] };
   }
@@ -190,7 +188,7 @@ export function Report() {
         <LocationPicker initial={pin} onConfirm={locateReport} />
         <button type="button" className="quiet" onClick={() => setStage('type')}>Change problem type</button>
       </>}
-      {stage === 'follow' && <QuickQuestion prompt={preliminary.nextQuestion ?? 'Do you have a clue about the owner?'}
+      {stage === 'follow' && <QuickQuestion prompt={choices.prompt ?? preliminary.nextQuestion ?? 'Do you have a clue about the owner?'}
         options={choices.options} extra={preliminary.rules[0]?.id === 'R13'
           ? <button type="button" className="quiet" onClick={() => setStage('location')}>Set a pin</button>
           : preliminary.rules[0]?.id === 'R11'
