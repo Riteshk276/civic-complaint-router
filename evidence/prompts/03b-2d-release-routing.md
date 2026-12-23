@@ -38,3 +38,39 @@ Save this message as evidence/prompts/03b-2d-release-routing.md. Save the hosted
 
 FINISH WITH
 Is it live: yes or no. Then the merge commit, test numbers, each live check, anything you could not check, and any test visitors left. Remind me to send my weekly limit and 5-hour limit.
+
+---
+
+Finish the release of PR #22. Use GPT-6.1 Terra with Medium effort, no Fast mode, no subagents. Keep replies short. Work through every step without stopping between them.
+
+THE BLOCKER IS SETTLED
+You do not need a Supabase login or a check of the OpenRouter secrets. The website is built with the AI off, so it never calls report-chat. I accept releasing without that check. Record it as not checked. Do not send report-chat any text, so no AI call can happen.
+
+ALREADY DONE, DO NOT REPEAT
+The migration is applied. The 14 hosted tests passed. A separate check of f996377 passed lint, type check, build, 141 unit, 20 Deno and 18 Playwright tests. Do not ask for another Codex review.
+
+I APPROVE ONLY THESE STEPS, IN THIS ORDER
+Use only Supabase project kwqlvrvnsngevoluqqud (Mumbai). Confirm the project before each change.
+1. Check that PR #22 is open, f996377 is its latest commit, CI is green, and the two rollback files still exist outside Git. If CI failed, fix the real cause, push and wait for green.
+2. Deploy project-action and public-data again from the latest PR commit, with JWT verification off for these two, because the code checks visitors itself. Compare the live source of all three functions with that commit. Redeploy report-chat only if its source differs.
+3. Check quickly that project-action and report-chat give 401 without a token and that public-data gives 404 for a made-up link. Do not run the hosted tests again.
+4. Merge PR #22 straight away. Agency desk errors on the old website for a few minutes are expected.
+5. When Cloudflare has published the merge commit, test the live site at 360 px with one new demo visit, AI off:
+   - a sewer report in plain words goes to DJB, then MCD gets the road by itself, and it ends as Confirmed fixed
+   - a garbage report goes to MCD without the sign question
+   - no "Not ours" button on any desk, and the server refuses a "refuse" action
+   - DEMO07 site check: the Inspector records a broken water pipe and the job goes to DJB
+   - after a made-up location, the map shows real streets
+   - the shared page shows no private details
+   Then reset that visit.
+6. Put the records in one small documents-only PR and merge it when CI is green: this message added below the text in evidence/prompts/03b-2d-release-routing.md, the live check, phone screenshots, and short updates to supabase/README.md, docs/spec.md, PLANS.md with real times, and EVIDENCE.md. Replace the notes that say the release is paused. Remove the blank line before row 21 in EVIDENCE.md, because it breaks the table.
+
+IF SOMETHING GOES WRONG
+A check that you cannot do is not a failure. Record it as not checked and continue. Only a failing result is a failure.
+Failure before the merge: put back the saved project-action and public-data, leave the migration and report-chat in place, do not merge, and tell me. Failure after the merge: do not undo anything. Tell me exactly what fails and wait.
+
+NOT APPROVED
+An OpenRouter key or model, any AI call, turning on VITE_REPORT_CHAT_ENABLED, any new migration, "supabase config push", a database reset, auth settings, any other Supabase or Cloudflare change, or any other project. Never commit keys, emails, visitor IDs or personal data.
+
+FINISH WITH
+Is it live: yes or no. Then the merge commit, each live check, anything not checked, and any test visitors left. Remind me to send my weekly and 5-hour limits.
