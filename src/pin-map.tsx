@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { map, circleMarker, polygon, tileLayer, type LeafletMouseEvent, type Map } from 'leaflet';
-import boundary from '../data/delhi-boundary.json';
+import { map, circleMarker, tileLayer, type LeafletMouseEvent, type Map } from 'leaflet';
 import type { Pin } from '../supabase/functions/_shared/location';
 import 'leaflet/dist/leaflet.css';
 
 
-export default function PinMap({ pin, onChange, privateMap }: { pin: Pin; onChange: (pin: Pin) => void; privateMap: boolean }) {
+export default function PinMap({ pin, onChange }: { pin: Pin; onChange: (pin: Pin) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<Map>(null);
   const marker = useRef<ReturnType<typeof circleMarker>>(null);
@@ -14,12 +13,9 @@ export default function PinMap({ pin, onChange, privateMap }: { pin: Pin; onChan
 
   useEffect(() => {
     const initial = current.current.pin;
-    const leaflet = map(host.current!, { keyboard: false }).setView([initial.lat, initial.lon], privateMap ? 10 : 13);
+    const leaflet = map(host.current!, { keyboard: false }).setView([initial.lat, initial.lon], 16);
     instance.current = leaflet;
-    if (privateMap) {
-      polygon(boundary.coordinates.map(ring => ring.map(([lon, lat]): [number, number] => [lat, lon])),
-        { interactive: false, color: '#5b796b', fillColor: '#b6ccbf' }).addTo(leaflet);
-    } else tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     }).addTo(leaflet);
     const dot = circleMarker([initial.lat, initial.lon], {
@@ -66,7 +62,7 @@ export default function PinMap({ pin, onChange, privateMap }: { pin: Pin; onChan
       instance.current = null;
       marker.current = null;
     };
-  }, [privateMap]);
+  }, []);
 
   useEffect(() => {
     const point: [number, number] = [pin.lat, pin.lon];

@@ -497,6 +497,8 @@
   // public-data serves only an allowlisted projection after finding the share token hash.
   "functions": {
     "project-action": { "verify_jwt": false },
-    "public-data": { "verify_jwt": false }
+    "public-data": { "verify_jwt": false },
+    // report-chat validates the anonymous visitor with Auth before reserving a request.
+    "report-chat": { "verify_jwt": false }
   }
 }

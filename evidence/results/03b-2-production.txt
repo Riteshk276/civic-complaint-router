@@ -1,0 +1,2 @@
+PASS production 360 px browser: Supabase samples, revised pins, submitted report, and own-report-first Projects cards, uploaded proof, inspection and Confirmed fixed.
+PASS production test visitor reset, with zero project rows remaining.

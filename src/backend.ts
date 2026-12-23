@@ -3,6 +3,7 @@ import type { Pin } from '../supabase/functions/_shared/location';
 import { publicProject, type Action, type ProjectHistory, type projectState } from './domain/handover';
 import { todayInDelhi } from './demo-date';
 import type { OwnershipResult, ReportClues, Ward } from './domain/ownership';
+import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
 import { DemoError, responseData } from './requests';
 
 export type PublicProject = ReturnType<typeof publicProject> & { location: Pin | null };
@@ -45,7 +46,7 @@ function online() {
   if (navigator.onLine === false) throw new Error('No internet connection. Reconnect and try again.');
 }
 
-async function send<T>(path: string, session?: Session, input?: object) {
+async function send<T>(path: string, session?: Session, input?: object, signal?: AbortSignal) {
   online();
   if (!url || !publishableKey) throw new Error('The demo connection is missing its Supabase public settings.');
   const headers: Record<string, string> = { apikey: publishableKey };
@@ -54,7 +55,7 @@ async function send<T>(path: string, session?: Session, input?: object) {
   let response: Response;
   try {
     response = await fetch(url + '/functions/v1/' + path, {
-      method: input ? 'POST' : 'GET', headers,
+      method: input ? 'POST' : 'GET', headers, signal,
       body: input instanceof FormData ? input : input ? JSON.stringify(input) : undefined,
     });
   } catch {
@@ -189,6 +190,19 @@ export const backend = {
     if (!lastDay) return null;
     const today = todayInDelhi();
     return { ...publicProject(history, lastDay > today ? lastDay : today), location: data.public_location };
+  },
+  async sortReport(value: string) {
+    const text = reportWords(value);
+    if (!text) return null;
+    try {
+      await prepareVisit();
+      const current = await visit(false);
+      const signal = AbortSignal.timeout(sortDeadlineMs + 2000);
+      return await beforeSortDeadline(signal, async () =>
+        readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal), text));
+    } catch {
+      return null;
+    }
   },
   create: (requestId: string, day: string, report: ConfirmedReport) =>
     mutate<{ state: ProjectState; routing: OwnershipResult; coverage: string; ward: Ward | null }>(

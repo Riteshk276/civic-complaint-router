@@ -66,7 +66,7 @@ function PrivateTimeline({ id }: { id: string }) {
       <Routing routing={findAgency(project.report.answers)} />
     </details>}
     <Jobs project={view} />
-    <History project={view} history={project.history} />
+    <History project={view} history={project.history} seed={Boolean(project.seed_key)} />
     <SharePanel key={id} id={id} initial={project.share_token} problem={problemName(state.problemType)} />
   </section>;
 }
@@ -78,7 +78,7 @@ function Jobs({ project }: { project: PublicProject }) {
   </article>)}</section>;
 }
 
-function History({ project, history }: { project: PublicProject; history?: ProjectHistory }) {
+function History({ project, history, seed = false }: { project: PublicProject; history?: ProjectHistory; seed?: boolean }) {
   return <section><h2>History</h2><ol className="history">
     {project.history.map((event, index) => {
       const full = history?.[index];
@@ -86,6 +86,7 @@ function History({ project, history }: { project: PublicProject; history?: Proje
         ? [full.fromAgency, full.jobs.find(job => job.id === full.jobId)?.agency].filter(Boolean).join(' → ')
         : null;
       const reason = full && 'reason' in full ? full.reason : event.reason;
+      const finding = full && 'finding' in full ? full.finding : undefined;
       const job = project.jobs.find(item => item.id === event.jobId);
       return <li key={index}><p className="small muted">
         <time dateTime={event.day}>{dateLabel(event.day)}</time>{event.agency && ' · ' + event.agency}
@@ -93,6 +94,9 @@ function History({ project, history }: { project: PublicProject; history?: Proje
       </p><strong>{move ? 'Job moved · ' + move : event.label}</strong>
         {job && <p className="capitalize">{job.kind}</p>}
         {reason && <p>Reason · {reason}</p>}
+        {finding && <details><summary>Private site evidence</summary>
+          <p>{problemName(finding.problemType)}</p><ProofView proof={finding.proof} seed={seed} />
+        </details>}
       </li>;
     })}
   </ol></section>;

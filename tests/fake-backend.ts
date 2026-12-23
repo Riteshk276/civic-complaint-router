@@ -16,8 +16,8 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false } = {}) {
-  const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[] };
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, seedDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; seedDelay?: number } = {}) {
+  const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
   const projects = new Map<string, PrivateProject>(fixtures.map((fixture, index) => {
     const id = firstProject.slice(0, -1) + (index + 1);
@@ -60,11 +60,24 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
       const project = [...projects.values()].find(item => item.share_token === url.pathname.split('/').at(-1));
       return project ? send({ ...publicProject(project.history, day), location: project.public_location }) : missing();
     }
+    if (url.pathname === '/functions/v1/report-chat') {
+      server.sorts.push(request.postDataJSON());
+      return send(aiReply);
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/civic-photos/')) {
+      if (request.method() === 'POST') return send({ signedURL: '/object/sign/civic-photos/fictional-proof.png' });
+      return route.fulfill({ path: 'src/assets/sample-proof.png', contentType: 'image/png' });
+    }
     if (url.pathname === '/functions/v1/project-action') {
+      if (request.headers()['content-type']?.startsWith('multipart/form-data')) {
+        return send({ path: visitor + '/fictional-proof.jpg' });
+      }
       const input = request.postDataJSON();
       switch (input.kind) {
         case 'reset': return send({ reset: true });
-        case 'seed': return send({ projectIds: [...projects.keys()] });
+        case 'seed':
+          if (seedDelay) await new Promise(resolve => setTimeout(resolve, seedDelay));
+          return send({ projectIds: [...projects.keys()] });
         case 'create': {
           server.creates++;
           const report = input.report as ConfirmedReport;

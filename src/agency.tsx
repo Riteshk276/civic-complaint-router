@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { backend, type PrivateProject, type ProjectState } from './backend';
 import { applyAction, projectState, type Action } from './domain/handover';
-import { pickStaff, staffById, toAgency, type Agency } from './domain/ownership';
+import { pickStaff, staffById, toAgency, toRoadType, type RoadType } from './domain/ownership';
 import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
 import { PhotoPicker, usePhotoUpload } from './photos';
@@ -11,10 +11,9 @@ import { jobLabels, ProofView, type Job } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
 import { problemTypes } from './suggest';
 
-const agencies: Agency[] = ['MCD', 'DJB', 'PWD'];
 const actionLabels = {
-  accept: 'Accept', start: 'Start work', submit: 'Submit proof', refuse: 'Not ours',
-  pass: 'Pass check', fail: 'Send back', resolve_inspection: 'Settle joint inspection', assign_road_owner: 'Name road owner',
+  accept: 'Accept', start: 'Start work', submit: 'Submit proof',
+  pass: 'Pass check', fail: 'Send back', record_site: 'Record site check', record_road: 'Record road type',
 };
 type DeskAction = keyof typeof actionLabels;
 type Actor = Exclude<Action['actor'], 'Citizen'>;
@@ -24,18 +23,20 @@ const groups = ['Offered', 'Active', 'Waiting', 'Late'] as const;
 function group(job: Job) {
   if (job.late) return 'Late';
   if (job.status === 'offered') return 'Offered';
-  if (['waiting', 'submitted', 'joint_inspection'].includes(job.status)) return 'Waiting';
+  if (['waiting', 'submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Waiting';
   return 'Active';
 }
 
 function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor): DeskAction[] {
   const types: DeskAction[] = actor === 'Inspector'
-    ? ['pass', 'fail', 'resolve_inspection', 'assign_road_owner']
-    : ['accept', 'start', 'submit', 'refuse'];
+    ? ['pass', 'fail', 'record_site', 'record_road']
+    : ['accept', 'start', 'submit'];
   // Ask the same domain transition function the server uses which controls are available.
-  const target = agencies.find(agency => agency !== job.agency);
   return types.filter(type => applyAction(project.history, {
-    id: 'desk-preview', type, actor, jobId: job.id, target,
+    id: 'desk-preview', type, actor, jobId: job.id,
+    roadType: (type === 'pass' && job.roadTypeNeededAtCheck) || type === 'record_road' ? 'colony' : undefined,
+    correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
+      ? job.problemType : undefined,
     reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'] },
   }, day).ok);
 }
@@ -57,7 +58,7 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
   const entries = result.data?.flatMap(project => projectState(project.history, day).jobs.flatMap(job => {
     if (job.status === 'done') return [];
     const actions = jobActions(project, job, day, actor);
-    const visible = actor === 'Inspector' ? actions.length > 0
+    const visible = actor === 'Inspector' ? actions.length > 0 || job.status === 'site_check'
       : job.agency === actor || (job.status === 'joint_inspection' && job.inspectionAgencies.includes(actor));
     return visible ? [{ project, job, actions }] : [];
   }));
@@ -70,8 +71,13 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
       setNotice(next.length ? 'Check passed. Now offered: ' + next.map(job => job.kind + ' to ' + job.agency).join(', ') + '.'
         : state.status === 'awaiting_citizen' ? 'Check passed. The citizen can now confirm the repair.'
           : 'Check passed. No new agency job opened yet.');
-    } else if (type === 'refuse') {
-      setNotice(next.length ? 'Job moved to ' + next[0].agency + '.' : 'The job is waiting for joint inspection.');
+    } else if (type === 'start' && next.length) {
+      setNotice('Sent on automatically to ' + next[0].agency + '.');
+    } else if (type === 'start' && state.jobs.some(job => job.status === 'site_check')) {
+      setNotice('Site check by the inspector.');
+    } else if (type === 'record_site') {
+      setNotice(next.length ? 'Site check saved. Job offered to ' + next[0].agency + '.'
+        : 'Site check saved. More information is needed.');
     } else {
       setNotice(actionLabels[type] + ' saved.');
     }
@@ -106,14 +112,15 @@ function DeskJob({ entry, actor, day, onSaved }: {
   const staff = inspector ?? staffById(job.staffId);
   const escalated = staffById(job.escalatedTo);
   const upload = usePhotoUpload();
-  const direct = (type: DeskAction) => type === 'accept' || type === 'start' || type === 'pass';
+  const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
+  const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck);
   const primary = actions[0];
 
   function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
     void action.run(async id => {
       if (photo && extra.proof) extra = { ...extra, proof: { ...extra.proof, photo: await upload(photo) } };
       return backend.action(project.id, day, { ...extra, id, type, actor, jobId: job.id });
-    }, ({ state }) => onSaved(type, state));
+    }, ({ state }) => { setEditor(undefined); onSaved(type, state); });
   }
 
   return <article className="card stack">
@@ -122,7 +129,9 @@ function DeskJob({ entry, actor, day, onSaved }: {
       <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
       {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
       {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
-      {job.roadOwnerNeeded && <p>Road owner needed</p>}
+      {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p>Road type needed</p>}
+      {job.missingFact && <p>{job.missingFact}</p>}
+      {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
       {job.status === 'joint_inspection' && <p>With {job.inspectionAgencies.join(' and ')}</p>}
       <p>{staff ? <>{staff.name} · {staff.post} · {staff.demo_contact_code}</> : 'No fictional staff member is assigned yet.'}</p>
       {job.late && <p>{escalated ? <>Escalates to {escalated.name} · {escalated.post} · {escalated.demo_contact_code}</>
@@ -147,48 +156,66 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   save: (extra: ActionFields, photo?: Blob) => void; clear: () => void; close: () => void;
 }) {
   const [reason, setReason] = useState('');
-  const [target, setTarget] = useState<Agency>();
-  const [correctedType, setCorrectedType] = useState('');
+  const [correctedType, setCorrectedType] = useState<string>(job.problemType);
+  const [roadType, setRoadType] = useState<RoadType>();
+  const [sign, setSign] = useState('');
+  const [cleaner, setCleaner] = useState('');
   const [note, setNote] = useState('');
   const [check, setCheck] = useState(false);
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
-  const proof = type === 'submit' || type === 'resolve_inspection';
-  const needsTarget = type === 'refuse' || type === 'resolve_inspection' || type === 'assign_road_owner';
-  const checkbox = type === 'resolve_inspection' ? 'The agencies inspected the asset' : 'The work area and result were checked';
-  const disabled = busy || processing || (type !== 'submit' && !reason.trim()) || (needsTarget && !target)
-    || (proof && (!note.trim() || !check || (!photo && !sample)));
+  const changedType = type === 'start' && correctedType !== job.problemType;
+  const proof = type === 'submit' || type === 'record_site' || changedType;
+  const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck);
+  const needsReason = type === 'fail';
+  const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
+  const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType)
+    || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
+    || (type === 'record_site' && correctedType === 'silt' && cleaner.trim() !== '' && !toAgency(cleaner))
+    || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
   return <form className="stack" onChange={clear} onSubmit={event => {
     event.preventDefault();
     if (disabled) return;
     save({
-      reason: reason || undefined, target, correctedType: correctedType || undefined,
-      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: [checkbox] } : undefined,
+      reason: reason || undefined,
+      correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign),
+      cleanedBy: type === 'record_site' && correctedType === 'silt' ? toAgency(cleaner) : undefined,
+      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox] } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
     <h3>{actionLabels[type]}</h3>
     <fieldset disabled={busy} className="stack">
       <legend>{proof ? 'Proof details' : 'Action details'}</legend>
-      {type !== 'submit' && <label>Reason<textarea required maxLength={2000} value={reason}
+      {needsReason && <label>Reason<textarea required maxLength={2000} value={reason}
         onChange={event => setReason(event.target.value)} /></label>}
-      {needsTarget && <label>{type === 'assign_road_owner' ? 'Road owner' : 'Responsible agency'}
-        <select value={target ?? ''} required onChange={event => setTarget(toAgency(event.target.value))}>
-          <option value="">Choose an agency</option>
-          {agencies.filter(agency => type !== 'refuse' || agency !== job.agency)
-            .map(agency => <option key={agency}>{agency}</option>)}
-        </select>
+      {(type === 'start' || type === 'record_site') && <label>What did you find on site?
+          <select value={correctedType} disabled={job.dependsOn.length > 0} onChange={event => setCorrectedType(event.target.value)}>
+            {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
+          </select>
+        </label>}
+      {(needsRoad || (type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(correctedType))) &&
+        <label>What kind of road is it?
+          <select value={roadType ?? ''} required={needsRoad} onChange={event => setRoadType(toRoadType(event.target.value))}>
+            <option value="">{needsRoad ? 'Choose the kind of road' : 'I’m not sure'}</option>
+            <option value="colony">Colony road</option>
+            <option value="pwd">PWD road</option>
+          </select>
+          <small>Road type is an unverified ownership clue.</small>
+        </label>}
+      {type === 'record_site' && correctedType === 'silt' && <label>Agency shown as the cleaner on a sign or record (optional)
+        <input value={cleaner} maxLength={40} onChange={event => setCleaner(event.target.value)} />
       </label>}
-      {(type === 'refuse' || type === 'resolve_inspection') && !job.dependsOn.length && <label>Correct the problem type (optional)
-        <select value={correctedType} onChange={event => setCorrectedType(event.target.value)}>
-          <option value="">Keep the current type</option>
-          {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
-        </select>
-      </label>}
+      {type === 'record_site' && <>
+        <label>Agency shown on a sign or record (optional)
+          <input value={sign} maxLength={40} onChange={event => setSign(event.target.value)} />
+        </label>
+        {sign.trim() !== '' && !toAgency(sign) && <p>Enter MCD, DJB or PWD as shown on the sign or record.</p>}
+      </>}
       {proof && <>
         <label>Proof note<textarea required maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>
+        {!changedType && <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>}
         {seed && <label className="check"><input type="checkbox" checked={sample} disabled={processing}
           onChange={event => setSample(event.target.checked)} />Use sample picture</label>}
         {sample ? <img className="photo" src={samplePicture} alt="Fictional illustration of a finished road repair" />

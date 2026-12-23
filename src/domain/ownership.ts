@@ -5,7 +5,7 @@ import seeds from '../../data/seed-projects.json' with { type: 'json' };
 export type Agency = 'MCD' | 'DJB' | 'PWD';
 export type Ward = 'Demo Ward A' | 'Demo Ward B';
 export type Confidence = 'Confident' | 'Likely' | 'Unsure';
-export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'joint_inspection' | 'unresolved';
+export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'site_check' | 'unresolved';
 type Strength = 'strong' | 'medium' | 'weak' | 'unverified';
 
 export interface ReportClues {
@@ -19,6 +19,8 @@ export interface ReportClues {
   road_width_ft?: unknown;
   cover_shape?: unknown;
   cleaned_by?: unknown;
+  water_source?: unknown;
+  sign_agency?: unknown;
   road_owner?: unknown;
   digging_agency?: unknown;
   restoration?: unknown;
@@ -33,11 +35,13 @@ interface RuleEvidence {
 }
 
 export interface OwnershipResult {
+  problemType?: string;
   agencies: readonly { agency: Agency; subDepartment: string }[];
   confidence: Confidence | null;
   rules: readonly RuleEvidence[];
   reason: string;
   nextQuestion: string | null;
+  missingFact?: string;
   disposition: Disposition;
 }
 
@@ -57,6 +61,19 @@ function label(input: unknown): string {
 
 export function toAgency(input: unknown): Agency | undefined {
   return supported.find(agency => agency.toLowerCase() === label(input));
+}
+
+export type RoadType = 'colony' | 'pwd';
+export function toRoadType(input: unknown): RoadType | undefined {
+  const value = label(input);
+  if (value === 'colony' || value === 'colony road') return 'colony';
+  if (value === 'pwd' || value === 'pwd road') return 'pwd';
+}
+
+export function roadOwnerFromType(input: unknown): Agency | undefined {
+  const kind = toRoadType(input);
+  if (kind === 'colony') return 'MCD';
+  if (kind === 'pwd') return 'PWD';
 }
 
 export function subDepartment(agency: Agency, type: unknown): string {
@@ -157,8 +174,7 @@ function typeMatch(input: ReportClues): Match {
     case 'road_damage':
     case 'road_dug': {
       const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
-      const clue = roadType === 'pwd' || roadType === 'pwd road' ? 'PWD'
-        : roadType === 'colony' || roadType === 'colony road' ? 'MCD' : undefined;
+      const clue = roadOwnerFromType(roadType);
       if (!owner && clue) return match('R07', 'unverified', [], 'The road type is a clue to who maintains it.', [clue]);
       return match('R07', 'medium', ['docs/ownership-research.md'],
         owner ? 'The fictional restoration setting identifies who rebuilds the road.' : 'Road width alone cannot identify who should rebuild it.',
@@ -196,11 +212,13 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const unverifiedOwner = !record && claimedOwner && knownType
     ? match('R14', 'unverified', [], 'The reported agency has no matching fictional asset record.', [claimedOwner])
     : undefined;
-  const namedAgency = toAgency(input.follow_up?.agency);
+  const statedSign = toAgency(input.sign_agency);
+  const baseline = typeMatch(clues);
+  const namedAgency = toAgency(input.follow_up?.agency) ?? (baseline.confidence === 'Unsure' ? statedSign : undefined);
   const reportedAgency = namedAgency && knownType
     ? match('R14', 'unverified', [], 'The follow-up named an agency whose responsibility remains unconfirmed.', [namedAgency])
     : undefined;
-  const waterSource = label(input.follow_up?.water_source);
+  const waterSource = label(input.follow_up?.water_source ?? input.water_source);
   const sourceTypes = new Map([['sewage', 'sewer'], ['pipe water', 'water_leak'],
     ['pipe', 'water_leak'], ['water from a pipe', 'water_leak'], ['rainwater', 'storm_drain']]);
   const refinedType = sourceTypes.get(waterSource);
@@ -208,22 +226,24 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
-    ?? (knownType ? exactAsset(clues, record) ?? reportedAgency ?? waterRoute ?? districtOrConflict(clues) : undefined)
+    ?? (knownType ? exactAsset(clues, record) ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
-    ?? typeMatch(clues);
+    ?? baseline;
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
   else if (confidence === 'Unsure') {
-    if (evidence.id === 'R08') disposition = 'offer_unconfirmed';
-    else if (!input.follow_up) disposition = 'ask';
-    else if (agencies.length === 2) disposition = 'joint_inspection';
+    if (agencies.length === 1) disposition = 'offer_unconfirmed';
+    else if (!input.follow_up && !(statedSign && selected === reportedAgency)) disposition = 'ask';
+    else if (agencies.length === 2) disposition = 'site_check';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }
   return {
+    problemType: selected === waterRoute ? refinedType : undefined,
     agencies: agencies.map(agency => ({ agency, subDepartment: subDepartment(agency, clues.problem_type) })),
     confidence, rules: [evidence], reason: evidence.reason,
-    nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null, disposition,
+    nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null,
+    missingFact: disposition === 'site_check' ? question ?? assetQuestion : undefined, disposition,
   };
 }
 

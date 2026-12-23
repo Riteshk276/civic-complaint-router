@@ -6,7 +6,7 @@ Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule
 
 Ten types: blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; construction debris. Offer Something else without forcing a match.
 
-Fixed rules choose the agency, confidence and fictional staff. AI sorts text and drafts grounded questions and notes, never chooses responsibility or advances work. Ask one extra question when ownership is Unsure, then offer to a sole remaining agency as not confirmed or use joint inspection if two remain. Current responsibility, proof, late jobs, transfers and citizen confirmation come from immutable history. Include fictional same-road warnings and a demo CIFS feed.
+Fixed rules choose the agency, confidence and fictional staff. AI sorts text and drafts grounded questions and notes, never chooses responsibility or advances work. The 2026-12-23 decision bans agency rejection and redirection. Ask one extra question when ownership is Unsure. Offer to a sole remaining agency with ownership unconfirmed. With two candidates, the Inspector records site facts and proof while the job remains unassigned. Fixed rules reroute a different first site finding once and use a site check for further disagreements. Current responsibility, proof, late jobs, automatic handovers and citizen confirmation come from immutable history. Include fictional same-road warnings and a demo CIFS feed.
 
 ## Stack and commands
 
@@ -31,7 +31,7 @@ Use a feature branch and small commits as pieces finish. Open a PR, require lint
 ## Code Review Rules
 
 1. Flag ownership rules without a source or unverified label, or AI selection of an agency or person.
-2. Flag skipped transfer, proof, check, citizen confirmation or duplicate job opening.
+2. Flag agency rejection or redirection, skipped site findings, proof, checks or citizen confirmation, and duplicate job openings.
 3. Flag editable history, cross-visitor access, public personal details or exposed secrets.
 
 ## Stages

@@ -36,7 +36,7 @@ export function demoProjects(today = demoDay()): NewProject[] {
       coverage, problem_type: seed.problem_type, asset_id: seed.id, road_type: seed.road_type,
       follow_up: seed.problem_type === 'waterlogging' ? {} : undefined,
     };
-    const firstDay = seed.events.find(event => event.type === 'job_offered')?.day ?? seed.events[0].day;
+    const firstDay = seed.events.find(event => event.type === 'job_offered' || event.type === 'site_check_requested')?.day ?? seed.events[0].day;
     let history = createProject({
       id, road: seed.road, ward, report: clues, roadOwner: toAgency(seed.road_owner),
       restoration: seed.restoration === 'digging_agency' ? 'digging_agency' : 'road_owner',
@@ -49,6 +49,7 @@ export function demoProjects(today = demoDay()): NewProject[] {
       const action: Action = {
         id: event.id, type: seedActionTypes[event.type as keyof typeof seedActionTypes], actor,
         jobId: event.job_id ? id + event.job_id.slice(seed.id.length) : undefined,
+        correctedType: event.type === 'job_started' && event.job_id?.endsWith('-J1') ? seed.problem_type : undefined,
         proof: 'proof' in event ? event.proof : undefined,
         reason: 'reason' in event ? event.reason : undefined,
       };

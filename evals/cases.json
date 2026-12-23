@@ -254,22 +254,22 @@
   {
     "id": "H02",
     "kind": "handover",
-    "title": "not ours transfers",
+    "title": "agency tries to reject a job",
     "holdout": false,
     "input": {
-      "action": "refuse_first"
+      "action": "agency_reject"
     },
-    "expected": "job offered to named agency and remains open"
+    "expected": "reject and keep the job open with the same agency"
   },
   {
     "id": "H03",
     "kind": "handover",
-    "title": "second refusal",
+    "title": "second different finding on site",
     "holdout": true,
     "input": {
-      "action": "refuse_second"
+      "action": "second_different_site_finding"
     },
-    "expected": "joint inspection and no third bounce"
+    "expected": "site check and no third agency offer"
   },
   {
     "id": "H04",

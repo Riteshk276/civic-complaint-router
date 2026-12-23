@@ -19,6 +19,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --allow-env supabase/functions/_shared/setup_test.ts
+      - run: deno check supabase/functions/report-chat/index.ts scripts/eval-report-sort.ts
+      - run: deno test --allow-env supabase/functions scripts/report-sort-score_test.ts
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

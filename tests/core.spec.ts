@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { test, expect, type Page } from '@playwright/test';
 import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
@@ -10,6 +11,9 @@ async function work(page: Page, job: string) {
   const card = demoJob(page, job);
   await card.getByRole('button', { name: 'Accept', exact: true }).click();
   await card.getByRole('button', { name: 'Start work' }).click();
+  if (job !== 'road rebuilding') {
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
+  }
   await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
   await card.getByLabel('Proof note').fill('Fictional repair complete.');
   await card.getByLabel('The work area and result were checked').check();
@@ -52,21 +56,21 @@ test('reports at phone width when location permission is refused', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('DEMO01 moves from MCD to DJB and back through two checks to Fixed', async ({ page }) => {
+test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirmation', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/agency');
   await role(page, 'MCD');
-  const drain = demoJob(page, 'storm drain cleaning');
-  await drain.getByRole('button', { name: 'Not ours', exact: true }).click();
-  await drain.getByLabel('Reason', { exact: true }).fill('This is a demo sewer line.');
-  await drain.getByLabel('Responsible agency').selectOption('DJB');
-  await drain.getByLabel('Correct the problem type (optional)').selectOption('sewer');
-  await drain.getByRole('button', { name: 'Confirm not ours' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Job moved to DJB.' })).toBeVisible();
+  await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
   await role(page, 'DJB');
+  const sewer = demoJob(page, 'sewer repair');
+  await expect(sewer.getByRole('button')).toHaveText(['Accept']);
+  await expect(page.getByRole('button', { name: 'Not ours' })).toHaveCount(0);
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await sewer.screenshot({ path: 'evidence/screenshots/03b-2b-agency-desk.png' });
+  }
   await work(page, 'sewer repair');
   await role(page, 'Inspector');
-  await demoJob(page, 'sewer repair').getByRole('button', { name: 'Pass check' }).click();
+  await sewer.getByRole('button', { name: 'Pass check' }).click();
   await expect(page.getByText('Check passed. Now offered: road rebuilding to MCD.')).toBeVisible();
   await role(page, 'MCD');
   await work(page, 'road rebuilding');
@@ -76,12 +80,76 @@ test('DEMO01 moves from MCD to DJB and back through two checks to Fixed', async 
   await role(page, 'Citizen');
   await page.getByRole('link', { name: 'Projects', exact: true }).click();
   await page.getByRole('link', { name: 'Demo Road A', exact: true }).click();
-  await expect(page.getByText('Job moved · MCD → DJB')).toBeVisible();
   await expect(page.getByAltText('Fictional illustration of a finished road repair')).toHaveCount(2);
   await page.getByRole('button', { name: 'Fixed', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
   expect(server.actions.filter(action => action.type === 'pass')).toHaveLength(2);
-  expect(server.signups).toBe(1);
+});
+
+test('a citizen sewer report reaches Confirmed fixed without anyone selecting an agency', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the drain on our colony road.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Colony road', exact: true }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await page.screenshot({ path: 'evidence/screenshots/03b-2b-report.png', fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('DJB · Engineering')).toBeVisible();
+  const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
+  expect(server.submittedReports[0]).toMatchObject({ problem_type: 'sewer', road_type: 'colony' });
+
+  await page.getByRole('link', { name: 'Agency desk' }).click();
+  for (const [agency, kind] of [['DJB', 'sewer repair'], ['MCD', 'road rebuilding']]) {
+    await role(page, agency);
+    const card = page.getByRole('article').filter({ has: page.getByRole('link', { name: 'Open timeline' }) })
+      .filter({ has: page.locator('a[href="' + link + '"]') }).filter({
+        has: page.getByRole('heading', { name: kind, exact: true }),
+      });
+    await card.getByRole('button', { name: 'Accept', exact: true }).click();
+    await card.getByRole('button', { name: 'Start work', exact: true }).click();
+    if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
+    await card.getByLabel('Proof note').fill('Fictional repair completed and checked.');
+    await card.getByLabel('The work area and result were checked').check();
+    await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
+    await card.getByRole('button', { name: 'Confirm submit proof' }).click();
+    await role(page, 'Inspector');
+    await card.getByRole('button', { name: 'Pass check', exact: true }).click();
+    await expect(page.getByText(agency === 'DJB' ? 'Check passed. Now offered: road rebuilding to MCD.'
+      : 'Check passed. The citizen can now confirm the repair.')).toBeVisible();
+  }
+  await role(page, 'Citizen');
+  await page.goto(link!);
+  await expect(page.getByRole('img', { name: 'Completion proof photo' })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Fixed', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
+});
+
+test('DEMO07 stays with the Inspector until the broken pipe is recorded with proof', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/agency');
+  await role(page, 'Inspector');
+  const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
+  await expect(card.getByText('Possible agencies · MCD and PWD')).toBeVisible();
+  await card.getByRole('button', { name: 'Record site check' }).click();
+  await card.getByLabel('What did you find on site?').selectOption('water_leak');
+  await card.getByLabel('What kind of road is it?').selectOption('colony');
+  await expect(card.getByRole('button', { name: 'Confirm record site check' })).toBeDisabled();
+  await card.getByLabel('Proof note').fill('The fictional pipe is broken.');
+  await card.getByLabel('I inspected the asset on site').check();
+  await card.getByLabel('Use sample picture').check();
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await card.screenshot({ path: 'evidence/screenshots/03b-2b-site-check.png' });
+  }
+  await card.getByRole('button', { name: 'Confirm record site check' }).click();
+  await expect(page.getByText('Site check saved. Job offered to DJB.')).toBeVisible();
+  await role(page, 'DJB');
+  await expect(card.getByRole('heading', { name: 'pipe repair' })).toBeVisible();
 });
 
 test('shared timeline uses public output without signing in', async ({ page }) => {
@@ -92,9 +160,9 @@ test('shared timeline uses public output without signing in', async ({ page }) =
   });
   await page.goto('/shared/' + shareToken);
   await expect(page.getByText('Public project · Read only')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   await expect(page.getByLabel('View as')).toHaveCount(0);
-  await expect(page.getByText('Dirty water is spilling out', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('Dirty water that smells of sewage', { exact: false })).toHaveCount(0);
   expect(privateCalls).toEqual([]);
   expect(server.signups).toBe(0);
 });
@@ -102,9 +170,9 @@ test('shared timeline uses public output without signing in', async ({ page }) =
 test('refreshes a valid project deep link and rejects a bad ID', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/projects/' + firstProject);
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
   expect(server.signups).toBe(1);
   await page.goto('/projects/not-an-id');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
@@ -113,8 +181,8 @@ test('refreshes a valid project deep link and rejects a bad ID', async ({ page }
 test('a double tap sends one action ID', async ({ page }) => {
   const server = await fakeBackend(page, { delayAction: true });
   await page.goto('/agency');
-  await role(page, 'MCD');
-  const drain = demoJob(page, 'storm drain cleaning');
+  await role(page, 'DJB');
+  const drain = demoJob(page, 'sewer repair');
   await drain.getByRole('button', { name: 'Accept', exact: true }).evaluate(button => {
     (button as HTMLButtonElement).click();
     (button as HTMLButtonElement).click();
@@ -133,7 +201,16 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('garbage beside the fictional crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
+  const tile = page.waitForRequest(request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 });
   await page.getByRole('button', { name: 'Use my location' }).click();
+  const radius = new URL((await tile).url()).pathname;
+  const [, zoom, x, y] = radius.split('/');
+  const expectedX = (device.longitude + 180) / 360 * 2 ** Number(zoom);
+  const expectedY = (1 - Math.asinh(Math.tan(device.latitude * Math.PI / 180)) / Math.PI) / 2 * 2 ** Number(zoom);
+  expect(Math.abs(Number(x) - expectedX)).toBeLessThan(3);
+  expect(Math.abs(Number(y.replace('.png', '')) - expectedY)).toBeLessThan(3);
+  await expect(page.getByText('OpenStreetMap can see the approximate area you view.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
   await expect(page.getByLabel('Latitude')).toHaveValue(String(device.latitude));
   await expect(page.getByLabel('Longitude')).toHaveValue(String(device.longitude));
   await expect(page.getByText('Location accuracy about 12 m.')).toBeVisible();
@@ -145,7 +222,7 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   expect(server.submittedReports[0].pin).toEqual({ lat: device.latitude, lon: 77.119 });
 });
 
-test('silt keeps the first cleaner answer and asks a different follow-up', async ({ page }) => {
+test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
@@ -154,14 +231,17 @@ test('silt keeps the first cleaner answer and asks a different follow-up', async
   const cleaner = 'Who cleaned the sewer or drain?';
   await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'DJB', exact: true }).click();
+  const requestedStreetTiles = page.waitForRequest(
+    request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 },
+  );
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await requestedStreetTiles;
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'I’m not sure' }).click();
+  await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
-  expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB', follow_up: {} });
+  expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB' });
 });
 
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
@@ -185,4 +265,17 @@ test('Reset and a fresh visit both clear the saved future date', async ({ page }
   await page.reload();
   await page.getByText('Demo settings', { exact: true }).click();
   await expect(date).toHaveValue(todayInDelhi());
+});
+
+test('word matching asks the citizen to choose when two problems fit equally well', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Potholes and rubbish by the crossing');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use this type' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Damaged road or pothole' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Garbage not collected' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Something else' })).toBeVisible();
+  expect(server.creates).toBe(0);
 });

@@ -62,12 +62,12 @@ describe('ownership rule boundaries', () => {
   it('treats conflicting owners as Unsure and gives a joint inspection after one answer', () => {
     const input = { problem_type: 'sewer', asset_owner: 'DJB', conflicting_owner: 'MCD' };
     expect(findAgency(input)).toMatchObject({ confidence: 'Unsure', disposition: 'ask', nextQuestion: expect.any(String) });
-    expect(findAgency({ ...input, follow_up: {} })).toMatchObject({ confidence: 'Unsure', disposition: 'joint_inspection', nextQuestion: null });
+    expect(findAgency({ ...input, follow_up: {} })).toMatchObject({ confidence: 'Unsure', disposition: 'site_check', nextQuestion: null });
   });
 
   it('offers a sole candidate as not confirmed after an unknown answer', () => {
     const input = { problem_type: 'silt', cleaned_by: 'MCD' };
-    expect(findAgency(input).disposition).toBe('ask');
+    expect(findAgency(input).disposition).toBe('offer_unconfirmed');
     expect(findAgency({ ...input, follow_up: { cleaned_by: 'not sure' } })).toMatchObject({
       confidence: 'Unsure', disposition: 'offer_unconfirmed', nextQuestion: null,
     });
@@ -93,7 +93,7 @@ describe('ownership rule boundaries', () => {
 
   it('treats an owner without a matching asset record as an unverified clue', () => {
     expect(findAgency({ problem_type: 'sewer', asset_owner: 'DJB' })).toMatchObject({
-      confidence: 'Unsure', disposition: 'ask',
+      confidence: 'Unsure', disposition: 'offer_unconfirmed',
     });
     expect(findAgency({ problem_type: 'cover', asset_id: 'DEMO02', asset_owner: 'DJB' }).confidence).toBe('Unsure');
     expect(findAgency({ problem_type: 'sewer', asset_id: 'DEMO02' }).confidence).toBe('Confident');
@@ -148,8 +148,16 @@ it('uses useful follow-up answers and keeps the fallback when the answer is unkn
   expect(findAgency({ problem_type: 'road_damage', follow_up: { road_type: 'PWD road' } })).toMatchObject({
     agencies: [{ agency: 'PWD' }],
   });
-  expect(findAgency({ problem_type: 'waterlogging', follow_up: { water_source: "I'm not sure" } }).disposition).toBe('joint_inspection');
+  expect(findAgency({ problem_type: 'waterlogging', follow_up: { water_source: "I'm not sure" } }).disposition).toBe('site_check');
   for (const problem_type of ['garbage', 'debris']) {
     expect(findAgency({ problem_type })).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
+    expect(findAgency({ problem_type, follow_up: {} })).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
   }
+});
+
+it.each([
+  { problem_type: 'garbage' }, { problem_type: 'debris' },
+  { problem_type: 'road_damage', road_type: 'colony' }, { problem_type: 'road_dug', road_type: 'pwd' },
+])('offers sole unconfirmed candidate immediately for $problem_type', report => {
+  expect(findAgency(report)).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
 });
