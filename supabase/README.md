@@ -14,6 +14,8 @@ The simplified Delhi polygon comes from the DataMeet India community via the [ge
 
 Supabase Cron calls the cleanup function hourly with a token stored in Vault. The function removes photos from Storage before deleting anonymous accounts aged seven days or more, and database relationships remove their rows.
 
+Generate a request UUID when confirming a report and reuse it on every retry. The server returns the existing project for that visitor and UUID.
+
 The normal CI suite runs without Supabase credentials. After the limited Mumbai deployment is approved, the separate integration suite uses only the publishable key in the local environment and two anonymous test accounts. Run it in a supervised terminal with an ignored or temporary checkpoint path.
 
 ```sh

@@ -24,7 +24,7 @@ async function ownedProject(db: ServiceClient, visitor: string, projectId: unkno
 
 async function createReport(db: ServiceClient, visitor: string, input: Record<string, unknown>) {
   if (input.confirmed !== true) throw new RequestError(400, 'Confirm the report first.');
-  if (input.requestId !== undefined && !uuid(input.requestId)) throw new RequestError(400, 'Use a request UUID.');
+  if (!uuid(input.requestId)) throw new RequestError(400, 'Supply a request UUID and reuse it when retrying.');
   const day = demoDay(input.day);
   const report = confirmedReport(input.report);
   if (report.photoPath) await requirePhoto(db, visitor, report.photoPath);
@@ -32,7 +32,7 @@ async function createReport(db: ServiceClient, visitor: string, input: Record<st
   const road = report.ward ?? 'Demo report location';
   const history = createProject({ id, road, ward: report.ward, report: report.clues }, day);
   const [storedId] = await storeProjects(db, visitor, [{
-    id, road, requestId: uuid(input.requestId) ? input.requestId : crypto.randomUUID(),
+    id, road, requestId: input.requestId,
     location: roundPin(report.pin), pin: report.pin, problemType: report.problemType,
     text: report.text, photoPath: report.photoPath, answers: report.clues, history,
   }]);

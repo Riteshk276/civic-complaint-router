@@ -78,8 +78,8 @@ async function upload(visitor, bytes = png, type = 'image/png') {
   return call(visitor, form, true);
 }
 
-async function confirmed(visitor, report = {}) {
-  return account(visitor, { kind: 'create', confirmed: true, report: {
+async function confirmed(visitor, report = {}, requestId = randomUUID()) {
+  return account(visitor, { kind: 'create', confirmed: true, requestId, report: {
     problem_type: 'silt', text: 'Made-up private words', pin: { lat: 28.61427, lon: 77.20418 },
     follow_up: { cleaned_by: 'MCD' }, ...report,
   } });
@@ -150,7 +150,15 @@ test('wrong agency is refused even when the payload claims the assigned agency',
 test('server ignores browser ward, agency and staff and classifies the pin', async () => {
   const [one] = visitors;
   const extra = { ward: 'Demo Ward B', staffId: 'PW02', agency: 'PWD', asset_id: 'DEMO02', coverage: 'outside' };
-  const report = await confirmed(one, extra);
+  await account(one, { kind: 'create', confirmed: true, report: { problem_type: 'garbage' } }, 400);
+  const requestId = randomUUID();
+  const [report, duplicate] = await Promise.all([
+    confirmed(one, extra, requestId),
+    confirmed(one, extra, requestId),
+  ]);
+  assert.equal(duplicate.state.id, report.state.id);
+  assert.equal((await confirmed(one, extra, requestId)).state.id, report.state.id);
+  assert.equal((await rows(one, 'projects', { create_request_id: requestId })).length, 1);
   assert.equal(report.ward, 'Demo Ward A');
   assert.equal(report.state.jobs[0].agency, 'MCD');
   assert.notEqual(report.state.jobs[0].staffId, 'PW02');
