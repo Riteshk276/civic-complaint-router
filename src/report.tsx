@@ -64,12 +64,20 @@ function factAnswer(clues: ReportClues, field: typeof factFields[number]) {
   return String(clues.follow_up?.[field.follow] ?? clues[field.key] ?? '');
 }
 
-export function Routing({ routing }: { routing: OwnershipResult }) {
+export function Routing({ routing, problemType, sortedByAi = false }: {
+  routing: OwnershipResult; problemType?: string; sortedByAi?: boolean;
+}) {
+  const sent = routing.disposition === 'offer' || routing.disposition === 'offer_unconfirmed';
   return <div className="card">
-    <h2>Routing result</h2>
+    {problemType ? <h3>{problemName(problemType)}</h3> : <h2>Routing result</h2>}
+    {sortedByAi && <p className="small muted">{sent ? 'Sorted by AI, sent by fixed rules'
+      : 'Sorted by AI. Fixed rules determine the next step.'}</p>}
     {routing.disposition === 'outside_coverage' ? <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>
       : routing.agencies.length === 0 ? <p>There isn’t enough information to assign an agency. Your report is saved.</p>
-        : <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {departmentLabel(item.subDepartment)}</li>)}</ul>}
+        : <>
+          {!sent && <p>Possible agencies</p>}
+          <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {departmentLabel(item.subDepartment)}</li>)}</ul>
+        </>}
     {routing.disposition === 'site_check' && <p>The Inspector will check the site before an agency is assigned.</p>}
     {routing.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
     {routing.confidence && <p>Confidence · <strong>{routing.confidence}</strong></p>}
@@ -329,7 +337,7 @@ export function Report() {
       </form>}
       {stage === 'result' && receipt && <>
         <h2>Report saved</h2>
-        <Routing routing={receipt.routing} />
+        <Routing routing={receipt.routing} problemType={receipt.state.problemType} sortedByAi={Boolean(aiSuggestion)} />
         <Link className="button" to="/projects/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
         <button type="button" className="quiet" onClick={() => {
           if (!aiSuggestion?.twoProblems) setText('');
