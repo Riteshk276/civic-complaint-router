@@ -5,12 +5,12 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | # | Feature | Time | Status | Done when |
 | --- | --- | --- | --- | --- |
 | 1 | Project skeleton and CI | 1 h | done | Static placeholder builds and lint, typecheck, test and build pass in CI. |
-| 2 | Catalog and deterministic report chat | 2 h | planned | Ten bilingual types, picture choices, Something else and four accessible questions work offline without AI. |
-| 3 | Private reports, location and photo | 3 h | planned | Anonymous owner can confirm a pin, resize a safe photo and save private report details with RLS. |
+| 2 | Catalog and deterministic report chat | 2 h | core complete | Ten bilingual types, picture choices, Something else and rule-driven questions work without AI. |
+| 3 | Private reports, location and photo | 3 h | core complete | Anonymous owner can confirm a pin, resize a safe photo and save private report details with RLS. |
 | 4 | Fixed ownership and staff rules | 3 h | rules implemented | Rule confidence, follow-up, joint inspection, outside coverage and deterministic staff assignment pass cases. |
 | 5 | Event history and transitions | 4 h | domain implemented | Idempotent server actions enforce role, proof, checks, transfers, two-refusal inspection and immutable history. |
-| 6 | Timeline, agency desk and citizen confirmation | 3 h | planned | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
-| 7 | Seed projects and role switch | 2 h | planned | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
+| 6 | Timeline, agency desk and citizen confirmation | 3 h | core complete | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
+| 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
 | 8 | AI sorting | 3 h | planned | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
 | 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
 | 10 | Closure feed | 1.5 h | planned | Starting-data CIFS and GeoJSON validate and expose only fictional public data. |
@@ -57,3 +57,15 @@ Part 0 started 2026-12-22 18:25:25 IST and finished 2026-12-22 18:33:15 IST. Par
 Part D paused on 22 December before live deployment when the five-hour usage limit ran out. The exact pause time was unrecorded. The user reported a weekly limit reading of 67% at 18:43 IST. Resume verification on 23 December was recorded from 09:54:29 IST through 2026-12-23 09:55:49 IST. Time during the overnight pause is excluded from active work. The live step still awaits “apply”.
 
 Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification at 2026-12-23 10:09:14 IST. The final PR checks and merge follow this verification.
+
+| Stage 3B part | Start | Local end |
+| --- | --- | --- |
+| Navigation and frame | 2026-12-23 10:14:58 IST | 2026-12-23 10:16:29 IST |
+| Backend connection | 2026-12-23 10:16:51 IST | 2026-12-23 10:19:26 IST |
+| Report | 2026-12-23 10:19:45 IST | 2026-12-23 10:22:29 IST |
+| Timeline and shared page | 2026-12-23 10:22:39 IST | 2026-12-23 10:24:25 IST |
+| Agency desk | 2026-12-23 10:24:45 IST | 2026-12-23 10:25:53 IST |
+| Phone checks and evidence | 2026-12-23 10:26:02 IST | 2026-12-23 10:33:21 IST |
+| Review fixes and live retest | 2026-12-23 10:38:59 IST | 2026-12-23 10:41:32 IST |
+| Phone map layering check | 2026-12-23 10:42:44 IST | 2026-12-23 10:43:18 IST |
+| Core follow-up and preview verification | 2026-12-23 12:01:08 IST | 2026-12-23 12:07:47 IST |

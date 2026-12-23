@@ -1,0 +1,8 @@
+PASS 360 px Chromium, production build: submitted MCD sanitation report with optional photo, accepted, started, uploaded proof, passed inspection, and confirmed Fixed.
+PASS proof displayed at 1600 px after re-encoding a 1750 px input; sample picture unavailable on the new report.
+PASS clean browser opened confirmed shared page without auth or private data requests; View as Public hid the original report.
+PASS app Reset restored exactly eight samples without another anonymous signup.
+PASS captured ten phone screenshots.
+PASS hosted test visitor reset and zero projects remained.
+PASS post-review 360 px hosted browser: permitted device location stayed local, the request used the fictional pin, silt kept its cleaner answer after a distinct question, and the DJB report reached Confirmed fixed.
+PASS post-review hosted visitor reset and zero projects remained.

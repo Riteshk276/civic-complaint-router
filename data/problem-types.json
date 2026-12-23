@@ -7,7 +7,8 @@
       "sewer",
       "ganda paani",
       "सीवर",
-      "नाली से गंदा पानी"
+      "नाली से गंदा पानी",
+      "gutter ka paani sadak par aa raha hai"
     ],
     "questions": [
       "What is visible?",
@@ -42,7 +43,9 @@
       "silt",
       "sludge",
       "गाद",
-      "सिल्ट"
+      "सिल्ट",
+      "dug out sewage waste left on the road",
+      "nali ka kachra sadak par pada hai"
     ],
     "questions": [
       "Was a sewer or storm drain cleaned?",
@@ -83,7 +86,10 @@
     "everyday_words": [
       "storm drain",
       "rain drain",
-      "बरसाती नाला"
+      "बरसाती नाला",
+      "the drain is blocked",
+      "drain is blocked",
+      "blocked drain"
     ],
     "questions": [
       "What is visible?",
@@ -118,7 +124,9 @@
       "waterlogged",
       "flooding",
       "जलभराव",
-      "पानी भरा"
+      "पानी भरा",
+      "water is standing on the road after rain",
+      "water standing after rain"
     ],
     "questions": [
       "Is there sewage, rainwater or a pipe leak?"
@@ -235,7 +243,9 @@
       "pothole",
       "broken road",
       "गड्ढा",
-      "सड़क टूटी"
+      "सड़क टूटी",
+      "potholes",
+      "sadak par gadda"
     ],
     "questions": [
       "What kind of road is it?"
@@ -268,7 +278,9 @@
     "everyday_words": [
       "dug road",
       "खुदी सड़क",
-      "खोदकर छोड़ दिया"
+      "खोदकर छोड़ दिया",
+      "सड़क खोद कर छोड़ दी",
+      "सड़क खोदकर छोड़ दी"
     ],
     "questions": [
       "Who dug it?",
@@ -310,7 +322,8 @@
       "garbage",
       "rubbish",
       "कूड़ा",
-      "कचरा नहीं उठा"
+      "कचरा नहीं उठा",
+      "kooda nahi uthaya"
     ],
     "questions": [
       "Where is the waste?"

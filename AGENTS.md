@@ -2,7 +2,7 @@
 
 ## Goal and scope
 
-Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule agency routing and proof-based handovers through citizen confirmation. Support MCD, DJB and PWD. Show outside coverage for NDMC, Delhi Cantonment Board, DDA and other unsupported assets. No real submissions, agency integrations, real personal data, real project data, AI photo reading, map-company submissions or other cities.
+Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule agency routing and proof-based handovers through citizen confirmation. Support MCD, DJB and PWD. Show outside coverage for NDMC, Delhi Cantonment Board, DDA and other unsupported assets. Repository data, tests and screenshots use made-up examples. A visitor may confirm their own location. The exact pin stays private to their visit and is deleted by seven-day cleanup. Keep other personal data out of the demo. No real submissions, agency integrations, real project data, AI photo reading, map-company submissions or other cities.
 
 Ten types: blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; construction debris. Offer Something else without forcing a match.
 
@@ -10,17 +10,17 @@ Fixed rules choose the agency, confidence and fictional staff. AI sorts text and
 
 ## Stack and commands
 
-React, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Cloudflare Workers static assets. Four screens are Report, Project timeline, Agency desk and Closures. Ask before adding another service or large library.
+React, TanStack Router, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Cloudflare Workers static assets. The main menu has Report, Projects, Agency desk and Closures. Projects open a timeline, and shared links open a read-only public page. Ask before adding another service or large library.
 
 - Setup: `npm ci`
 - Local development: `npm run dev`
 - Lint: `npm run lint`
 - Type check: `npm run typecheck`
 - Unit tests: `npm test`
-- Browser tests after Playwright is added: `npx playwright test`
+- Browser tests: `npx playwright test`
 - Build: `npm run build`
 
-Stage 2 creates a placeholder only. Later SQL and access rules live in `supabase/migrations`; never create a database without the user's instruction.
+The core demo uses the deployed Mumbai Supabase backend. SQL and access rules live in `supabase/migrations`; never create a database without the user's instruction.
 
 ## Repo and workflow
 
@@ -36,4 +36,4 @@ Use a feature branch and small commits as pieces finish. Open a PR, require lint
 
 ## Stages
 
-Understand, Plan, Build, Test, Review, Document, Ship and Automate. Stage 2 plans the demo and creates only a bare placeholder. Build and later stages require their own work.
+Understand, Plan, Build, Test, Review, Document, Ship and Automate. Stage 2 delivered the plan and a placeholder. Stage 3A deployed private storage and handover rules. Stage 3B builds the demo screens.

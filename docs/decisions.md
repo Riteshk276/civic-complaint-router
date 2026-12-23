@@ -30,3 +30,15 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 | 2026-12-23 | Use the new default server key and Kolkata day for demo dates. | Seed histories stay useful as the demo date changes and the server works beyond the legacy key transition. | Use fixed historical dates or a legacy server key. |
 | 2026-12-23 | Keep links stable until reset and limit each visitor to 20 personal reports and 20 photos. | Repeated sharing preserves links. Locked report creation and 20 fixed photo slots bound storage under retries and concurrent requests. | Rotate links on each request or allow unlimited uploads. |
 | 2026-12-23 | Keep the Mumbai migration ledger and repository filenames in sync. | The Supabase connector assigned versions when applying the two migrations. The repository records those same versions for future deployment checks. | Keep mismatched local migration timestamps. |
+
+## Stage 3B core screens
+
+- TanStack Router generates the route tree from `src/routes`. Cloudflare's single-page fallback serves deep links. The main menu covers Report, Projects, Agency desk and Closures.
+- The browser signs in anonymously when it first needs private data. Postgres access rules scope reads to that visitor. The existing domain functions project their job history, and the two hosted Edge Functions handle changes and public links.
+- A confirmed report or job action keeps one request ID across retries. A completed photo upload is reused when the same image is retried. The browser redraws photos to JPEG before upload.
+- Public links use the hosted public projection with the Kolkata date. An owner can preview that same projection before creating a share link. The role selector is for fictional role-play.
+- Phone-size CI tests intercept the browser's fake Supabase origin. The hosted anonymous flow is checked separately.
+- Visitors may use their own location. The app shows browser accuracy and lets the visitor edit or remove the pin. The device view uses a bundled Delhi outline so private coordinates do not drive tile requests. Only the confirmed pin is saved. Seven-day cleanup removes the exact pin, and shared timelines show the rounded location. Repository fixtures and screenshots remain fictional.
+- If intake already asked about the road or who cleaned a drain, the extra routing question asks whether a sign names an agency. A visitor who is unsure can keep the first answer.
+- The date stays forward-only between resets. Reset and starting a fresh visit return it to today's Kolkata date.
+- Vite reads the public browser connection from `.env.production` in both Cloudflare builds. The Projects list batches event loading and puts visitor reports before samples.
