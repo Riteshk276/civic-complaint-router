@@ -16,6 +16,7 @@ const completion = (result: unknown) => Response.json({
   usage: { cost: 0 },
 });
 const defaults = {
+  log: () => {},
   key: 'local-placeholder',
   model: 'qwen/qwen4-35b-a3b',
   verify: () => Promise.resolve(visitor),
@@ -154,4 +155,21 @@ Deno.test('the provider can use 500 tokens with a 120 character reason', async (
     },
   });
   deepStrictEqual(await response.json(), hindi);
+});
+
+Deno.test('fallback logs one fixed code without the complaint or visit', async () => {
+  for (const [code, config] of [
+    ['no_key', { key: undefined }],
+    ['limit', { reserve: () => Promise.resolve('site_limit') }],
+    ['provider_404', { request: () => Promise.resolve(new Response('private reply', { status: 404 })) }],
+    ['bad_answer', { request: () => Promise.resolve(completion({ private: 'reply' })) }],
+    ['timeout', { deadlineMs: 1, request: () => new Promise<Response>(() => {}) }],
+  ] as const) {
+    const logs: string[] = [];
+    const response = await handleReportChat(visit({ text: 'Private words' }), {
+      ...defaults, ...config, log: message => logs.push(message),
+    });
+    equal(await response.json(), null);
+    deepStrictEqual(logs, [code]);
+  }
 });

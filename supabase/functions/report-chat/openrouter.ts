@@ -67,16 +67,17 @@ export async function sortWithOpenRouter(
     body: JSON.stringify(openRouterBody(model, text)),
     signal,
   });
-  if (!response.ok) return { suggestion: null, cost: null };
+  if (!response.ok) return { suggestion: null, cost: null, code: `provider_${response.status}` };
   const body = await response.json().catch(() => null);
   const usage = body?.usage?.cost;
   const cost = typeof usage === 'number' && Number.isFinite(usage) && usage >= 0 ? usage : null;
   const choice = body?.choices?.[0];
   if (body?.error || choice?.error || choice?.finish_reason !== 'stop'
-    || typeof choice?.message?.content !== 'string') return { suggestion: null, cost };
+    || typeof choice?.message?.content !== 'string') return { suggestion: null, cost, code: 'bad_answer' };
   try {
-    return { suggestion: readReportSuggestion(JSON.parse(choice.message.content)), cost };
+    const suggestion = readReportSuggestion(JSON.parse(choice.message.content));
+    return { suggestion, cost, code: suggestion ? null : 'bad_answer' };
   } catch {
-    return { suggestion: null, cost };
+    return { suggestion: null, cost, code: 'bad_answer' };
   }
 }

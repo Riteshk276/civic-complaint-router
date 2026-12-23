@@ -70,4 +70,5 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Phone map layering check | 2026-12-23 10:42:44 IST | 2026-12-23 10:43:18 IST |
 | Core follow-up and preview verification | 2026-12-23 12:01:08 IST | 2026-12-23 12:07:47 IST |
 | Core merge and production verification | 2026-12-23 12:07:56 IST | 2026-12-23 12:11:43 IST |
-| Optional AI sorting and local verification | 2026-12-23 12:11:51 IST | 2026-12-23 15:27:13 IST |
+| Optional AI sorting and local verification, including a pause for the user’s usage limit | 2026-12-23 12:11:51 IST | 2026-12-23 15:27:13 IST |
+| Automatic routing follow-up, Part 0 | 2026-12-23 15:39 IST | 2026-12-23 15:41 IST |

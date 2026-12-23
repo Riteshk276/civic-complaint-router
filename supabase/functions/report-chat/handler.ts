@@ -9,6 +9,7 @@ type Dependencies = {
   reserve: (visitor: string, signal: AbortSignal) => Promise<string>;
   request?: typeof fetch;
   deadlineMs?: number;
+  log?: (code: string) => void;
 };
 
 async function inputText(request: Request, signal: AbortSignal) {
@@ -41,18 +42,29 @@ export async function handleReportChat(request: Request, dependencies: Dependenc
   const signal = AbortSignal.timeout(dependencies.deadlineMs ?? sortDeadlineMs);
   const { key, model } = dependencies;
 
+  const log = dependencies.log ?? console.warn;
+  const fallback = (code: string) => {
+    log(code);
+    return json(null);
+  };
+
   try {
-    const suggestion = await beforeSortDeadline(signal, async () => {
+    const result = await beforeSortDeadline(signal, async () => {
       const visitor = await dependencies.verify(token);
-      if (!key || !isSortModel(model) || signal.aborted) return null;
+      if (!key) return { code: 'no_key' };
+      if (!isSortModel(model)) return { code: 'no_model' };
+      if (signal.aborted) return null;
       const text = await inputText(request, signal);
-      if (!text || signal.aborted) return null;
+      if (signal.aborted) return null;
+      if (!text) return { code: 'bad_input' };
       const status = await dependencies.reserve(visitor, signal);
-      if (status !== 'reserved' || signal.aborted) return null;
-      return (await sortWithOpenRouter(key, model, text, signal, dependencies.request)).suggestion;
+      if (signal.aborted) return null;
+      if (status !== 'reserved') return { code: status === 'visitor_limit' || status === 'site_limit' ? 'limit' : 'reserve_failed' };
+      return sortWithOpenRouter(key, model, text, signal, dependencies.request);
     });
-    return json(suggestion);
+    if (!result) return fallback('timeout');
+    return result.code ? fallback(result.code) : json('suggestion' in result ? result.suggestion : null);
   } catch (error) {
-    return error instanceof RequestError ? errorResponse(error) : json(null);
+    return error instanceof RequestError ? errorResponse(error) : fallback(signal.aborted ? 'timeout' : 'sort_failed');
   }
 }
