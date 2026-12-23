@@ -27,3 +27,7 @@ dist/
 # Cloudflare local state
 .wrangler/
 .dev.vars*
+
+# Playwright output
+/playwright-report/
+/test-results/

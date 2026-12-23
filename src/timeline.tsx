@@ -61,7 +61,7 @@ function PrivateTimeline({ id }: { id: string }) {
     {project.report && <details className="card">
       <summary>Original report</summary>
       {project.report.private_text && <p>{project.report.private_text}</p>}
-      {project.report.photo_path && <PrivatePhoto path={project.report.photo_path} />}
+      {project.report.photo_path && <PrivatePhoto path={project.report.photo_path} alt="Photo attached to the original report" />}
       <Routing routing={findAgency(project.report.answers)} />
     </details>}
     <Jobs project={view} />

@@ -14,6 +14,9 @@ export async function responseData<T>(response: Response): Promise<T> {
 }
 
 export function errorMessage(error: unknown) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'No internet connection. Reconnect and try again.';
+  }
   if (error instanceof DemoError) {
     if (error.expired) return 'This demo visit has ended after seven days. Start a fresh visit to continue.';
     switch (error.status) {
@@ -23,7 +26,12 @@ export function errorMessage(error: unknown) {
       case 429: return 'A demo limit was reached. ' + error.message;
     }
   }
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+    ? error.message : '';
+  if (/failed to fetch|networkerror|load failed/i.test(message)) {
+    return 'Could not reach the demo. Check your internet connection and try again.';
+  }
+  return error instanceof Error ? message : 'Something went wrong. Try again.';
 }
 
 export function command<T>(attempt: (id: string) => Promise<T>, makeId: () => string = () => crypto.randomUUID()) {

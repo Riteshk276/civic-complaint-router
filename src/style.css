@@ -84,3 +84,5 @@ figure { margin: 0; }
 figcaption { font-size: .8rem; color: var(--muted); }
 .proof { gap: .4rem; }
 .proof ul { margin: 0; }
+.confirmed { background: #e7f2eb; border-color: #7eae9a; }
+.unconfirmed { background: #f6f0df; border-color: #c6ac77; }

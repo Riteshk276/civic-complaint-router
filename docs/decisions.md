@@ -30,3 +30,11 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 | 2026-12-23 | Use the new default server key and Kolkata day for demo dates. | Seed histories stay useful as the demo date changes and the server works beyond the legacy key transition. | Use fixed historical dates or a legacy server key. |
 | 2026-12-23 | Keep links stable until reset and limit each visitor to 20 personal reports and 20 photos. | Repeated sharing preserves links. Locked report creation and 20 fixed photo slots bound storage under retries and concurrent requests. | Rotate links on each request or allow unlimited uploads. |
 | 2026-12-23 | Keep the Mumbai migration ledger and repository filenames in sync. | The Supabase connector assigned versions when applying the two migrations. The repository records those same versions for future deployment checks. | Keep mismatched local migration timestamps. |
+
+## Stage 3B core screens
+
+- TanStack Router generates the route tree from `src/routes`. Cloudflare's single-page fallback serves deep links. The main menu covers Report, Projects, Agency desk and Closures.
+- The browser signs in anonymously when it first needs private data. Postgres access rules scope reads to that visitor. The existing domain functions project their job history, and the two hosted Edge Functions handle changes and public links.
+- A confirmed report or job action keeps one request ID across retries. A completed photo upload is reused when the same image is retried. The browser redraws photos to JPEG before upload.
+- Public links use the hosted public projection with the Kolkata date. An owner can preview that same projection before creating a share link. The role selector is for fictional role-play.
+- Phone-size CI tests intercept the browser's fake Supabase origin. The hosted anonymous flow is checked separately.
