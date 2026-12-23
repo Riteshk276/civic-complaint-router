@@ -1,0 +1,244 @@
+import { Link } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { locate, type Pin } from '../supabase/functions/_shared/location';
+import { backend, type ConfirmedReport } from './backend';
+import { findAgency, type OwnershipResult, type ReportClues } from './domain/ownership';
+import { useDemo } from './frame';
+import { delhiPin, LocationPicker } from './location-picker';
+import { PhotoPicker, usePhotoUpload } from './photos';
+import { RemoteError, useCommand } from './remote';
+import { problemName, problemTypes, suggestTypes } from './suggest';
+
+const categories = [
+  { label: 'Water or sewage', image: '💧', types: ['sewer', 'silt', 'storm_drain', 'waterlogging', 'water_leak'] },
+  { label: 'Road', image: '🛣', types: ['road_damage', 'road_dug'] },
+  { label: 'Cover', image: '◉', types: ['cover'] },
+  { label: 'Waste', image: '🗑', types: ['garbage', 'debris'] },
+];
+
+type Choice = readonly [value: string, label: string];
+const unsure: Choice = ['', 'I’m not sure'];
+const roads: Choice[] = [['colony', 'Colony road'], ['pwd', 'PWD road']];
+const agencies: Choice[] = [['MCD', 'MCD'], ['DJB', 'DJB'], ['PWD', 'PWD']];
+const water: Choice[] = [['rainwater', 'Rainwater'], ['sewage', 'Sewage'], ['pipe', 'Water from a pipe']];
+const areas: Choice[] = [['NDMC', 'NDMC'], ['Delhi Cantonment Board', 'Delhi Cantonment Board'], ['DDA', 'DDA'], ['I&FC', 'I&FC']];
+type Follow = NonNullable<ReportClues['follow_up']>;
+type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 'result';
+
+type Question = { key: 'road_type' | 'cleaned_by'; prompt: string; options: Choice[] };
+const roadQuestion: Question = { key: 'road_type', prompt: 'What kind of road is it?', options: roads };
+function intakeQuestion(type: string): Question | undefined {
+  if (['storm_drain', 'road_damage', 'road_dug'].includes(type)) return roadQuestion;
+  if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
+}
+
+function routingChoices(routing: OwnershipResult): { key: keyof Follow; options: Choice[] } {
+  switch (routing.rules[0]?.id) {
+    case 'R09': return { key: 'water_source', options: water };
+    case 'R12': return { key: 'road_type', options: roads };
+    case 'R07':
+      if (routing.nextQuestion?.includes('colony road')) return { key: 'road_type', options: roads };
+      break;
+    case 'R06': return { key: 'cleaned_by', options: agencies };
+    case 'R11':
+    case 'R13': return { key: 'agency', options: [] };
+  }
+  return { key: 'agency', options: agencies };
+}
+
+export function Routing({ routing }: { routing: OwnershipResult }) {
+  return <div className="card">
+    <h2>Routing result</h2>
+    {routing.disposition === 'outside_coverage' ? <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>
+      : routing.agencies.length === 0 ? <p>There isn’t enough information to assign an agency. Your report is saved.</p>
+        : <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {item.subDepartment}</li>)}</ul>}
+    {routing.disposition === 'joint_inspection' && <p>These agencies need a joint inspection.</p>}
+    {routing.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
+    {routing.confidence && <p>Confidence · <strong>{routing.confidence}</strong></p>}
+    <p>{routing.reason}</p>
+    <ul>{routing.rules.flatMap(rule => rule.sources.length ? rule.sources.map((source, index) =>
+      <li key={rule.id + source}>{source.startsWith('https://')
+        ? <a href={source} target="_blank" rel="noreferrer">Source for {rule.id}{index ? ' (' + (index + 1) + ')' : ''}</a>
+        : source}{rule.strength === 'unverified' && ' · ownership unverified'}</li>)
+      : [<li key={rule.id}>{rule.id} · ownership unverified</li>])}</ul>
+  </div>;
+}
+
+export function Report() {
+  const { day, role } = useDemo();
+  const [stage, setStage] = useState<Stage>('text');
+  const [text, setText] = useState('');
+  const [type, setType] = useState('');
+  const [category, setCategory] = useState<number>();
+  const [browsing, setBrowsing] = useState(false);
+  const [clues, setClues] = useState<ReportClues>({});
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [area, setArea] = useState('');
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof backend.create>>>();
+  const upload = usePhotoUpload();
+  const submit = useCommand<Awaited<ReturnType<typeof backend.create>>>();
+  const step = useRef<HTMLDivElement>(null);
+  const [visitedStep, setVisitedStep] = useState(false);
+  useEffect(() => {
+    if (stage !== 'text' || visitedStep) step.current?.focus();
+  }, [stage, visitedStep]);
+
+  if (role !== 'Citizen') return <section><h1>Report</h1><p>Choose Citizen in View as to make a report.</p></section>;
+
+  const suggestions = suggestTypes(text);
+  const question = intakeQuestion(type);
+  const preliminary = findAgency({ ...clues, problem_type: type, area, coverage: locate(pin, true).coverage });
+  const choices = routingChoices(preliminary);
+  const categoriesVisible = browsing || !suggestions.length;
+
+  function chooseType(next: string) {
+    setType(next);
+    setClues({});
+    submit.clear();
+    setStage(intakeQuestion(next) ? 'question' : 'location');
+  }
+
+  function locateReport(next: Pin | null) {
+    setPin(next);
+    setClues({ ...clues, follow_up: undefined });
+    submit.clear();
+    const routing = findAgency({ ...clues, follow_up: undefined, problem_type: type, area, coverage: locate(next, true).coverage });
+    setStage(routing.nextQuestion ? 'follow' : 'summary');
+  }
+
+  function sample() {
+    setType('garbage');
+    setText('Garbage has not been collected beside the fictional Neem Lane crossing.');
+    setPin(delhiPin);
+    setClues({});
+    setArea('');
+    setPhoto(null);
+    submit.clear();
+    setStage('summary');
+  }
+
+  function confirm() {
+    const report: ConfirmedReport = { ...clues, problem_type: type, text, pin, pinConfirmed: Boolean(pin), area };
+    void submit.run(async id => {
+      if (photo) report.photoPath = await upload(photo);
+      return backend.create(id, day, report);
+    }, response => {
+      setReceipt(response);
+      setStage('result');
+    });
+  }
+
+  return <section className="stack">
+    <h1>Report</h1>
+    <div className="stack report-step" ref={step} tabIndex={-1}>
+      {stage === 'text' && <form className="stack" onSubmit={event => {
+        event.preventDefault();
+        if (!text.trim()) return;
+        setVisitedStep(true);
+        setBrowsing(false);
+        setCategory(undefined);
+        setStage('type');
+      }}>
+        <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
+        <p id="report-hint">Use Hindi, English or mixed words. Please leave out names and phone numbers.</p>
+        <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text}
+          onChange={event => setText(event.target.value)} />
+        <button type="submit" disabled={!text.trim()}>Continue</button>
+        <button type="button" className="quiet" onClick={sample}>Try a sample report</button>
+      </form>}
+      {stage === 'type' && <>
+        <h2>Which type fits?</h2>
+        {!categoriesVisible && <>
+          <article className="card">
+            <h3>{suggestions[0].name_en}</h3><p lang="hi">{suggestions[0].name_hi}</p>
+            <p>Suggested because your report contains “{suggestions[0].matched}”.</p>
+            <button type="button" onClick={() => chooseType(suggestions[0].id)}>Use this type</button>
+          </article>
+          {suggestions.slice(1).map(item => <button type="button" className="quiet" onClick={() => chooseType(item.id)}
+            key={item.id}>{item.name_en}</button>)}
+          <button type="button" className="quiet" onClick={() => setBrowsing(true)}>Browse other types</button>
+        </>}
+        {categoriesVisible && (category === undefined ? <div className="category-grid">
+          {categories.map((item, index) => <button type="button" className="quiet category" onClick={() => setCategory(index)}
+            key={item.label}><span aria-hidden="true">{item.image}</span>{item.label}</button>)}
+        </div> : <>
+          {categories[category].types.map(id => {
+            const item = problemTypes.find(type => type.id === id)!;
+            return <button type="button" className="quiet type-option" onClick={() => chooseType(id)} key={id}>
+              {item.name_en}<span lang="hi">{item.name_hi}</span>
+            </button>;
+          })}
+          <button type="button" className="quiet" onClick={() => setCategory(undefined)}>Back to categories</button>
+        </>)}
+        <button type="button" className="quiet" onClick={() => chooseType('something_else')}>Something else</button>
+        <button type="button" className="quiet" onClick={() => setStage('text')}>Edit description</button>
+      </>}
+      {stage === 'question' && question && <QuickQuestion prompt={question.prompt} options={question.options} onAnswer={value => {
+        setClues({ [question.key]: value });
+        setStage('location');
+      }} />}
+      {stage === 'location' && <>
+        <details>
+          <summary>Known area or asset operator (optional)</summary>
+          <label>Known area or asset operator<select value={area} onChange={event => setArea(event.target.value)}>
+            <option value="">I’m not sure</option>
+            {areas.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select></label>
+        </details>
+        <LocationPicker initial={pin} onConfirm={locateReport} />
+        <button type="button" className="quiet" onClick={() => setStage('type')}>Change problem type</button>
+      </>}
+      {stage === 'follow' && <QuickQuestion prompt={preliminary.nextQuestion ?? 'Do you have a clue about the owner?'}
+        options={choices.options} extra={preliminary.rules[0]?.id === 'R13'
+          ? <button type="button" className="quiet" onClick={() => setStage('location')}>Set a pin</button>
+          : preliminary.rules[0]?.id === 'R11'
+            ? <button type="button" className="quiet" onClick={() => setStage('type')}>Choose a problem type</button>
+            : undefined} onAnswer={value => {
+          setClues({ ...clues, follow_up: value ? { [choices.key]: value } : {} });
+          setStage('summary');
+        }} />}
+      {stage === 'summary' && <>
+        <h2>Check your report</h2>
+        <article className="card">
+          <h3>{problemName(type)}</h3><p>{text}</p>
+          <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
+          {area && <p>{area}</p>}
+          {clues.road_type ? <p>Road type · {String(clues.road_type)}</p> : null}
+          {clues.cleaned_by ? <p>Cleaned by · {String(clues.cleaned_by)}</p> : null}
+          {clues.follow_up && Object.values(clues.follow_up).some(Boolean) &&
+            <p>Extra clue · {Object.values(clues.follow_up).filter(Boolean).join(', ')}</p>}
+        </article>
+        <fieldset disabled={submit.busy}>
+          <legend>Attach a photo</legend>
+          <PhotoPicker value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
+        </fieldset>
+        <RemoteError error={submit.error} />
+        <button type="button" disabled={processing || submit.busy} onClick={confirm}>{submit.busy ? 'Saving…' : 'Confirm report'}</button>
+        <div className="actions">
+          <button type="button" className="quiet" disabled={submit.busy || processing} onClick={() => { submit.clear(); setStage('text'); }}>Edit description</button>
+          <button type="button" className="quiet" disabled={submit.busy || processing} onClick={() => { submit.clear(); setStage('location'); }}>Edit location</button>
+        </div>
+      </>}
+      {stage === 'result' && receipt && <>
+        <h2>Report saved</h2>
+        <Routing routing={receipt.routing} />
+        <Link className="button" to="/projects/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
+        <button type="button" className="quiet" onClick={() => {
+          setText(''); setPin(null); setClues({}); setType(''); setPhoto(null); setArea(''); setStage('text');
+        }}>Make another report</button>
+      </>}
+    </div>
+  </section>;
+}
+
+function QuickQuestion({ prompt, options, onAnswer, extra }: {
+  prompt: string; options: Choice[]; onAnswer: (value: string) => void; extra?: React.ReactNode;
+}) {
+  return <><h2>A quick question</h2><p className="chat">{prompt}</p>
+    <div className="actions">{[...options, unsure].map(([value, label]) =>
+      <button type="button" className="quiet" key={label} onClick={() => onAnswer(value)}>{label}</button>)}
+      {extra}
+    </div></>;
+}
