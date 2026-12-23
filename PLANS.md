@@ -67,4 +67,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Agency desk | 2026-12-23 10:24:45 IST | 2026-12-23 10:25:53 IST |
 | Phone checks and evidence | 2026-12-23 10:26:02 IST | 2026-12-23 10:33:21 IST |
 | Review fixes and live retest | 2026-12-23 10:38:59 IST | 2026-12-23 10:41:32 IST |
-| Phone map layering check | 2026-12-23 10:42:11 IST | 2026-12-23 10:43:18 IST |
+| Phone map layering check | 2026-12-23 10:42:44 IST | 2026-12-23 10:43:18 IST |
