@@ -397,6 +397,13 @@ it('automatically reroutes a different crew finding once and sends later disagre
   const disputed = send(acceptedAgain, { ...correction, id: 'next-finding', actor: 'DJB', correctedType: 'road_damage' });
   expect(projectState(disputed, startDay).jobs[0]).toMatchObject({ agency: null, status: 'site_check' });
   expect(disputed.filter(event => event.type === 'offered').map(event => event.agency)).toEqual(['MCD', 'DJB']);
+  const shared = publicProject(disputed, startDay);
+  expect(shared.history).toEqual(expect.arrayContaining([
+    expect.objectContaining({ label: 'Sent on automatically', reason: 'The site visit found a different problem' }),
+    expect.objectContaining({ label: 'Site check by the inspector' }),
+  ]));
+  expect(JSON.stringify(shared)).not.toContain(proof.note);
+  expect(JSON.stringify(shared)).not.toContain(proof.photo);
 });
 
 it('continues the first job when a crew finding still belongs to the assigned agency', () => {

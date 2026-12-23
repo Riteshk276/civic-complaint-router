@@ -553,10 +553,12 @@ export function publicProject(history: ProjectHistory, day: string) {
     history: history.map(event => {
       const staff = publicStaff(event.type === 'offered' ? event.staffId : event.actorStaffId ?? null);
       return {
-        day: event.day, label: publicEventLabels[event.type], jobId: 'jobId' in event ? event.jobId : null,
+        day: event.day, label: event.type === 'site_corrected' && event.continues
+          ? 'Problem corrected and work started' : publicEventLabels[event.type], jobId: 'jobId' in event ? event.jobId : null,
         agency: staff?.agency ?? (event.type === 'offered' ? event.agency : toAgency(event.actor) ?? null),
-        subDepartment: staff?.subDepartment ?? null, post: staff?.post ?? (event.actor === 'Citizen' ? 'Citizen' : null),
-        reason: event.reasonCode ? publicReasons[event.reasonCode] : null,
+        subDepartment: staff?.subDepartment ?? null, post: staff?.post ?? (event.actor === 'Citizen' ? 'Citizen' : event.type === 'site_check' || event.actor === 'Inspector' ? 'Inspector' : null),
+        reason: event.type === 'site_corrected' ? 'The site visit found a different problem'
+          : event.reasonCode ? publicReasons[event.reasonCode] : null,
       };
     }),
   };
