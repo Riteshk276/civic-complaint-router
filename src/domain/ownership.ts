@@ -5,7 +5,7 @@ import seeds from '../../data/seed-projects.json' with { type: 'json' };
 export type Agency = 'MCD' | 'DJB' | 'PWD';
 export type Ward = 'Demo Ward A' | 'Demo Ward B';
 export type Confidence = 'Confident' | 'Likely' | 'Unsure';
-export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'joint_inspection' | 'unresolved';
+export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'site_check' | 'unresolved';
 type Strength = 'strong' | 'medium' | 'weak' | 'unverified';
 
 export interface ReportClues {
@@ -217,7 +217,7 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   else if (confidence === 'Unsure') {
     if (evidence.id === 'R08') disposition = 'offer_unconfirmed';
     else if (!input.follow_up) disposition = 'ask';
-    else if (agencies.length === 2) disposition = 'joint_inspection';
+    else if (agencies.length === 2) disposition = 'site_check';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }
   return {

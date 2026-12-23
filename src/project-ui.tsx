@@ -7,6 +7,7 @@ import { RemoteError, useResource } from './remote';
 export const jobLabels: Record<ProjectState['jobs'][number]['status'], string> = {
   waiting: 'Waiting', offered: 'Offered', accepted: 'Accepted', in_progress: 'In progress',
   submitted: 'Waiting for a check', sent_back: 'Sent back', done: 'Check passed', joint_inspection: 'Joint inspection',
+  site_check: 'Site check by the inspector',
 };
 export type Job = ProjectState['jobs'][number];
 
@@ -18,6 +19,7 @@ export function JobProgress({ job }: { job: PublicProject['jobs'][number] }) {
     {job.agency && <p>{job.agency}{job.ownership === 'not_confirmed' && ' · Ownership unconfirmed'}</p>}
     {job.inspectionAgencies.length > 0 && job.status === 'joint_inspection' &&
       <p>Joint inspection with {job.inspectionAgencies.join(' and ')}</p>}
+    {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
     {job.notice && <p>{job.notice}</p>}
     {job.owner && <p>{departmentLabel(job.owner.subDepartment)} · {job.owner.post}</p>}
     {job.escalatedTo && <p>Escalates to {job.escalatedTo.agency} · {job.escalatedTo.post}</p>}
@@ -28,14 +30,14 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
   const current = project.jobs.filter(job => job.status !== 'done' && job.status !== 'waiting');
   const waiting = project.jobs.filter(job => job.status === 'waiting');
   const owners = [...new Set(current.map(job =>
-    job.status === 'submitted' || job.status === 'joint_inspection' ? 'Inspector' : job.agency ?? 'Unassigned'))];
-  const next = current.some(job => job.status !== 'submitted' && job.status !== 'joint_inspection')
+    ['submitted', 'joint_inspection', 'site_check'].includes(job.status) ? 'Inspector' : job.agency ?? 'Unassigned'))];
+  const next = current.some(job => !['submitted', 'joint_inspection', 'site_check'].includes(job.status))
     ? ['Inspector']
     : [...new Set(waiting.map(job => job.agency ?? 'Road owner to be identified'))];
   const citizen = project.status === 'awaiting_citizen';
   const late = project.jobs.filter(job => job.late);
   const owner = citizen ? 'Citizen' : owners.join(', ') || (project.status === 'open' ? 'Waiting for an inspector' : 'No active job');
-  return { owner, next: next.join(', ') || (owners.length ? 'Citizen after all checks pass' : 'No next handover'), late };
+  return { owner, next: current.some(job => job.status === 'site_check') ? 'Agency after the site check' : next.join(', ') || (owners.length ? 'Citizen after all checks pass' : 'No next handover'), late };
 }
 
 export function ProjectProgress({ project }: { project: PublicProject }) {

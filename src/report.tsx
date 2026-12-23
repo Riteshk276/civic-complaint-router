@@ -54,7 +54,7 @@ export function Routing({ routing }: { routing: OwnershipResult }) {
     {routing.disposition === 'outside_coverage' ? <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>
       : routing.agencies.length === 0 ? <p>There isn’t enough information to assign an agency. Your report is saved.</p>
         : <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {departmentLabel(item.subDepartment)}</li>)}</ul>}
-    {routing.disposition === 'joint_inspection' && <p>These agencies need a joint inspection.</p>}
+    {routing.disposition === 'site_check' && <p>The Inspector will check the site before an agency is assigned.</p>}
     {routing.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
     {routing.confidence && <p>Confidence · <strong>{routing.confidence}</strong></p>}
     <p>{routing.reason}</p>

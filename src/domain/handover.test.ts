@@ -359,3 +359,14 @@ it('prevents nested edits to returned project history', () => {
   expect(Reflect.set(created.jobs[0], 'agency', 'MCD')).toBe(false);
   expect(Reflect.set(history, 0, null)).toBe(false);
 });
+
+it('opens an inspector site check without assigning either possible agency', () => {
+  const input = { id: 'unclear', road: 'Demo Unclear Road', ward: 'Demo Ward A' as const };
+  const report = { problem_type: 'storm_drain' };
+  expect(createProject({ ...input, report }, startDay)).toHaveLength(1);
+  const history = createProject({ ...input, report: { ...report, follow_up: {} } }, startDay);
+  expect(projectState(history, startDay).jobs[0]).toMatchObject({
+    agency: null, status: 'site_check', inspectionAgencies: ['MCD', 'PWD'],
+  });
+  expect(history.some(event => event.type === 'offered')).toBe(false);
+});

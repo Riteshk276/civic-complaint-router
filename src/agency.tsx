@@ -24,7 +24,7 @@ const groups = ['Offered', 'Active', 'Waiting', 'Late'] as const;
 function group(job: Job) {
   if (job.late) return 'Late';
   if (job.status === 'offered') return 'Offered';
-  if (['waiting', 'submitted', 'joint_inspection'].includes(job.status)) return 'Waiting';
+  if (['waiting', 'submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Waiting';
   return 'Active';
 }
 
@@ -57,7 +57,7 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
   const entries = result.data?.flatMap(project => projectState(project.history, day).jobs.flatMap(job => {
     if (job.status === 'done') return [];
     const actions = jobActions(project, job, day, actor);
-    const visible = actor === 'Inspector' ? actions.length > 0
+    const visible = actor === 'Inspector' ? actions.length > 0 || job.status === 'site_check'
       : job.agency === actor || (job.status === 'joint_inspection' && job.inspectionAgencies.includes(actor));
     return visible ? [{ project, job, actions }] : [];
   }));
@@ -121,6 +121,7 @@ function DeskJob({ entry, actor, day, onSaved }: {
       {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
       {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
       {job.roadOwnerNeeded && <p>Road owner needed</p>}
+      {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
       {job.status === 'joint_inspection' && <p>With {job.inspectionAgencies.join(' and ')}</p>}
       <p>{staff ? <>{staff.name} · {staff.post} · {staff.demo_contact_code}</> : 'No fictional staff member is assigned yet.'}</p>
       {job.late && <p>{escalated ? <>Escalates to {escalated.name} · {escalated.post} · {escalated.demo_contact_code}</>

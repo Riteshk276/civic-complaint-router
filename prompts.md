@@ -20,3 +20,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3B core screens and phone verification](evidence/prompts/03b-1-core-screens.md)
 
 - [Stage 3B live core follow-up and AI sorting](evidence/prompts/03b-2-ai-sorting.md)
+
+- [Stage 3B automatic routing and sorting follow-up](evidence/prompts/03b-2b-automatic-routing.md)
