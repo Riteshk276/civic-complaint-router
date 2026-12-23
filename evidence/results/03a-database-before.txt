@@ -1,0 +1,35 @@
+TAP version 13
+# node:internal/fs/promises:606
+#   return await PromisePrototypeThen(
+#          ^
+# Error: ENOENT: no such file or directory, access 'supabase/functions/project-action/index.ts'
+#     at async access (node:internal/fs/promises:606:10)
+#     at async Promise.all (index 0)
+#     at async ./scripts/database.live.mjs:11:1 {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'access',
+#   path: 'supabase/functions/project-action/index.ts'
+# }
+# Node.js v22.23.4
+# Subtest: scripts/database.live.mjs
+not ok 1 - scripts/database.live.mjs
+  ---
+  duration_ms: 92.454625
+  type: 'test'
+  location: './scripts/database.live.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.564292

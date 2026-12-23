@@ -1,0 +1,72 @@
+import catalog from '../../../data/problem-types.json' with { type: 'json' };
+import { toAgency, type ReportClues } from '../../../src/domain/ownership.ts';
+import type { Action } from '../../../src/domain/handover.ts';
+import { record, RequestError, uuid } from '../_shared/http.ts';
+import { locate, parsePin } from '../_shared/location.ts';
+
+const reportTypes = new Set(catalog.map(problem => problem.id).concat('something_else'));
+const demoActors = new Map<string, Action['actor']>([
+  ['agency-mcd', 'MCD'], ['agency-djb', 'DJB'], ['agency-pwd', 'PWD'], ['inspector', 'Inspector'], ['citizen', 'Citizen'],
+]);
+const actions = new Set(['accept', 'start', 'submit', 'pass', 'fail', 'refuse', 'fixed', 'not_fixed',
+  'resolve_inspection', 'assign_road_owner']);
+
+export function textField(value: unknown, max: number): string | undefined {
+  return typeof value === 'string' ? value.trim().slice(0, max) : undefined;
+}
+
+export function demoDay(input?: unknown, now = new Date()): string {
+  if (input === undefined) return now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
+  if (typeof input !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input)) throw new RequestError(400, 'Use an ISO demo day.');
+  const timestamp = Date.parse(input + 'T00:00:00Z');
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== input) {
+    throw new RequestError(400, 'Use a valid demo day.');
+  }
+  return input;
+}
+
+export function confirmedReport(raw: unknown) {
+  const input = record(raw);
+  const problemType = textField(input.problem_type, 40);
+  if (!problemType || !reportTypes.has(problemType)) throw new RequestError(400, 'Choose a supported problem type.');
+  const pin = parsePin(input.pin);
+  if (input.pin != null && !pin) throw new RequestError(400, 'Use a valid latitude and longitude.');
+  const location = locate(pin, input.pinConfirmed === true);
+  const reply = record(input.follow_up);
+  const clues: ReportClues = {
+    problem_type: problemType,
+    coverage: location.coverage,
+    area: textField(input.area, 100),
+    road_type: textField(input.road_type, 40),
+    cover_shape: textField(input.cover_shape, 40),
+    cleaned_by: toAgency(input.cleaned_by),
+    follow_up: input.follow_up && typeof input.follow_up === 'object' ? {
+      agency: toAgency(reply.agency), road_type: textField(reply.road_type, 40),
+      cleaned_by: toAgency(reply.cleaned_by),
+      water_source: textField(reply.water_source, 40),
+    } : undefined,
+  };
+  return { ...location, pin, problemType, clues,
+    text: textField(input.text, 4000) ?? '', photoPath: textField(input.photoPath, 256) ?? null };
+}
+
+export function decodeAction(raw: unknown, role: unknown): Action {
+  const actor = typeof role === 'string' ? demoActors.get(role) : undefined;
+  const input = record(raw);
+  if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
+    throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
+  }
+  const source = record(input.proof);
+  const checklist = Array.isArray(source.checklist) ? source.checklist.slice(0, 30).flatMap(item =>
+    typeof item === 'string' ? [item.trim().slice(0, 400)] : []) : [];
+  return {
+    id: input.id, actor, type: input.type as Action['type'],
+    jobId: textField(input.jobId, 80),
+    target: toAgency(input.target),
+    reason: textField(input.reason, 2000),
+    reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
+    correctedType: textField(input.correctedType, 40),
+    proof: input.proof ? { note: textField(source.note, 2000) ?? '',
+      photo: textField(source.photo, 256) ?? '', checklist } : undefined,
+  };
+}

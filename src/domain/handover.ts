@@ -1,7 +1,7 @@
 import {
   findAgency, pickStaff, staffById, subDepartment, toAgency,
   type Agency, type Confidence, type DemoAssetRecord, type ReportClues, type Ward,
-} from './ownership';
+} from './ownership.ts';
 
 const workNames = {
   sewer: 'sewer repair',
@@ -24,7 +24,7 @@ type JobStatus = 'waiting' | 'offered' | 'accepted' | 'in_progress' | 'submitted
 interface ProjectInput {
   id: string;
   road: string;
-  ward: Ward;
+  ward: Ward | null;
   report: ReportClues;
   roadOwner?: Agency;
   diggingAgency?: Agency;
@@ -35,7 +35,7 @@ interface ProjectInput {
 interface ProjectDetails {
   id: string;
   road: string;
-  ward: Ward;
+  ward: Ward | null;
   roadOwner?: Agency;
   diggingAgency?: Agency;
   restoration?: Restoration;
@@ -166,9 +166,9 @@ function asWaiting(job: JobDefinition, refusals = 0): Job {
   };
 }
 
-function offer(job: JobDefinition, ward: Ward, day: string, unconfirmed = false): ProjectEvent {
+function offer(job: JobDefinition, ward: Ward | null, day: string, unconfirmed = false): ProjectEvent {
   if (!job.agency) throw new Error('A job without an owner cannot be offered');
-  const person = pickStaff(job.agency, subDepartment(job.agency, job.problemType), job.problemType, ward);
+  const person = ward ? pickStaff(job.agency, subDepartment(job.agency, job.problemType), job.problemType, ward) : null;
   return { type: 'offered', day, jobId: job.id, agency: job.agency, staffId: person?.id ?? null, dueDay: dueAfter(day), unconfirmed };
 }
 
@@ -390,6 +390,11 @@ function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, st
   return 'That action is not available in this job status.';
 }
 
+function inspectorFor(history: ProjectHistory, type: string) {
+  const ward = replay(history).details.ward;
+  return ward ? pickStaff('Independent', 'inspection', type, ward)?.id : null;
+}
+
 export function applyAction(history: ProjectHistory, action: Action, day: string): Result {
   const reject = (reason: string): Result => ({ ok: false, history, reason });
   if (!action.id.trim()) return reject('An action ID is required.');
@@ -406,7 +411,7 @@ export function applyAction(history: ProjectHistory, action: Action, day: string
   const stamp = {
     day, requestId: action.id, actor: action.actor, reasonCode,
     actorStaffId: action.actor === 'Inspector'
-      ? pickStaff('Independent', 'inspection', state.problemType, replay(history).details.ward)?.id
+      ? inspectorFor(history, state.problemType)
       : job?.staffId,
   };
   const validatedAction = reasonCode && !action.reason?.trim() ? { ...action, reason: publicReasons[reasonCode] } : action;

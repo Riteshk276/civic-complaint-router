@@ -1,6 +1,6 @@
-import catalog from '../../data/problem-types.json';
-import roster from '../../data/demo-staff.json';
-import seeds from '../../data/seed-projects.json';
+import catalog from '../../data/problem-types.json' with { type: 'json' };
+import roster from '../../data/demo-staff.json' with { type: 'json' };
+import seeds from '../../data/seed-projects.json' with { type: 'json' };
 
 export type Agency = 'MCD' | 'DJB' | 'PWD';
 export type Ward = 'Demo Ward A' | 'Demo Ward B';

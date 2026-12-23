@@ -51,3 +51,9 @@ Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.
 
 Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
 Setup work started at 2026-12-22 17:58:01 IST and local verification ended at 2026-12-22 18:17:27 IST. This includes the pause for dashboard sign-in changes.
+
+Part 0 started 2026-12-22 18:25:25 IST and finished 2026-12-22 18:33:15 IST. Part D started 2026-12-22 18:33:15 IST and local implementation verification ended 2026-12-22 18:38:55 IST. Live verification is awaiting approval.
+
+Part D paused on 22 December before live deployment when the five-hour usage limit ran out. The exact pause time was unrecorded. The user reported a weekly limit reading of 67% at 18:43 IST. Resume verification on 23 December was recorded from 09:54:29 IST through 2026-12-23 09:55:49 IST. Time during the overnight pause is excluded from active work. The live step still awaits “apply”.
+
+Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification at 2026-12-23 10:09:14 IST. The final PR checks and merge follow this verification.

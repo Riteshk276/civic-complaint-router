@@ -10,3 +10,9 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3A rules and handover](evidence/prompts/03a-1-rules-and-handover.md)
 
 - [Supabase and Cloudflare setup](evidence/prompts/03a-2-connect.md)
+
+- [Stage 3A fixes and Supabase database](evidence/prompts/03a-3-database.md)
+
+- [Stage 3A database resume and approval checkpoint](evidence/prompts/03a-3b-resume.md)
+
+- [Stage 3A database fixes and Mumbai apply approval](evidence/prompts/03a-3c-apply.md)
