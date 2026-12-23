@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { applyAction, createProject, type Action, type ProjectHistory } from '../../../src/domain/handover.ts';
-import { pickStaff } from '../../../src/domain/ownership.ts';
+import { pickStaff, staffById } from '../../../src/domain/ownership.ts';
 import { handlePublicData } from '../public-data/handler.ts';
 import { demoDay } from './input.ts';
 import { handleProjectAction } from './handler.ts';
@@ -24,13 +24,20 @@ const privateMcdNote = 'PrivateMcdNoteZebra';
 const reportPhoto = 'PrivateReportPhotoZebra';
 const djbPhoto = 'PrivateDjbPhotoZebra';
 const mcdPhoto = 'PrivateMcdPhotoZebra';
+const pwdPhoto = 'PrivatePwdPhotoZebra';
+const privatePwdNote = 'PrivatePwdNoteZebra';
 const djb = pickStaff('DJB', 'engineering', 'sewer', 'Demo Ward A')!;
 const mcd = pickStaff('MCD', 'engineering', 'road_damage', 'Demo Ward A')!;
+const pwd = pickStaff('PWD', 'engineering', 'road_damage', 'Demo Ward A')!;
+function staffMarkers(staff: typeof djb) {
+  const escalation = staffById(staff.reports_to)!;
+  return [staff.name, staff.demo_contact_code, escalation.name, escalation.demo_contact_code];
+}
 const markers = [words, privateAnswer, privatePin, privateNote, privateChecklist, privateInspector, privateMcdNote, reportPhoto,
-  djbPhoto, mcdPhoto, djb.name, djb.demo_contact_code, mcd.name, mcd.demo_contact_code, share];
+  djbPhoto, mcdPhoto, pwdPhoto, privatePwdNote, ...staffMarkers(djb), ...staffMarkers(mcd), ...staffMarkers(pwd), share];
 
-function apiFixture() {
-  const answers = { problem_type: 'sewer', coverage: 'inside', road_type: 'colony', cover_shape: privateAnswer };
+function apiFixture(roadType: 'colony' | 'pwd' = 'colony') {
+  const answers = { problem_type: 'sewer', coverage: 'inside', road_type: roadType, cover_shape: privateAnswer };
   const project = { id: projectId, visitor_id: visitor, seed_key: null, share_token: share,
     public_location: { lat: 28.62, lon: 77.2 }, created_at: day };
   const report = { project_id: projectId, visitor_id: visitor, private_text: words,
@@ -72,7 +79,7 @@ function apiFixture() {
         const photo = url.pathname.slice(prefix.length);
         signed.push(photo);
         deepEqual(await request.json(), { expiresIn: 300 });
-        const label = [reportPhoto, djbPhoto, mcdPhoto][Number(photo.split('/').at(-1)) - 1];
+        const label = [reportPhoto, djbPhoto, mcdPhoto, pwdPhoto][Number(photo.split('/').at(-1)) - 1];
         return Response.json({ signedURL: '/object/sign/civic-photos/' + label + '?token=fake' });
       }
       if (url.pathname === '/rest/v1/rpc/civic_append') {
@@ -92,11 +99,13 @@ function apiFixture() {
   });
   return {
     signed, act,
-    submit(actor: 'DJB' | 'MCD') {
+    submit(actor: 'DJB' | 'MCD' | 'PWD') {
       const jobId = actor === 'DJB' ? j1 : j2;
+      const photos = { DJB: '/02', MCD: '/03', PWD: '/04' };
+      const notes = { DJB: privateNote, MCD: privateMcdNote, PWD: privatePwdNote };
       const proof = {
-        note: actor === 'DJB' ? privateNote : privateMcdNote,
-        photo: visitor + (actor === 'DJB' ? '/02' : '/03'),
+        note: notes[actor],
+        photo: visitor + photos[actor],
         checklist: [actor === 'DJB' ? privateChecklist : 'Road checked'],
       };
       act({ type: 'accept', actor, jobId });
@@ -132,8 +141,8 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   const view = (side: string, address: Record<string, string> = {}) =>
     fixture.request({ kind: 'view', side, ...address });
   const citizen = [words, privateAnswer, privatePin, reportPhoto, share];
-  const djbStaff = [djb.name, djb.demo_contact_code];
-  const mcdStaff = [mcd.name, mcd.demo_contact_code];
+  const djbStaff = staffMarkers(djb);
+  const mcdStaff = staffMarkers(mcd);
   const djbProof = [djbPhoto, privateNote, privateChecklist];
   await check(await view('citizen'), []);
   await check(await view('citizen', { projectId }), citizen);
@@ -163,6 +172,16 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
     report: { problem_type: 'sewer', text: words },
   }), [...citizen, djbPhoto, privateChecklist]);
   deepEqual(Object.keys(createReply).sort(), ['nextStep', 'view']);
+
+  const pwdFixture = apiFixture('pwd');
+  pwdFixture.submit('DJB');
+  pwdFixture.act({ type: 'pass', actor: 'Inspector', jobId: j1 });
+  pwdFixture.submit('PWD');
+  await check(await pwdFixture.request({ kind: 'view', side: 'pwd' }),
+    [...staffMarkers(pwd), pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
+  await check(await pwdFixture.request({ kind: 'view', side: 'mcd' }), []);
+  await check(await pwdFixture.request({ kind: 'view', side: 'inspector' }),
+    [pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
 });
 
 Deno.test('the Edge replies conceal another visitor and other desks behind the same 404', async () => {
