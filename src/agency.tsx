@@ -36,7 +36,8 @@ function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor
   const target = agencies.find(agency => agency !== job.agency);
   return types.filter(type => applyAction(project.history, {
     id: 'desk-preview', type, actor, jobId: job.id, target: type === 'assign_road_owner' ? target : undefined,
-    correctedType: job.problemType,
+    correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
+      ? job.problemType : undefined,
     reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'] },
   }, day).ok);
 }
@@ -71,6 +72,10 @@ function Desk({ actor, day }: { actor: Actor; day: string }) {
       setNotice(next.length ? 'Check passed. Now offered: ' + next.map(job => job.kind + ' to ' + job.agency).join(', ') + '.'
         : state.status === 'awaiting_citizen' ? 'Check passed. The citizen can now confirm the repair.'
           : 'Check passed. No new agency job opened yet.');
+    } else if (type === 'start' && next.length) {
+      setNotice('Sent on automatically to ' + next[0].agency + '.');
+    } else if (type === 'start' && state.jobs.some(job => job.status === 'site_check')) {
+      setNotice('Site check by the inspector.');
     } else if (type === 'record_site') {
       setNotice(next.length ? 'Site check saved. Job offered to ' + next[0].agency + '.'
         : 'Site check saved. More information is needed.');
@@ -108,14 +113,15 @@ function DeskJob({ entry, actor, day, onSaved }: {
   const staff = inspector ?? staffById(job.staffId);
   const escalated = staffById(job.escalatedTo);
   const upload = usePhotoUpload();
-  const direct = (type: DeskAction) => type === 'accept' || type === 'start' || type === 'pass';
+  const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
+  const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || type === 'pass';
   const primary = actions[0];
 
   function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
     void action.run(async id => {
       if (photo && extra.proof) extra = { ...extra, proof: { ...extra.proof, photo: await upload(photo) } };
       return backend.action(project.id, day, { ...extra, id, type, actor, jobId: job.id });
-    }, ({ state }) => onSaved(type, state));
+    }, ({ state }) => { setEditor(undefined); onSaved(type, state); });
   }
 
   return <article className="card stack">
@@ -160,21 +166,22 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
-  const proof = type === 'submit' || type === 'record_site';
+  const changedType = type === 'start' && correctedType !== job.problemType;
+  const proof = type === 'submit' || type === 'record_site' || changedType;
   const needsTarget = type === 'assign_road_owner';
   const needsReason = type === 'fail' || needsTarget;
   const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
   const disabled = busy || processing || (needsReason && !reason.trim()) || (needsTarget && !target)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
-    || (proof && (!note.trim() || !check || (!photo && !sample)));
+    || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
   return <form className="stack" onChange={clear} onSubmit={event => {
     event.preventDefault();
     if (disabled) return;
     save({
       reason: reason || undefined, target,
-      correctedType: type === 'record_site' ? correctedType : undefined, roadType, signAgency: toAgency(sign),
-      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: [checkbox] } : undefined,
+      correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign),
+      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox] } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
     <h3>{actionLabels[type]}</h3>
@@ -189,12 +196,12 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
             .map(agency => <option key={agency}>{agency}</option>)}
         </select>
       </label>}
-      {type === 'record_site' && <>
-        <label>What did you find on site?
+      {(type === 'start' || type === 'record_site') && <label>What did you find on site?
           <select value={correctedType} disabled={job.dependsOn.length > 0} onChange={event => setCorrectedType(event.target.value)}>
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
-        </label>
+        </label>}
+      {type === 'record_site' && <>
         {['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(correctedType) &&
           <label>What kind of road is it?
             <select value={roadType ?? ''} onChange={event => setRoadType(toRoadType(event.target.value))}>
@@ -210,7 +217,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
       </>}
       {proof && <>
         <label>Proof note<textarea required maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>
+        {!changedType && <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>}
         {seed && <label className="check"><input type="checkbox" checked={sample} disabled={processing}
           onChange={event => setSample(event.target.checked)} />Use sample picture</label>}
         {sample ? <img className="photo" src={samplePicture} alt="Fictional illustration of a finished road repair" />

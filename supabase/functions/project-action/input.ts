@@ -56,6 +56,9 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
     throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
   }
+  if (input.type === 'start' && (input.target || input.signAgency || input.roadType)) {
+    throw new RequestError(400, 'Record only the problem observed on site.');
+  }
   const signAgency = toAgency(input.signAgency);
   if (input.type === 'record_site' && input.signAgency && !signAgency) {
     throw new RequestError(400, 'Enter MCD, DJB or PWD only if the name appears on a sign or record.');

@@ -10,6 +10,9 @@ async function work(page: Page, job: string) {
   const card = demoJob(page, job);
   await card.getByRole('button', { name: 'Accept', exact: true }).click();
   await card.getByRole('button', { name: 'Start work' }).click();
+  if (job !== 'road rebuilding') {
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
+  }
   await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
   await card.getByLabel('Proof note').fill('Fictional repair complete.');
   await card.getByLabel('The work area and result were checked').check();

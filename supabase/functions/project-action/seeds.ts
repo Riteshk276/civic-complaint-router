@@ -49,6 +49,7 @@ export function demoProjects(today = demoDay()): NewProject[] {
       const action: Action = {
         id: event.id, type: seedActionTypes[event.type as keyof typeof seedActionTypes], actor,
         jobId: event.job_id ? id + event.job_id.slice(seed.id.length) : undefined,
+        correctedType: event.type === 'job_started' && event.job_id?.endsWith('-J1') ? seed.problem_type : undefined,
         proof: 'proof' in event ? event.proof : undefined,
         reason: 'reason' in event ? event.reason : undefined,
       };

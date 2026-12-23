@@ -37,7 +37,9 @@ function send(history: ProjectHistory, action: Action, day = startDay): ProjectH
 
 function submit(history: ProjectHistory, jobId = 'test-J1', actor: 'DJB' | 'PWD' | 'MCD' = 'DJB', day = startDay) {
   history = send(history, { id: jobId + '-a', type: 'accept', actor, jobId }, day);
-  history = send(history, { id: jobId + '-s', type: 'start', actor, jobId }, day);
+  const job = projectState(history, day).jobs.find(item => item.id === jobId)!;
+  history = send(history, { id: jobId + '-s', type: 'start', actor, jobId,
+    correctedType: job.dependsOn.length ? undefined : job.problemType }, day);
   return send(history, { id: jobId + '-p', type: 'submit', actor, jobId, proof }, day);
 }
 
@@ -157,7 +159,7 @@ describe('project transitions', () => {
   it('requires a note, photo and checklist before the inspector can pass the job', () => {
     let history = sewerProject();
     history = send(history, { id: 'a', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
-    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1', correctedType: projectState(history, startDay).problemType });
     for (const incomplete of [{ ...proof, photo: '' }, { ...proof, note: '' }, { ...proof, checklist: [' '] }]) {
       expect(draft(history, { id: 'p', actor: 'DJB', type: 'submit', jobId: 'test-J1', proof: incomplete }).ok).toBe(false);
     }
@@ -218,7 +220,7 @@ describe('project transitions', () => {
   it('does not skip status changes or accept an unauthorized actor', () => {
     const initial = singleProject();
     const accepted = send(initial, { id: 'accept', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
-    const progress = send(accepted, { id: 'start', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    const progress = send(accepted, { id: 'start', actor: 'DJB', type: 'start', jobId: 'test-J1', correctedType: 'cover' });
     const submitted = submit(initial);
     const done = passed(submitted);
     const states = [
@@ -230,7 +232,7 @@ describe('project transitions', () => {
       for (const type of all) {
         const actor = type === 'pass' || type === 'fail' || type === 'record_site' ? 'Inspector'
           : type === 'fixed' || type === 'not_fixed' ? 'Citizen' : 'DJB';
-        const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', target: 'MCD', reason: 'Demo reason', proof } as const;
+        const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', correctedType: type === 'start' ? 'cover' : undefined, reason: 'Demo reason', proof } as const;
         expect(draft(history, action).ok, type).toBe(valid.some(allowed => allowed === type));
         expect(draft(history, { ...action, actor: 'PWD' }).ok).toBe(false);
       }
@@ -241,7 +243,7 @@ describe('project transitions', () => {
     const member = roster.find(entry => entry.id === 'DJ01')!;
     let history = sewerProject();
     history = send(history, { id: 'a', actor: 'DJB', type: 'accept', jobId: 'test-J1' });
-    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1' });
+    history = send(history, { id: 's', actor: 'DJB', type: 'start', jobId: 'test-J1', correctedType: projectState(history, startDay).problemType });
     history = send(history, {
       id: 'p', actor: 'DJB', type: 'submit', jobId: 'test-J1',
       proof: { ...proof, note: member.name + ' ' + member.demo_contact_code },
@@ -387,4 +389,33 @@ it('requires site proof and routes by the inspector’s facts without an agency 
     { status: 'offered', agency: 'DJB', kind: 'pipe repair' }, { status: 'waiting', kind: 'road rebuilding' },
   ] });
   expect(JSON.stringify(publicProject(routed, startDay))).not.toContain(proof.note);
+});
+
+it('automatically reroutes a different crew finding once and sends later disagreements to the Inspector', () => {
+  const initial = createProject({
+    id: 'test', road: 'Demo Correction Road', ward: 'Demo Ward A',
+    report: { problem_type: 'storm_drain', road_type: 'colony' }, roadOwner: 'MCD',
+  }, startDay);
+  const accepted = send(initial, { id: 'accept-mcd', type: 'accept', actor: 'MCD', jobId: 'test-J1' });
+  const correction = { id: 'correct', type: 'start', actor: 'MCD', jobId: 'test-J1', correctedType: 'sewer', proof } as const;
+  expect(draft(accepted, { ...correction, proof: undefined }).ok).toBe(false);
+  expect(draft(accepted, { ...correction, target: 'PWD' }).ok).toBe(false);
+  const corrected = send(accepted, correction);
+  expect(projectState(corrected, startDay).jobs[0]).toMatchObject({ agency: 'DJB', status: 'offered' });
+  expect(send(corrected, correction)).toBe(corrected);
+  expect(draft(corrected, { ...correction, id: 'other-tap' }).ok).toBe(false);
+  const acceptedAgain = send(corrected, { id: 'accept-djb', type: 'accept', actor: 'DJB', jobId: 'test-J1' });
+  const disputed = send(acceptedAgain, { ...correction, id: 'next-finding', actor: 'DJB', correctedType: 'road_damage' });
+  expect(projectState(disputed, startDay).jobs[0]).toMatchObject({ agency: null, status: 'site_check' });
+  expect(disputed.filter(event => event.type === 'offered').map(event => event.agency)).toEqual(['MCD', 'DJB']);
+});
+
+it('continues the first job when a crew finding still belongs to the assigned agency', () => {
+  const initial = send(sewerProject(), { id: 'accepted', type: 'accept', actor: 'DJB', jobId: 'test-J1' });
+  const corrected = send(initial, { id: 'corrected', type: 'start', actor: 'DJB', jobId: 'test-J1',
+    correctedType: 'water_leak', proof });
+  expect(projectState(corrected, startDay)).toMatchObject({ problemType: 'water_leak', jobs: [
+    { agency: 'DJB', status: 'in_progress', kind: 'pipe repair', staffId: 'DJ02' }, { status: 'waiting' },
+  ] });
+  expect(corrected.filter(event => event.type === 'offered')).toHaveLength(1);
 });

@@ -34,6 +34,8 @@ interface ProjectInput {
 
 interface ProjectDetails {
   id: string;
+  roadType?: RoadType;
+  siteFindingRequired?: boolean;
   road: string;
   ward: Ward | null;
   roadOwner?: Agency;
@@ -85,8 +87,8 @@ type ProjectEvent = Stamp & (
   | { type: 'transferred' | 'inspection_resolved'; jobId: string; fromAgency: Agency | null; jobs: readonly JobDefinition[]; correctedType?: ProblemType; reason: string; proof?: Proof }
   | { type: 'joint_inspection'; jobId: string; agencies: readonly Agency[]; reason: string }
   | { type: 'site_check'; jobId: string; agencies: readonly Agency[]; missingFact: string; finding?: SiteFinding }
-  | { type: 'site_routed'; jobId: string; jobs: readonly JobDefinition[]; confidence: Confidence | null;
-      unconfirmed: boolean; finding: SiteFinding }
+  | { type: 'site_routed' | 'site_corrected'; jobId: string; jobs: readonly JobDefinition[]; confidence: Confidence | null;
+      unconfirmed: boolean; finding: SiteFinding; continues?: { staffId: string | null; dueDay: string | null } }
   | { type: 'road_owner_assigned'; jobId: string; agency: Agency; reason: string }
   | { type: 'fixed' }
 );
@@ -187,7 +189,9 @@ function offer(job: JobDefinition, ward: Ward | null, day: string, unconfirmed =
 
 export function createProject(input: ProjectInput, day: string, assets?: readonly DemoAssetRecord[]): ProjectHistory {
   if (!Number.isFinite(dayNumber(day))) throw new Error('Invalid project day');
-  const { report, ...details } = input;
+  const { report, ...settings } = input;
+  const details = { ...settings, siteFindingRequired: true,
+    roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
   const reading = findAgency(report, assets);
   const agency = reading.agencies[0]?.agency;
   const type = report.problem_type;
@@ -260,12 +264,20 @@ function replay(history: ProjectHistory) {
         Object.assign(job, { agency: event.agency });
         break;
       case 'site_routed':
+      case 'site_corrected':
         if (job.dependsOn.length === 0) {
           problemType = event.finding.problemType;
           confidence = event.confidence;
         }
-        jobs = event.jobs.map(definition => jobs.find(previous => previous.id === definition.id && previous.status === 'done')
-          ?? { ...asWaiting(definition), unconfirmedRoute: definition.id === event.jobId && event.unconfirmed });
+        jobs = event.jobs.map(definition => {
+          const finished = jobs.find(previous => previous.id === definition.id && previous.status === 'done');
+          if (finished) return finished;
+          const next = asWaiting(definition);
+          if (definition.id !== event.jobId) return next;
+          if (!event.continues) return { ...next, unconfirmedRoute: event.unconfirmed };
+          return { ...next, ...event.continues, status: 'in_progress',
+            ownership: event.unconfirmed ? 'not_confirmed' : 'routed' };
+        });
         break;
       case 'site_check':
         Object.assign(job, { agency: null, status: 'site_check', inspectionAgencies: event.agencies,
@@ -327,6 +339,41 @@ function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
 
 type JobState = ReturnType<typeof projectState>['jobs'][number];
 
+function startWork(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
+  const event = { ...stamp, jobId: job.id };
+  const { details } = replay(history);
+  const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
+  if (action.target || action.signAgency || action.roadType) return 'Record the problem observed on site.';
+  if (!firstStart && action.correctedType) return 'Only the first job can record a different problem.';
+  if (!firstStart || action.correctedType === job.problemType
+    || (!details.siteFindingRequired && action.correctedType === undefined)) return { ...event, type: 'started' };
+  if (!isProblemType(action.correctedType)) return 'Confirm what you found on site.';
+  if (!action.proof?.note.trim() || !action.proof.photo.trim()) return 'Add a note and photo of the different problem.';
+
+  const finding = { problemType: action.correctedType, roadType: details.roadType, proof: copyProof(action.proof) };
+  const clues = { problem_type: finding.problemType, road_type: finding.roadType };
+  const route = findAgency({ ...clues, follow_up: {} });
+  const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
+  const priorCorrection = history.some(previous => previous.type === 'site_corrected' || previous.type === 'transferred'
+    || (previous.type === 'site_check' && toAgency(previous.actor)));
+  if (!agency || priorCorrection) {
+    const agencies = route.agencies.map(item => item.agency);
+    if (priorCorrection && job.agency && !agencies.includes(job.agency)) agencies.unshift(job.agency);
+    return {
+      ...event, type: 'site_check', agencies, finding,
+      missingFact: priorCorrection ? 'The Inspector needs to confirm the problem found on site.'
+        : findAgency(clues).nextQuestion ?? 'What problem is present at the site?',
+    };
+  }
+  const jobs = template(details, finding.problemType, agency);
+  const staff = details.ward ? pickStaff(agency, subDepartment(agency, finding.problemType), finding.problemType, details.ward) : null;
+  return {
+    ...event, type: 'site_corrected', confidence: route.confidence, finding, jobs,
+    unconfirmed: route.disposition === 'offer_unconfirmed',
+    continues: agency === job.agency ? { staffId: staff?.id ?? null, dueDay: job.dueDay } : undefined,
+  };
+}
+
 function recordSite(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
   if (job.status !== 'site_check' && job.status !== 'joint_inspection') return 'This job has no open site check.';
   if (!isProblemType(action.correctedType) || (job.dependsOn.length > 0 && action.correctedType !== job.problemType)
@@ -367,7 +414,7 @@ function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, st
       if (job.status === 'offered') return { ...event, type: 'accepted' };
       break;
     case 'start':
-      if (job.status === 'accepted' || job.status === 'sent_back') return { ...event, type: 'started' };
+      if (job.status === 'accepted' || job.status === 'sent_back') return startWork(history, action, job, stamp);
       break;
     case 'submit':
       if (job.status === 'in_progress' && completeProof(action.proof)) {
@@ -455,6 +502,7 @@ const publicEventLabels: Record<ProjectEvent['type'], string> = {
   transferred: 'Agency disputed responsibility and the job moved',
   site_check: 'Site check by the inspector',
   site_routed: 'Site check recorded and job routed',
+  site_corrected: 'Sent on automatically',
   joint_inspection: 'Joint inspection requested because ownership was uncertain',
   inspection_resolved: 'Joint inspection assigned the job',
   reopened: 'Citizen reported that work was still needed',
