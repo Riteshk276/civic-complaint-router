@@ -57,3 +57,7 @@ Part 0 started 2026-12-22 18:25:25 IST and finished 2026-12-22 18:33:15 IST. Par
 Part D paused on 22 December before live deployment when the five-hour usage limit ran out. The exact pause time was unrecorded. The user reported a weekly limit reading of 67% at 18:43 IST. Resume verification on 23 December was recorded from 09:54:29 IST through 2026-12-23 09:55:49 IST. Time during the overnight pause is excluded from active work. The live step still awaits “apply”.
 
 Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification at 2026-12-23 10:09:14 IST. The final PR checks and merge follow this verification.
+
+| Stage 3B part | Start | Local end |
+| --- | --- | --- |
+| Navigation and frame | 2026-12-23 10:14:58 IST | 2026-12-23 10:16:29 IST |

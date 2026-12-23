@@ -1,14 +1,15 @@
+import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { routeTree } from './routeTree.gen';
 import './style.css';
 
+const router = createRouter({ routeTree, scrollRestoration: true });
+
+declare module '@tanstack/react-router' {
+  interface Register { router: typeof router }
+}
+
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <main>
-      <p className="eyebrow">Delhi · Demo in planning</p>
-      <h1>Civic Complaint Router</h1>
-      <p>Follow a civic problem from its first report through agency handovers to a confirmed repair.</p>
-      <p>This placeholder uses fictional data. The demo is being planned.</p>
-    </main>
-  </StrictMode>,
+  <StrictMode><RouterProvider router={router} /></StrictMode>,
 );

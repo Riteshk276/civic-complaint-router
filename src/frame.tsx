@@ -1,0 +1,59 @@
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { createContext, useContext, useRef, useState } from 'react';
+import { advanceDay, todayInDelhi } from './demo-date';
+
+const roles = ['Citizen', 'MCD', 'DJB', 'PWD', 'Inspector', 'Public'] as const;
+export type Role = typeof roles[number];
+type Demo = { role: Role; day: string; resetVersion: number };
+const DemoContext = createContext<Demo>({ role: 'Citizen', day: '', resetVersion: 0 });
+export const useDemo = () => useContext(DemoContext);
+
+export function Missing() {
+  return <section><h1>Page not found</h1><Link to="/">Go to Report</Link></section>;
+}
+
+export function Frame() {
+  const shared = useRouterState({ select: state => state.location.pathname.startsWith('/shared/') });
+  const [role, setRole] = useState<Role>('Citizen');
+  const [day, setDay] = useState(() => advanceDay(todayInDelhi(), localStorage.getItem('civic-demo-day') ?? ''));
+  const [resetVersion, setResetVersion] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  return <DemoContext.Provider value={{ role, day, resetVersion }}>
+    <header className="frame-header">
+      <div className="frame-inner">
+        <Link to="/" className="brand">Civic Complaint Router</Link>
+        <p className="demo-label">Demo with made-up data</p>
+        {!shared && <div className="demo-tools">
+          <label>View as<select value={role} onChange={event => setRole(event.target.value as Role)}>
+            {roles.map(value => <option key={value}>{value}</option>)}
+          </select></label>
+          <label>Demo date<input type="date" min={day} value={day} onChange={event => {
+            const next = advanceDay(day, event.target.value);
+            localStorage.setItem('civic-demo-day', next);
+            setDay(next);
+          }} /></label>
+          <button type="button" className="quiet" onClick={() => dialog.current?.showModal()}>Reset demo</button>
+        </div>}
+        <p className="muted small">Shared links use the real date in Delhi.</p>
+      </div>
+    </header>
+    <main id="main"><Outlet /></main>
+    {!shared && <nav aria-label="Main menu" className="bottom-menu"><div>
+      <Link to="/" activeOptions={{ exact: true }}>Report</Link>
+      <Link to="/projects">Projects</Link>
+      <Link to="/agency">Agency desk</Link>
+      <Link to="/closures">Closures</Link>
+    </div></nav>}
+    <dialog ref={dialog} aria-labelledby="reset-title">
+      <h2 id="reset-title">Reset this demo?</h2>
+      <p>This clears your demo reports, photos and changes, then restores the eight samples.</p>
+      <div className="actions">
+        <button type="button" className="quiet" onClick={() => dialog.current?.close()} autoFocus>Cancel</button>
+        <button type="button" onClick={() => {
+          setResetVersion(value => value + 1);
+          dialog.current?.close();
+        }}>Reset demo</button>
+      </div>
+    </dialog>
+  </DemoContext.Provider>;
+}
