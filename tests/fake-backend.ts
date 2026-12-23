@@ -35,7 +35,7 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
       report: { private_text: fixture.citizen_words ?? 'Private fixture report', exact_pin: fixture.location, photo_path: null, answers },
     }];
   }));
-  const samples = [...projects];
+  const samples = [...projects].map(([id, project]) => [id, { ...project }] as const);
   const sign = (path: string | null) => !path || path === 'sample-placeholder' ? path
     : 'https://civic-demo-backend.example/storage/v1/object/sign/civic-photos/fictional-proof.png';
   function citizen(project: ProjectSource, when: string) {

@@ -105,7 +105,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
       {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
         : 'No fictional staff member is assigned yet.'}</p>}
-      {escalation && <p>Escalates to {escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {escalation && <p>{job.late ? 'Escalates to ' : 'Escalation contact · '}{escalation.name} · {escalation.post} · {escalation.contact}</p>}
       {!detailed && <Link to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
     </div>
     <details className="card" open={detailed || undefined}>

@@ -335,11 +335,23 @@ test('switching keeps the demo date and reset works from both sides', async ({ p
       await page.getByText('Demo settings', { exact: true }).click();
     }
     await expect(page.getByLabel('Demo date')).toHaveValue('2090-01-01');
+    const sewer = demoJob(page, 'sewer repair');
+    if (side === 'DJB') {
+      await expect(sewer.getByText(/ · Late$/)).toBeVisible();
+      await expect(sewer.getByText(/^Escalates to/)).toBeVisible();
+      await sewer.getByRole('button', { name: 'Accept', exact: true }).click();
+      await expect(sewer.getByRole('button', { name: 'Start work' })).toBeVisible();
+    }
     await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByLabel('Demo date')).toHaveValue(todayInDelhi());
+    if (side === 'DJB') {
+      await expect(sewer.getByRole('button', { name: 'Accept', exact: true })).toBeVisible();
+      await expect(sewer.getByText(/^Escalation contact/)).toBeVisible();
+      await expect(sewer.getByText(/^Escalates to/)).toHaveCount(0);
+    }
     await page.getByLabel('Demo date').fill('2090-01-01');
   }
 });
