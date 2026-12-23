@@ -163,6 +163,9 @@ it.each([
 });
 
 it.each(['garbage', 'debris'])('offers %s to MCD even when another agency is named', problem_type => {
+  expect(findAgency({ problem_type, coverage: 'inside', asset_id: 'fictional-bin' }, [
+    { id: 'fictional-bin', problemType: problem_type, owner: 'MCD', source: 'Fictional asset fixture' },
+  ])).toMatchObject({ agencies: [{ agency: 'MCD' }], confidence: 'Confident', disposition: 'offer_unconfirmed' });
   for (const clues of [{ sign_agency: 'DJB' }, { follow_up: { agency: 'PWD' } }]) {
     expect(findAgency({ problem_type, coverage: 'inside', ...clues })).toMatchObject({
       agencies: [{ agency: 'MCD', subDepartment: 'sanitation' }], confidence: 'Unsure', disposition: 'offer_unconfirmed',

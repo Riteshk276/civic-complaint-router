@@ -225,15 +225,21 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const waterRoute = clues.problem_type === 'waterlogging' && refinedType
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
   const sanitation = clues.problem_type === 'garbage' || clues.problem_type === 'debris';
+  const exact = knownType ? exactAsset(clues, record) : undefined;
+  // A fictional MCD record can support the desk choice without confirming sanitation duty.
+  const wasteRoute = exact?.agencies[0] === 'MCD'
+    ? { ...exact, evidence: { ...exact.evidence, reason: 'The fictional record points to MCD. Sanitation duty at this site is unconfirmed.' } }
+    : baseline;
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
-    ?? (sanitation ? baseline : undefined)
-    ?? (knownType ? exactAsset(clues, record) ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
+    ?? (sanitation ? wasteRoute : undefined)
+    ?? (knownType ? exact ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
     ?? baseline;
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
+  else if (sanitation && selected === wasteRoute) disposition = 'offer_unconfirmed';
   else if (confidence === 'Unsure') {
     if (agencies.length === 1) disposition = 'offer_unconfirmed';
     else if (!input.follow_up && !(statedSign && selected === reportedAgency)) disposition = 'ask';

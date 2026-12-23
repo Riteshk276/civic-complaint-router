@@ -117,7 +117,8 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
     await role(page, agency);
     const projectId = link!.split('/').at(-1);
     const jobId = projectId + (agency === 'DJB' ? '-J1' : '-J2');
-    const card = page.getByRole('article').filter({ has: page.locator('a[href$="/jobs/' + jobId + '"]') });
+    const card = page.getByRole('article').filter({ has: page.locator('a[href$="/jobs/' + jobId + '"]') })
+      .filter({ has: page.getByRole('heading', { name: kind, exact: true }) });
     await card.getByRole('button', { name: 'Accept', exact: true }).click();
     await card.getByRole('button', { name: 'Start work', exact: true }).click();
     if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
