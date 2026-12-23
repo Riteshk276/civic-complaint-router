@@ -64,3 +64,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Backend connection | 2026-12-23 10:16:51 IST | 2026-12-23 10:19:26 IST |
 | Report | 2026-12-23 10:19:45 IST | 2026-12-23 10:22:29 IST |
 | Timeline and shared page | 2026-12-23 10:22:39 IST | 2026-12-23 10:24:25 IST |
+| Agency desk | 2026-12-23 10:24:45 IST | 2026-12-23 10:25:53 IST |

@@ -1,0 +1,202 @@
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { backend, type PrivateProject, type ProjectState } from './backend';
+import { applyAction, projectState, type Action } from './domain/handover';
+import { pickStaff, staffById, toAgency, type Agency } from './domain/ownership';
+import samplePicture from './assets/sample-proof.png';
+import { useDemo } from './frame';
+import { PhotoPicker, usePhotoUpload } from './photos';
+import { jobLabels, ProofView, type Job } from './project-ui';
+import { RemoteError, useCommand, useResource } from './remote';
+import { problemTypes } from './suggest';
+
+const agencies: Agency[] = ['MCD', 'DJB', 'PWD'];
+const actionLabels = {
+  accept: 'Accept', start: 'Start work', submit: 'Submit proof', refuse: 'Not ours',
+  pass: 'Pass check', fail: 'Send back', resolve_inspection: 'Settle joint inspection', assign_road_owner: 'Name road owner',
+};
+type DeskAction = keyof typeof actionLabels;
+type Actor = Exclude<Action['actor'], 'Citizen'>;
+type Entry = { project: PrivateProject; job: Job; actions: DeskAction[] };
+
+const groups = ['Offered', 'Active', 'Waiting', 'Late'] as const;
+function group(job: Job) {
+  if (job.late) return 'Late';
+  if (job.status === 'offered') return 'Offered';
+  if (['waiting', 'submitted', 'joint_inspection'].includes(job.status)) return 'Waiting';
+  return 'Active';
+}
+
+function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor): DeskAction[] {
+  const types: DeskAction[] = actor === 'Inspector'
+    ? ['pass', 'fail', 'resolve_inspection', 'assign_road_owner']
+    : ['accept', 'start', 'submit', 'refuse'];
+  // Ask the same domain transition function the server uses which controls are available.
+  const target = agencies.find(agency => agency !== job.agency);
+  return types.filter(type => applyAction(project.history, {
+    id: 'desk-preview', type, actor, jobId: job.id, target,
+    reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'] },
+  }, day).ok);
+}
+
+export function AgencyDesk() {
+  const { role, day } = useDemo();
+  if (role === 'Citizen' || role === 'Public') return <section>
+    <h1>Agency desk</h1><p>Choose MCD, DJB, PWD or Inspector in View as to see that desk.</p>
+  </section>;
+  return <Desk actor={role} day={day} />;
+}
+
+function Desk({ actor, day }: { actor: Actor; day: string }) {
+  const [notice, setNotice] = useState('');
+  const result = useResource('agency-desk', async () => {
+    const list = await backend.list();
+    return (await Promise.all(list.map(project => backend.project(project.id)))).filter(project => project !== null);
+  });
+  const entries = result.data?.flatMap(project => projectState(project.history, day).jobs.flatMap(job => {
+    if (job.status === 'done') return [];
+    const actions = jobActions(project, job, day, actor);
+    const visible = actor === 'Inspector' ? actions.length > 0
+      : job.agency === actor || (job.status === 'joint_inspection' && job.inspectionAgencies.includes(actor));
+    return visible ? [{ project, job, actions }] : [];
+  }));
+
+  function changed(before: PrivateProject, type: DeskAction, state: ProjectState) {
+    const earlier = projectState(before.history, day);
+    const next = state.jobs.filter(job => job.status === 'offered' && !earlier.jobs.some(previous =>
+      previous.id === job.id && previous.status === 'offered' && previous.agency === job.agency));
+    if (type === 'pass') {
+      setNotice(next.length ? 'Check passed. Now offered: ' + next.map(job => job.kind + ' to ' + job.agency).join(', ') + '.'
+        : state.status === 'awaiting_citizen' ? 'Check passed. The citizen can now confirm the repair.'
+          : 'Check passed. No new agency job opened yet.');
+    } else if (type === 'refuse') {
+      setNotice(next.length ? 'Job moved to ' + next[0].agency + '.' : 'The job is waiting for joint inspection.');
+    } else {
+      setNotice(actionLabels[type] + ' saved.');
+    }
+    result.reload();
+  }
+
+  return <section className="stack">
+    <div><p className="small muted">Demo role · {actor}</p><h1>Agency desk</h1></div>
+    {notice && <p className="notice" role="status">{notice}</p>}
+    {result.loading && <p role="status">Loading desk…</p>}
+    <RemoteError error={result.error} retry={result.reload} />
+    {entries && groups.map(name => {
+      const items = entries.filter(({ job }) => group(job) === name);
+      return <section className="stack" key={name}>
+        <h2>{name} <span className="muted">({items.length})</span></h2>
+        {items.length ? items.map(entry => <DeskJob key={actor + entry.job.id} entry={entry} actor={actor} day={day}
+          onSaved={(type, state) => changed(entry.project, type, state)} />) : <p className="small muted">No {name.toLowerCase()} jobs.</p>}
+      </section>;
+    })}
+  </section>;
+}
+
+function DeskJob({ entry, actor, day, onSaved }: {
+  entry: Entry; actor: Actor; day: string; onSaved: (type: DeskAction, state: ProjectState) => void;
+}) {
+  const { project, job, actions } = entry;
+  const [editor, setEditor] = useState<DeskAction>();
+  const action = useCommand<{ state: ProjectState }>();
+  const created = project.history[0];
+  const ward = created.type === 'created' ? created.details.ward : null;
+  const inspector = actor === 'Inspector' && ward ? pickStaff('Independent', 'inspection', job.problemType, ward) : null;
+  const staff = inspector ?? staffById(job.staffId);
+  const escalated = staffById(job.escalatedTo);
+  const upload = usePhotoUpload();
+  const direct = (type: DeskAction) => type === 'accept' || type === 'start' || type === 'pass';
+  const primary = actions[0];
+
+  function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
+    void action.run(async id => {
+      if (photo && extra.proof) extra = { ...extra, proof: { ...extra.proof, photo: await upload(photo) } };
+      return backend.action(project.id, day, { ...extra, id, type, actor, jobId: job.id });
+    }, ({ state }) => onSaved(type, state));
+  }
+
+  return <article className="card stack">
+    <div><p className="small muted">{project.seed_key ? project.seed_key + ' · ' : ''}{project.road}</p>
+      <h3 className="capitalize">{job.kind}</h3>
+      <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
+      {job.dueDay && <p>Due {job.dueDay}</p>}
+      {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
+      {job.roadOwnerNeeded && <p>Road owner needed</p>}
+      {job.status === 'joint_inspection' && <p>With {job.inspectionAgencies.join(' and ')}</p>}
+      <p>{staff ? <>{staff.name} · {staff.post} · {staff.demo_contact_code}</> : 'No fictional staff member is assigned yet.'}</p>
+      {job.late && <p>{escalated ? <>Escalates to {escalated.name} · {escalated.post} · {escalated.demo_contact_code}</>
+        : 'No escalation contact is assigned.'}</p>}
+      <Link to="/projects/$projectId" params={{ projectId: project.id }}>Open timeline</Link>
+    </div>
+    {actor === 'Inspector' && job.proof && <ProofView proof={job.proof} seed={Boolean(project.seed_key)} />}
+    <RemoteError error={action.error} />
+    {editor ? <DeskEditor type={editor} seed={Boolean(project.seed_key)} job={job} busy={action.busy}
+      clear={action.clear} close={() => { action.clear(); setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
+      : <div className="actions">{actions.map(type => <button type="button" key={type} disabled={action.busy}
+        className={type === primary ? '' : 'quiet'} onClick={() => {
+          if (direct(type)) save(type);
+          else { action.clear(); setEditor(type); }
+        }}>{actionLabels[type]}</button>)}</div>}
+  </article>;
+}
+
+type ActionFields = Omit<Action, 'id' | 'type' | 'actor' | 'jobId'>;
+function DeskEditor({ type, seed, job, busy, save, clear, close }: {
+  type: DeskAction; seed: boolean; job: Job; busy: boolean;
+  save: (extra: ActionFields, photo?: Blob) => void; clear: () => void; close: () => void;
+}) {
+  const [reason, setReason] = useState('');
+  const [target, setTarget] = useState<Agency>();
+  const [correctedType, setCorrectedType] = useState('');
+  const [note, setNote] = useState('');
+  const [check, setCheck] = useState(false);
+  const [sample, setSample] = useState(false);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const proof = type === 'submit' || type === 'resolve_inspection';
+  const needsTarget = type === 'refuse' || type === 'resolve_inspection' || type === 'assign_road_owner';
+  const checkbox = type === 'resolve_inspection' ? 'The agencies inspected the asset' : 'The work area and result were checked';
+  const disabled = busy || processing || (type !== 'submit' && !reason.trim()) || (needsTarget && !target)
+    || (proof && (!note.trim() || !check || (!photo && !sample)));
+
+  return <form className="stack" onChange={clear} onSubmit={event => {
+    event.preventDefault();
+    if (disabled) return;
+    save({
+      reason: reason || undefined, target, correctedType: correctedType || undefined,
+      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: [checkbox] } : undefined,
+    }, sample ? undefined : photo ?? undefined);
+  }}>
+    <h3>{actionLabels[type]}</h3>
+    <fieldset disabled={busy} className="stack">
+      <legend>{proof ? 'Proof details' : 'Action details'}</legend>
+      {type !== 'submit' && <label>Reason<textarea required maxLength={2000} value={reason}
+        onChange={event => setReason(event.target.value)} /></label>}
+      {needsTarget && <label>{type === 'assign_road_owner' ? 'Road owner' : 'Responsible agency'}
+        <select value={target ?? ''} required onChange={event => setTarget(toAgency(event.target.value))}>
+          <option value="">Choose an agency</option>
+          {agencies.filter(agency => type !== 'refuse' || agency !== job.agency)
+            .map(agency => <option key={agency}>{agency}</option>)}
+        </select>
+      </label>}
+      {(type === 'refuse' || type === 'resolve_inspection') && !job.dependsOn.length && <label>Correct the problem type (optional)
+        <select value={correctedType} onChange={event => setCorrectedType(event.target.value)}>
+          <option value="">Keep the current type</option>
+          {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
+        </select>
+      </label>}
+      {proof && <>
+        <label>Proof note<textarea required maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
+        <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>
+        {seed && <label className="check"><input type="checkbox" checked={sample} disabled={processing}
+          onChange={event => setSample(event.target.checked)} />Use sample picture</label>}
+        {sample ? <img className="photo" src={samplePicture} alt="Fictional illustration of a finished road repair" />
+          : <PhotoPicker required value={photo} onChange={value => { clear(); setPhoto(value); }} onBusy={setProcessing} />}
+      </>}
+    </fieldset>
+    <div className="actions">
+      <button type="submit" disabled={disabled}>{busy ? 'Saving…' : 'Confirm ' + actionLabels[type].toLowerCase()}</button>
+      <button type="button" className="quiet" disabled={busy || processing} onClick={close}>Cancel</button>
+    </div>
+  </form>;
+}

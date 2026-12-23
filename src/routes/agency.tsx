@@ -1,3 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { AgencyDesk } from '../agency';
 
-export const Route = createFileRoute('/agency')({ component: () => <h1>Agency desk</h1> });
+export const Route = createFileRoute('/agency')({ component: AgencyDesk });
