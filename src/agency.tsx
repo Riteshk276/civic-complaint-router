@@ -159,6 +159,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const [correctedType, setCorrectedType] = useState<string>(job.problemType);
   const [roadType, setRoadType] = useState<RoadType>();
   const [sign, setSign] = useState('');
+  const [cleaner, setCleaner] = useState('');
   const [note, setNote] = useState('');
   const [check, setCheck] = useState(false);
   const [sample, setSample] = useState(false);
@@ -171,6 +172,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
   const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
+    || (type === 'record_site' && correctedType === 'silt' && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
   return <form className="stack" onChange={clear} onSubmit={event => {
@@ -179,6 +181,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
     save({
       reason: reason || undefined,
       correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign),
+      cleanedBy: type === 'record_site' && correctedType === 'silt' ? toAgency(cleaner) : undefined,
       proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox] } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
@@ -201,6 +204,9 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
           </select>
           <small>Road type is an unverified ownership clue.</small>
         </label>}
+      {type === 'record_site' && correctedType === 'silt' && <label>Agency shown as the cleaner on a sign or record (optional)
+        <input value={cleaner} maxLength={40} onChange={event => setCleaner(event.target.value)} />
+      </label>}
       {type === 'record_site' && <>
         <label>Agency shown on a sign or record (optional)
           <input value={sign} maxLength={40} onChange={event => setSign(event.target.value)} />

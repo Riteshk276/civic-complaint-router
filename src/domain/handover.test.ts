@@ -451,3 +451,11 @@ it('uses the same agency for the road receipt and the offered job when a sign su
   expect(projectState(createProject({ id: 'test', road: 'Demo Road', ward: 'Demo Ward A', report }, startDay), startDay)
     .jobs[0]).toMatchObject({ status: 'offered', agency: 'PWD', ownership: 'not_confirmed' });
 });
+
+it('routes silt from a cleaner recorded at the site', () => {
+  const history = createProject({ id: 'silt', road: 'Demo Road', ward: 'Demo Ward A',
+    report: { problem_type: 'silt', follow_up: {} } }, startDay);
+  const result = send(history, { id: 'inspection', type: 'record_site', actor: 'Inspector',
+    jobId: 'silt-J1', correctedType: 'silt', cleanedBy: 'DJB', proof } as Action);
+  expect(projectState(result, startDay).jobs[0]).toMatchObject({ status: 'offered', agency: 'DJB' });
+});

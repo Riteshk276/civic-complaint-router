@@ -108,12 +108,14 @@ export interface Action {
   readonly correctedType?: string;
   readonly roadType?: RoadType;
   readonly signAgency?: Agency;
+  readonly cleanedBy?: Agency;
 }
 
 interface SiteFinding {
   problemType: ProblemType;
   roadType?: RoadType;
   signAgency?: Agency;
+  cleanedBy?: Agency;
   proof: Proof;
 }
 
@@ -367,7 +369,7 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
   const event = { ...stamp, jobId: job.id };
   const { details } = replay(history);
   const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
-  if (action.signAgency || action.roadType) return 'Record the problem observed on site.';
+  if (action.signAgency || action.roadType || action.cleanedBy) return 'Record the problem observed on site.';
   if (!firstStart && action.correctedType) return 'Only the first job can record a different problem.';
   if (!firstStart || action.correctedType === job.problemType
     || (!details.siteFindingRequired && action.correctedType === undefined)) return { ...event, type: 'started' };
@@ -407,8 +409,9 @@ function recordSite(history: ProjectHistory, action: Action, job: JobState, stam
   }
   const roadType = toRoadType(action.roadType);
   const signAgency = toAgency(action.signAgency);
-  const finding = { problemType: action.correctedType, roadType, signAgency, proof: copyProof(action.proof) };
-  const clues = { problem_type: finding.problemType, road_type: roadType };
+  const cleanedBy = action.correctedType === 'silt' ? toAgency(action.cleanedBy) : undefined;
+  const finding = { problemType: action.correctedType, roadType, signAgency, cleanedBy, proof: copyProof(action.proof) };
+  const clues = { problem_type: finding.problemType, road_type: roadType, cleaned_by: cleanedBy };
   const route = findAgency({ ...clues, follow_up: { agency: signAgency } });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   if (!agency) return {

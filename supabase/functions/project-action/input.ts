@@ -58,7 +58,7 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
     throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
   }
-  if (input.target != null || (input.type === 'start' && (input.signAgency || input.roadType))) {
+  if (input.target != null || (input.type === 'start' && (input.signAgency || input.roadType || input.cleanedBy))) {
     throw new RequestError(400, 'Record only the problem observed on site.');
   }
   const signAgency = toAgency(input.signAgency);
@@ -73,6 +73,7 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     jobId: textField(input.jobId, 80),
     roadType: toRoadType(input.roadType),
     signAgency,
+    cleanedBy: toAgency(input.cleanedBy),
     reason: textField(input.reason, 2000),
     reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
     correctedType: textField(input.correctedType, 40),
