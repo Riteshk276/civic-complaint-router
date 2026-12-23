@@ -52,6 +52,12 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
     const allowed: readonly string[] = factValues[kind as FactKind];
     if (!allowed.includes(value)) continue;
     const fact = { kind, value, quote } as ReportFact;
+    if (fact.kind === 'road_type') {
+      const roadWord = /\b(?:road|street|lane|sadak|gali)\b|सड़क|गली|रोड/iu;
+      const roadOwner = fact.value === 'pwd' ? agencyWords.PWD : /\bcolony\b|कॉलोनी|कालोनी/iu;
+      if (!roadWord.test(quote) || !roadOwner.test(quote)
+        || /\b(?:send|assign|forward|route|please|not)\b|भेज|नहीं/iu.test(quote)) continue;
+    }
     if (fact.kind === 'sign_agency' || fact.kind === 'cleaned_by') {
       if (!agencyWords[fact.value].test(quote)
         || /\b(?:send|assign|forward|route|please|should|must|not|never)\b|भेज|नहीं/iu.test(quote)) continue;

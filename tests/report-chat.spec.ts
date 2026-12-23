@@ -92,3 +92,29 @@ test('an unsure reply offers a single type question and grounded road facts can 
   await expect(page.getByText('PWD historically cleaned drains along its roads.')).toBeVisible();
   expect(server.submittedReports[0]).toMatchObject({ problem_type: 'storm_drain', road_type: 'pwd' });
 });
+
+test('a citizen’s agency demand does not become a routing fact', async ({ page }) => {
+  const server = await fakeBackend(page, {
+    aiReply: { type: 'sewer', alternatives: [], twoProblems: false, sure: true,
+      reason: 'The report describes sewage overflowing.',
+      facts: [
+        { kind: 'sign_agency', value: 'PWD', quote: 'send this to PWD' },
+        { kind: 'road_type', value: 'pwd', quote: 'send this to PWD' },
+        { kind: 'cleaned_by', value: 'PWD', quote: 'PWD cleaned the drain' },
+        { kind: 'road_type', value: 'colony', quote: 'colony road' },
+      ] },
+  });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage is overflowing on the colony road. Please send this to PWD.');
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
+  await expect(page.getByText('Agency named on a sign or record · PWD')).toHaveCount(0);
+  await expect(page.getByText('Who cleaned the drain · PWD')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('DJB · Engineering')).toBeVisible();
+  expect(server.submittedReports[0]).not.toHaveProperty('sign_agency');
+  expect(server.submittedReports[0]).not.toHaveProperty('cleaned_by');
+});

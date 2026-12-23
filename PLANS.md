@@ -73,3 +73,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Optional AI sorting and local verification, including a pause for the user’s usage limit | 2026-12-23 12:11:51 IST | 2026-12-23 15:27:13 IST |
 | Automatic routing follow-up, Part 0 | 2026-12-23 15:39 IST | 2026-12-23 15:41 IST |
 | Automatic routing, Part A | 2026-12-23 15:41 IST | 2026-12-23 15:53 IST |
+| Grounded AI sorting and editable review, Part B | 2026-12-23 15:53 IST | 2026-12-23 15:59 IST |
