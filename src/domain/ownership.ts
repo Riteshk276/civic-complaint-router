@@ -66,6 +66,12 @@ export function toRoadType(input: unknown): RoadType | undefined {
   if (value === 'pwd' || value === 'pwd road') return 'pwd';
 }
 
+export function roadOwnerFromType(input: unknown): Agency | undefined {
+  const kind = toRoadType(input);
+  if (kind === 'colony') return 'MCD';
+  if (kind === 'pwd') return 'PWD';
+}
+
 export function subDepartment(agency: Agency, type: unknown): string {
   return agency === 'MCD' && (type === 'garbage' || type === 'debris') ? 'sanitation' : 'engineering';
 }
@@ -164,8 +170,7 @@ function typeMatch(input: ReportClues): Match {
     case 'road_damage':
     case 'road_dug': {
       const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
-      const clue = roadType === 'pwd' || roadType === 'pwd road' ? 'PWD'
-        : roadType === 'colony' || roadType === 'colony road' ? 'MCD' : undefined;
+      const clue = roadOwnerFromType(roadType);
       if (!owner && clue) return match('R07', 'unverified', [], 'The road type is a clue to who maintains it.', [clue]);
       return match('R07', 'medium', ['docs/ownership-research.md'],
         owner ? 'The fictional restoration setting identifies who rebuilds the road.' : 'Road width alone cannot identify who should rebuild it.',

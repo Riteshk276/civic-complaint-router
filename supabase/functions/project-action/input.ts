@@ -9,7 +9,7 @@ const demoActors = new Map<string, Action['actor']>([
   ['agency-mcd', 'MCD'], ['agency-djb', 'DJB'], ['agency-pwd', 'PWD'], ['inspector', 'Inspector'], ['citizen', 'Citizen'],
 ]);
 const actions = new Set(['accept', 'start', 'submit', 'pass', 'fail', 'fixed', 'not_fixed',
-  'record_site', 'assign_road_owner']);
+  'record_site', 'record_road']);
 
 export function textField(value: unknown, max: number): string | undefined {
   return typeof value === 'string' ? value.trim().slice(0, max) : undefined;
@@ -56,7 +56,7 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
     throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
   }
-  if (input.type === 'start' && (input.target || input.signAgency || input.roadType)) {
+  if (input.target != null || (input.type === 'start' && (input.signAgency || input.roadType))) {
     throw new RequestError(400, 'Record only the problem observed on site.');
   }
   const signAgency = toAgency(input.signAgency);
@@ -69,7 +69,6 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   return {
     id: input.id, actor, type: input.type as Action['type'],
     jobId: textField(input.jobId, 80),
-    target: toAgency(input.target),
     roadType: toRoadType(input.roadType),
     signAgency,
     reason: textField(input.reason, 2000),

@@ -32,7 +32,7 @@ type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 
 type Question = { key: 'road_type' | 'cleaned_by'; prompt: string; options: Choice[] };
 const roadQuestion: Question = { key: 'road_type', prompt: 'What kind of road is it?', options: roads };
 function intakeQuestion(type: string): Question | undefined {
-  if (['storm_drain', 'road_damage', 'road_dug'].includes(type)) return roadQuestion;
+  if (['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(type)) return roadQuestion;
   if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
 }
 

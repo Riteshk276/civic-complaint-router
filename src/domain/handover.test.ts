@@ -197,18 +197,6 @@ describe('project transitions', () => {
     });
   });
 
-  it('keeps rebuilding unassigned when the road owner is unknown', () => {
-    const initial = fixtureProject({
-      id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
-      report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' },
-      restoration: 'road_owner',
-    });
-    const checked = passed(submit(initial));
-    expect(projectState(checked, startDay)).toMatchObject({
-      status: 'open', jobs: [{ status: 'done' }, { agency: null, status: 'waiting' }],
-    });
-  });
-
   it('does not offer a project while the ownership follow-up is pending', () => {
     const input = { id: 'silt', road: 'Demo Silt Road', ward: 'Demo Ward A' as const };
     const report = { problem_type: 'silt', cleaned_by: 'MCD' };
@@ -321,16 +309,16 @@ it('starts a new due period when a check fails or the citizen reopens a job', ()
   }
 });
 
-it('tells the inspector when an unassigned road job can start and then offers it', () => {
-  const initial = fixtureProject({
+it('opens an already waiting road job from old history when the inspector records the road type', () => {
+  const submitted = submit(fixtureProject({
     id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
     report: { problem_type: 'sewer', asset_id: 'TEST-SEWER' }, restoration: 'road_owner',
-  });
-  const action = { id: 'owner', type: 'assign_road_owner', actor: 'Inspector', jobId: 'test-J2', target: 'PWD', reason: 'Road record' } as const;
-  expect(draft(initial, action).ok).toBe(false);
-  const ready = passed(submit(initial));
-  expect(publicProject(ready, startDay).jobs[1]).toMatchObject({ notice: 'Road owner needed' });
-  expect(draft(ready, { ...action, reason: undefined }).ok).toBe(false);
+  }));
+  const action = { id: 'owner', type: 'record_road', actor: 'Inspector', jobId: 'test-J2', roadType: 'pwd' } as const;
+  expect(draft(submitted, action).ok).toBe(false);
+  const ready: ProjectHistory = [...submitted, { type: 'passed', jobId: 'test-J1', day: startDay }];
+  expect(publicProject(ready, startDay).jobs[1]).toMatchObject({ notice: 'Road type needed' });
+  expect(draft(ready, { ...action, roadType: undefined }).ok).toBe(false);
   expect(draft(ready, { ...action, actor: 'DJB' }).ok).toBe(false);
   expect(projectState(send(ready, action), startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'PWD' });
 });
@@ -399,7 +387,8 @@ it('automatically reroutes a different crew finding once and sends later disagre
   const accepted = send(initial, { id: 'accept-mcd', type: 'accept', actor: 'MCD', jobId: 'test-J1' });
   const correction = { id: 'correct', type: 'start', actor: 'MCD', jobId: 'test-J1', correctedType: 'sewer', proof } as const;
   expect(draft(accepted, { ...correction, proof: undefined }).ok).toBe(false);
-  expect(draft(accepted, { ...correction, target: 'PWD' }).ok).toBe(false);
+  const attemptedRedirect = { ...correction, target: 'PWD' };
+  expect(draft(accepted, attemptedRedirect).ok).toBe(false);
   const corrected = send(accepted, correction);
   expect(projectState(corrected, startDay).jobs[0]).toMatchObject({ agency: 'DJB', status: 'offered' });
   expect(send(corrected, correction)).toBe(corrected);
@@ -418,4 +407,25 @@ it('continues the first job when a crew finding still belongs to the assigned ag
     { agency: 'DJB', status: 'in_progress', kind: 'pipe repair', staffId: 'DJ02' }, { status: 'waiting' },
   ] });
   expect(corrected.filter(event => event.type === 'offered')).toHaveLength(1);
+});
+
+it('offers MCD road rebuilding at the sewer check using the citizen’s colony road answer', () => {
+  const initial = fixtureProject({
+    id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A',
+    report: { problem_type: 'sewer', road_type: 'colony' },
+  });
+  const completed = passed(submit(initial));
+  expect(projectState(completed, startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'MCD', ownership: 'not_confirmed' });
+  expect(completed.slice(-2).map(event => event.type)).toEqual(['passed', 'offered']);
+});
+
+it('requires the road type as part of the pipe repair check when the road type remains unknown', () => {
+  const initial = fixtureProject({
+    id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A', report: { problem_type: 'water_leak' },
+  });
+  const ready = submit(initial);
+  const check = { id: 'pass-pipe', type: 'pass', actor: 'Inspector', jobId: 'test-J1' } as const;
+  expect(draft(ready, check).ok).toBe(false);
+  const completed = send(ready, { ...check, roadType: 'pwd' });
+  expect(projectState(completed, startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'PWD' });
 });
