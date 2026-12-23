@@ -1,6 +1,7 @@
-import { createClient, type Session } from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
 import type { Pin } from '../supabase/functions/_shared/location';
-import type { Action, ProjectHistory, projectState, publicProject } from './domain/handover';
+import { publicProject, type Action, type ProjectHistory, type projectState } from './domain/handover';
+import { todayInDelhi } from './demo-date';
 import type { OwnershipResult, ReportClues, Ward } from './domain/ownership';
 import { DemoError, responseData } from './requests';
 
@@ -34,10 +35,10 @@ const roles: Record<Action['actor'], string> = {
   Citizen: 'citizen', Inspector: 'inspector', MCD: 'agency-mcd', DJB: 'agency-djb', PWD: 'agency-pwd',
 };
 
-let client: ReturnType<typeof createClient> | undefined;
+let client: Promise<ReturnType<typeof import('@supabase/supabase-js')['createClient']>> | undefined;
 function database() {
   if (!url || !publishableKey) throw new Error('The demo connection is missing its Supabase public settings.');
-  return client ??= createClient(url, publishableKey);
+  return client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url, publishableKey));
 }
 
 function online() {
@@ -67,7 +68,7 @@ let seededVisitor: string | undefined;
 
 async function session() {
   online();
-  const { data, error } = await database().auth.getSession();
+  const { data, error } = await (await database()).auth.getSession();
   if (error) throw error;
   return data.session;
 }
@@ -76,7 +77,7 @@ async function visit(create = true) {
   const existing = await session();
   if (existing) return existing;
   if (!create) throw new DemoError(401, 'Sign in to use the demo.');
-  const { data, error } = await database().auth.signInAnonymously();
+  const { data, error } = await (await database()).auth.signInAnonymously();
   if (error) throw error;
   if (!data.session) throw new DemoError(401, 'The demo could not start a visit.');
   return data.session;
@@ -109,7 +110,7 @@ export async function resetVisit() {
 }
 
 export async function freshVisit() {
-  const { error } = await database().auth.signOut({ scope: 'local' });
+  const { error } = await (await database()).auth.signOut({ scope: 'local' });
   if (error) throw error;
   seededVisitor = undefined;
   await prepareVisit();
@@ -120,17 +121,34 @@ async function mutate<T>(input: object) {
   return send<T>('project-action', await visit(false), input);
 }
 
+async function historyFor(db: Awaited<ReturnType<typeof database>>, id: string): Promise<ProjectHistory> {
+  const history: ProjectHistory[number][] = [];
+  let step = 0;
+  while (true) {
+    const { data, error } = await db.from('events').select('step,payload')
+      .eq('project_id', id).gt('step', step).order('step').limit(200)
+      .overrideTypes<{ step: number; payload: ProjectHistory[number] }[], { merge: false }>();
+    if (error) throw error;
+    for (const row of data) {
+      history.push(row.payload);
+      step = row.step;
+    }
+    if (data.length < 200) break;
+  }
+  return history;
+}
+
 export const backend = {
   async list(): Promise<Project[]> {
     await prepareVisit();
-    const { data, error } = await database().from('projects')
+    const { data, error } = await (await database()).from('projects')
       .select('id,road,seed_key,public_location,share_token').order('created_at', { ascending: false }).order('id');
     if (error) throw error;
     return data as Project[];
   },
   async project(id: string): Promise<PrivateProject | null> {
     await prepareVisit();
-    const db = database();
+    const db = await database();
     const [project, report] = await Promise.all([
       db.from('projects').select('id,road,seed_key,public_location,share_token').eq('id', id).maybeSingle(),
       db.from('reports').select('private_text,exact_pin,photo_path,answers').eq('project_id', id).maybeSingle(),
@@ -138,20 +156,22 @@ export const backend = {
     if (project.error) throw project.error;
     if (!project.data) return null;
     if (report.error) throw report.error;
-    const history: ProjectHistory[number][] = [];
-    let step = 0;
-    while (true) {
-      const { data, error } = await db.from('events').select('step,payload')
-        .eq('project_id', id).gt('step', step).order('step').limit(200)
-        .overrideTypes<{ step: number; payload: ProjectHistory[number] }[], { merge: false }>();
-      if (error) throw error;
-      for (const row of data) {
-        history.push(row.payload);
-        step = row.step;
-      }
-      if (data.length < 200) break;
-    }
+    const history = await historyFor(db, id);
     return history.length ? { ...project.data as Project, report: report.data as ReportRow | null, history } : null;
+  },
+  async preview(id: string): Promise<PublicProject | null> {
+    await prepareVisit();
+    const db = await database();
+    const { data, error } = await db.from('projects').select('public_location,share_token').eq('id', id).maybeSingle()
+      .overrideTypes<Pick<Project, 'public_location' | 'share_token'>, { merge: false }>();
+    if (error) throw error;
+    if (!data) return null;
+    if (data.share_token) return backend.shared(data.share_token);
+    const history = await historyFor(db, id);
+    const lastDay = history.at(-1)?.day;
+    if (!lastDay) return null;
+    const today = todayInDelhi();
+    return { ...publicProject(history, lastDay > today ? lastDay : today), location: data.public_location };
   },
   create: (requestId: string, day: string, report: ConfirmedReport) =>
     mutate<{ state: ProjectState; routing: OwnershipResult; coverage: string; ward: Ward | null }>(
@@ -167,7 +187,7 @@ export const backend = {
   },
   async photo(path: string) {
     await prepareVisit();
-    const { data, error } = await database().storage.from('civic-photos').createSignedUrl(path, 300);
+    const { data, error } = await (await database()).storage.from('civic-photos').createSignedUrl(path, 300);
     if (error) throw error;
     return data.signedUrl;
   },

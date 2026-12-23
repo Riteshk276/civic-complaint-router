@@ -72,3 +72,15 @@ fieldset { padding: .85rem; border: 1px solid var(--border); border-radius: .6re
 .check { display: flex; align-items: baseline; gap: .45rem; min-height: 44px; }
 .check input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
 summary { cursor: pointer; min-height: 44px; padding-block: .5rem; }
+.capitalize::first-letter { text-transform: uppercase; }
+.facts { display: grid; gap: .55rem; margin: .5rem 0 .75rem; }
+.facts dt { font-size: .83rem; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 650; }
+.history { list-style: none; margin: .75rem 0 0 .3rem; padding-left: 1.1rem; border-left: 2px solid var(--border); }
+.history li { position: relative; padding-bottom: 1rem; }
+.history li::before { content: ''; position: absolute; top: .25rem; left: -1.43rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); }
+.history li p { margin: 0; }
+figure { margin: 0; }
+figcaption { font-size: .8rem; color: var(--muted); }
+.proof { gap: .4rem; }
+.proof ul { margin: 0; }
