@@ -12,3 +12,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Supabase and Cloudflare setup](evidence/prompts/03a-2-connect.md)
 
 - [Stage 3A fixes and Supabase database](evidence/prompts/03a-3-database.md)
+
+- [Stage 3A database resume and approval checkpoint](evidence/prompts/03a-3b-resume.md)
