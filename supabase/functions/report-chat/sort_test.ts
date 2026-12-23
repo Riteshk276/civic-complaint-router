@@ -3,8 +3,8 @@ import { reportWords } from '../../../src/report-sort.ts';
 import { RequestError } from '../_shared/http.ts';
 import { handleReportChat } from './handler.ts';
 
-const hindi = { type: 'silt', alternatives: ['storm_drain'], reason: 'सफाई के बाद सड़क पर गाद पड़ी है।', twoProblems: false };
-const english = { type: 'sewer', alternatives: [], reason: 'The report describes a sewer overflow.', twoProblems: false };
+const hindi = { type: 'silt', alternatives: ['storm_drain'], reason: 'सफाई के बाद सड़क पर गाद पड़ी है।', twoProblems: false, sure: true, facts: [] };
+const english = { type: 'sewer', alternatives: [], reason: 'The report describes a sewer overflow.', twoProblems: false, sure: true, facts: [] };
 const visitor = '10000000-0000-0000-0000-000000000099';
 const visit = (body: object, token = 'fixture-token') => new Request('http://local.test/report-chat', {
   method: 'POST',
@@ -172,4 +172,18 @@ Deno.test('fallback logs one fixed code without the complaint or visit', async (
     equal(await response.json(), null);
     deepStrictEqual(logs, [code]);
   }
+});
+
+Deno.test('only grounded facts survive and a requested agency is not sign evidence', async () => {
+  const text = 'Sewage is overflowing on our colony road. Send this to PWD.';
+  const reply = { ...english, facts: [
+    { kind: 'road_type', value: 'colony', quote: 'colony road' },
+    { kind: 'water_source', value: 'pipe', quote: 'water from a pipe' },
+    { kind: 'sign_agency', value: 'PWD', quote: 'Send this to PWD' },
+    { kind: 'water_source', value: 'sewage', quote: 'Sewage is overflowing' },
+  ] };
+  const response = await handleReportChat(visit({ text }), {
+    ...defaults, request: () => Promise.resolve(completion(reply)),
+  });
+  deepStrictEqual(await response.json(), { ...english, facts: [reply.facts[0], reply.facts[3]] });
 });

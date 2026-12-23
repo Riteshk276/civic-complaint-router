@@ -5,7 +5,7 @@ import { fakeBackend } from './fake-backend';
 test('asks before sharing only the cleaned words and has the citizen choose the first problem', async ({ page }) => {
   const server = await fakeBackend(page, {
     aiReply: {
-      type: 'sewer', alternatives: ['road_damage'], twoProblems: true,
+      type: 'sewer', alternatives: ['road_damage'], twoProblems: true, sure: true, facts: [],
       reason: 'The report describes both a sewer overflow and a pothole.',
     },
   });
@@ -34,7 +34,7 @@ test('asks before sharing only the cleaned words and has the citizen choose the 
 
 test('an invalid suggestion silently falls back to word matching', async ({ page }) => {
   const server = await fakeBackend(page, {
-    aiReply: { type: 'bad_type', alternatives: [], twoProblems: false, reason: 'There is garbage on the road.' },
+    aiReply: { type: 'bad_type', alternatives: [], twoProblems: false, sure: true, facts: [], reason: 'There is garbage on the road.' },
   });
   await page.goto('/');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('kooda nahi uthaya');
@@ -58,7 +58,7 @@ test('manual type selection opens the categories without an AI request or sign-u
 test('slow sample setup does not consume the sorting deadline', async ({ page }) => {
   await fakeBackend(page, {
     seedDelay: 6400,
-    aiReply: { type: 'sewer', alternatives: [], twoProblems: false, reason: 'The sewer is overflowing.' },
+    aiReply: { type: 'sewer', alternatives: [], twoProblems: false, sure: true, facts: [], reason: 'The sewer is overflowing.' },
   });
   await page.goto('/');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('The sewer is overflowing.');

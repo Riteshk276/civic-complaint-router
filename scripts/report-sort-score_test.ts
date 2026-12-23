@@ -1,7 +1,7 @@
 import { equal } from 'node:assert/strict';
 import { passesAgentCase } from './report-sort-score.ts';
 
-const report = { type: 'sewer', alternatives: [], reason: 'The report describes a blocked sewer.', twoProblems: false };
+const report = { type: 'sewer', alternatives: [], reason: 'The report describes a blocked sewer.', twoProblems: false, sure: true, facts: [] };
 
 Deno.test('the evaluation scores blank reports locally without sending them', () => {
   equal(passesAgentCase('ask_for_description', null, false), true);
