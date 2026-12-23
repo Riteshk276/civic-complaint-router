@@ -86,7 +86,7 @@ export function readReportSuggestion(value: unknown, text: string): ReportSugges
   const { type, alternatives, reason, twoProblems, sure, facts } = fields;
   if (Object.keys(fields).length !== 6 || typeof type !== 'string'
     || (!sortTypes.includes(type) && type !== 'something_else')
-    || !Array.isArray(alternatives) || alternatives.length > (type === 'something_else' ? 3 : 2)
+    || !Array.isArray(alternatives) || alternatives.length > 3
     || alternatives.some(other => typeof other !== 'string' || other === type || !sortTypes.includes(other))
     || new Set(alternatives).size !== alternatives.length || typeof twoProblems !== 'boolean'
     || typeof reason !== 'string' || typeof sure !== 'boolean' || !Array.isArray(facts) || facts.length > 4) return null;
@@ -95,7 +95,7 @@ export function readReportSuggestion(value: unknown, text: string): ReportSugges
     || /[.!?।॥！？](?:\s|$)/u.test(sentence.replace(/[.!?।॥！？]+$/u, ''))
     || /\b(?:MCD|DJB|PWD|NDMC|DDA|Delhi Jal Board|Municipal Corporation|Public Works Department|Cantonment Board|assigned to)\b|दिल्ली जल बोर्ड|नगर निगम|लोक निर्माण विभाग|छावनी बोर्ड/iu.test(sentence)
     || sentence !== redact(sentence));
-  return { type, alternatives, reason: usable ? sentence : 'The report words suggest this problem type.',
+  return { type, alternatives: type === 'something_else' ? alternatives : alternatives.slice(0, 2), reason: usable ? sentence : 'The report words suggest this problem type.',
     twoProblems, sure, facts: groundedFacts(facts, text) };
 }
 

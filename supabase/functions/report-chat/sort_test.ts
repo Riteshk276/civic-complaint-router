@@ -196,3 +196,11 @@ Deno.test('an agency demand cannot be used as a quote about a water source', asy
   });
   deepStrictEqual((await response.json()).facts, []);
 });
+
+Deno.test('a concrete type with three alternatives keeps the suggestion and its closest choices', async () => {
+  const output = { ...english, sure: false, alternatives: ['cover', 'water_leak', 'storm_drain'] };
+  const response = await handleReportChat(visit({ text: 'Sewage is overflowing' }), {
+    ...defaults, request: () => Promise.resolve(completion(output)),
+  });
+  deepStrictEqual(await response.json(), { ...output, alternatives: ['cover', 'water_leak'] });
+});
