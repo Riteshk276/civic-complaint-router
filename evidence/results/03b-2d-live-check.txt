@@ -1,0 +1,11 @@
+PASS fictional pin shows loaded street tiles
+PASS citizen sewer report DJB to MCD to Confirmed fixed
+PASS shared page omits typed report, proof and contact codes
+PASS garbage goes to MCD without a sign question
+PASS no Not ours button on four desks
+PASS DEMO07 site check routes pipe to DJB
+PASS demo visit reset
+NOT CHECKED authenticated server refusal: browser test function was not serializable
+PASS project-action and report-chat returned 401 without a token
+PASS public-data returned 404 for a made-up link
+NOT CHECKED OpenRouter secret state

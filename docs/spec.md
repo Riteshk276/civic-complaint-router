@@ -106,4 +106,4 @@ The opt-in evaluation script compares all three models and skips holdouts. With 
 
 For CIFS, each fictional road closure needs a stable unique incident ID, `ROAD_CLOSED`, a WGS84 latitude/longitude polyline, fictional street and an ISO 8601 start time with offset. Supply direction and end time as well; direction is required for a single coordinate. Keep feed geometry rounded to approximately 100 m and do not derive it from a citizen's exact pin. [CIFS elements](https://developers.google.com/waze/data-feed/cifs-specification?hl=en).
 
-On 24 December 2026 the automatic-routing release was paused before merge. The Mumbai quota migration remains applied. The two pre-existing functions were restored to their saved source after hosted tests because the no-key condition could not be verified.
+On 24 December 2026 the automatic-routing release went live with AI sorting off. The Mumbai quota migration and three functions are deployed. The OpenRouter secret state was not checked.
