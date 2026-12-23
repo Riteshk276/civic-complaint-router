@@ -65,3 +65,27 @@ test('slow sample setup does not consume the sorting deadline', async ({ page })
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await expect(page.getByText('Suggested by AI')).toBeVisible({ timeout: 12_000 });
 });
+
+test('an unsure reply offers a single type question and grounded road facts can be changed', async ({ page }) => {
+  const server = await fakeBackend(page, {
+    aiReply: { type: 'something_else', alternatives: ['sewer', 'storm_drain'], twoProblems: false, sure: false,
+      reason: 'The kind of overflow is unclear.',
+      facts: [{ kind: 'road_type', value: 'colony', quote: 'colony road' }] },
+  });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Something has overflowed on our colony road.');
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Something else', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Blocked stormwater drain', exact: true }).click();
+  await expect(page.getByText('What kind of road is it?', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
+  await page.getByRole('button', { name: 'Change what we understood' }).click();
+  await page.getByLabel('Kind of road').selectOption('pwd');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('PWD · Engineering')).toBeVisible();
+  expect(server.submittedReports[0]).toMatchObject({ problem_type: 'storm_drain', road_type: 'pwd' });
+});

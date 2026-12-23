@@ -40,6 +40,8 @@ export function confirmedReport(raw: unknown) {
     road_type: textField(input.road_type, 40),
     cover_shape: textField(input.cover_shape, 40),
     cleaned_by: toAgency(input.cleaned_by),
+    water_source: textField(input.water_source, 40),
+    sign_agency: toAgency(input.sign_agency),
     follow_up: input.follow_up && typeof input.follow_up === 'object' ? {
       agency: toAgency(reply.agency), road_type: textField(reply.road_type, 40),
       cleaned_by: toAgency(reply.cleaned_by),

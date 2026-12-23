@@ -19,6 +19,8 @@ export interface ReportClues {
   road_width_ft?: unknown;
   cover_shape?: unknown;
   cleaned_by?: unknown;
+  water_source?: unknown;
+  sign_agency?: unknown;
   road_owner?: unknown;
   digging_agency?: unknown;
   restoration?: unknown;
@@ -209,11 +211,13 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const unverifiedOwner = !record && claimedOwner && knownType
     ? match('R14', 'unverified', [], 'The reported agency has no matching fictional asset record.', [claimedOwner])
     : undefined;
-  const namedAgency = toAgency(input.follow_up?.agency);
+  const statedSign = toAgency(input.sign_agency);
+  const baseline = typeMatch(clues);
+  const namedAgency = toAgency(input.follow_up?.agency) ?? (baseline.confidence === 'Unsure' ? statedSign : undefined);
   const reportedAgency = namedAgency && knownType
     ? match('R14', 'unverified', [], 'The follow-up named an agency whose responsibility remains unconfirmed.', [namedAgency])
     : undefined;
-  const waterSource = label(input.follow_up?.water_source);
+  const waterSource = label(input.follow_up?.water_source ?? input.water_source);
   const sourceTypes = new Map([['sewage', 'sewer'], ['pipe water', 'water_leak'],
     ['pipe', 'water_leak'], ['water from a pipe', 'water_leak'], ['rainwater', 'storm_drain']]);
   const refinedType = sourceTypes.get(waterSource);
@@ -221,14 +225,14 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
-    ?? (knownType ? exactAsset(clues, record) ?? reportedAgency ?? waterRoute ?? districtOrConflict(clues) : undefined)
+    ?? (knownType ? exactAsset(clues, record) ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
-    ?? typeMatch(clues);
+    ?? baseline;
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
   else if (confidence === 'Unsure') {
-    if (!input.follow_up) disposition = 'ask';
+    if (!input.follow_up && !(statedSign && selected === reportedAgency)) disposition = 'ask';
     else if (agencies.length === 2) disposition = 'site_check';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }

@@ -28,7 +28,7 @@ const agencies: Choice[] = [['MCD', 'MCD'], ['DJB', 'DJB'], ['PWD', 'PWD']];
 const water: Choice[] = [['rainwater', 'Rainwater'], ['sewage', 'Sewage'], ['pipe', 'Water from a pipe']];
 const areas: Choice[] = [['NDMC', 'NDMC'], ['Delhi Cantonment Board', 'Delhi Cantonment Board'], ['DDA', 'DDA'], ['I&FC', 'I&FC']];
 type Follow = NonNullable<ReportClues['follow_up']>;
-type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 'result';
+type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 'edit' | 'result';
 
 type Question = { key: 'road_type' | 'cleaned_by'; prompt: string; options: Choice[] };
 const roadQuestion: Question = { key: 'road_type', prompt: 'What kind of road is it?', options: roads };
@@ -37,16 +37,31 @@ function intakeQuestion(type: string): Question | undefined {
   if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
 }
 
-function routingChoices(routing: OwnershipResult): { key: keyof Follow; options: Choice[]; prompt?: string } {
+function routingChoices(routing: OwnershipResult, clues: ReportClues): { key: keyof Follow; options: Choice[]; prompt?: string } {
   switch (routing.rules[0]?.id) {
     case 'R09': return { key: 'water_source', options: water };
     case 'R06':
-    case 'R12': return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this drain?' };
-    case 'R07': return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this road?' };
+      return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this drain?' };
+    case 'R12':
+    case 'R07':
+      return !Object.hasOwn(clues, 'road_type') ? { key: 'road_type', options: roads }
+        : { key: 'agency', options: agencies, prompt: routing.rules[0].id === 'R12'
+          ? 'Does a sign name who looks after this drain?' : 'Does a sign name who looks after this road?' };
     case 'R11':
     case 'R13': return { key: 'agency', options: [] };
   }
   return { key: 'agency', options: agencies };
+}
+
+const factFields = [
+  { key: 'road_type', follow: 'road_type', label: 'Kind of road', options: roads },
+  { key: 'water_source', follow: 'water_source', label: 'Water source', options: water },
+  { key: 'cleaned_by', follow: 'cleaned_by', label: 'Who cleaned the drain', options: agencies },
+  { key: 'sign_agency', follow: 'agency', label: 'Agency named on a sign or record', options: agencies },
+] as const;
+
+function factAnswer(clues: ReportClues, field: typeof factFields[number]) {
+  return String(clues.follow_up?.[field.follow] ?? clues[field.key] ?? '');
 }
 
 export function Routing({ routing }: { routing: OwnershipResult }) {
@@ -97,7 +112,9 @@ export function Report() {
   const suggestions = suggestTypes(text);
   const question = intakeQuestion(type);
   const preliminary = findAgency({ ...clues, problem_type: type, area, coverage: locate(pin, true).coverage });
-  const choices = routingChoices(preliminary);
+  const choices = routingChoices(preliminary, clues);
+  const askAiType = aiSuggestion && (!aiSuggestion.sure || aiSuggestion.twoProblems || aiSuggestion.type === 'something_else');
+  const aiTypes = aiSuggestion ? [aiSuggestion.type, ...aiSuggestion.alternatives].filter(id => id !== 'something_else') : [];
   const categoriesVisible = browsing || (!aiSuggestion && !suggestions.length);
 
   function openTypeChoices(manual = false, result: ReportSuggestion | null = null) {
@@ -123,9 +140,11 @@ export function Report() {
 
   function chooseType(next: string) {
     setType(next);
-    setClues({});
+    const understood: ReportClues = Object.fromEntries(aiSuggestion?.facts.map(fact => [fact.kind, fact.value]) ?? []);
+    setClues(understood);
     submit.clear();
-    setStage(intakeQuestion(next) ? 'question' : 'location');
+    const nextQuestion = intakeQuestion(next);
+    setStage(nextQuestion && !understood[nextQuestion.key] ? 'question' : 'location');
   }
 
   function locateReport(next: Pin | null) {
@@ -185,16 +204,23 @@ export function Report() {
         <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
       </form>}
       {stage === 'type' && <>
-        <h2>{aiSuggestion?.twoProblems ? 'Which problem should we report first?' : 'Which type fits?'}</h2>
+        <h2>{aiSuggestion?.twoProblems ? 'Which problem should we report first?'
+          : askAiType ? 'Which problem best fits?' : 'Which type fits?'}</h2>
         {!categoriesVisible && aiSuggestion && <>
-          <article className="card">
+          {askAiType ? <>
             <p className="small muted">Suggested by AI</p>
-            <h3>{problemName(aiSuggestion.type)}</h3>
-            <p>{aiSuggestion.reason}</p>
-            <button type="button" onClick={() => chooseType(aiSuggestion.type)}>Use this type</button>
-          </article>
-          {aiSuggestion.alternatives.map(id => <button type="button" className="quiet" onClick={() => chooseType(id)}
-            key={id}>{problemName(id)}</button>)}
+            {aiTypes.map(id => <button type="button" className="quiet" onClick={() => chooseType(id)}
+              key={id}>{problemName(id)}</button>)}
+          </> : <>
+            <article className="card">
+              <p className="small muted">Suggested by AI</p>
+              <h3>{problemName(aiSuggestion.type)}</h3>
+              <p>{aiSuggestion.reason}</p>
+              <button type="button" onClick={() => chooseType(aiSuggestion.type)}>Use this type</button>
+            </article>
+            {aiSuggestion.alternatives.map(id => <button type="button" className="quiet" onClick={() => chooseType(id)}
+              key={id}>{problemName(id)}</button>)}
+          </>}
           <button type="button" className="quiet" onClick={() => setBrowsing(true)}>Choose the type myself</button>
         </>}
         {!categoriesVisible && !aiSuggestion && <>
@@ -223,7 +249,7 @@ export function Report() {
         <button type="button" className="quiet" onClick={() => setStage('text')}>Edit description</button>
       </>}
       {stage === 'question' && question && <QuickQuestion prompt={question.prompt} options={question.options} onAnswer={value => {
-        setClues({ [question.key]: value });
+        setClues({ ...clues, [question.key]: value });
         setStage('location');
       }} />}
       {stage === 'location' && <>
@@ -247,15 +273,16 @@ export function Report() {
           setStage('summary');
         }} />}
       {stage === 'summary' && <>
-        <h2>Check your report</h2>
+        <h2>What we understood</h2>
         <article className="card">
           <h3>{problemName(type)}</h3><p>{text}</p>
           <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
           {area && <p>{area}</p>}
-          {clues.road_type ? <p>Road type · {String(clues.road_type)}</p> : null}
-          {clues.cleaned_by ? <p>Cleaned by · {String(clues.cleaned_by)}</p> : null}
-          {clues.follow_up && Object.values(clues.follow_up).some(Boolean) &&
-            <p>Extra clue · {Object.values(clues.follow_up).filter(Boolean).join(', ')}</p>}
+          {factFields.map(field => {
+            const value = factAnswer(clues, field);
+            const label = field.options.find(([id]) => id === value)?.[1];
+            return label && <p key={field.key}>{field.label} · {label}{field.key === 'road_type' && ' (unverified clue)'}</p>;
+          })}
         </article>
         <fieldset disabled={submit.busy}>
           <legend>Attach a photo</legend>
@@ -264,10 +291,42 @@ export function Report() {
         <RemoteError error={submit.error} />
         <button type="button" disabled={processing || submit.busy} onClick={confirm}>{submit.busy ? 'Saving…' : 'Confirm report'}</button>
         <div className="actions">
+          <button type="button" className="quiet" disabled={submit.busy || processing}
+            onClick={() => { submit.clear(); setStage('edit'); }}>Change what we understood</button>
           <button type="button" className="quiet" disabled={submit.busy || processing} onClick={() => { submit.clear(); setStage('text'); }}>Edit description</button>
           <button type="button" className="quiet" disabled={submit.busy || processing} onClick={() => { submit.clear(); setStage('location'); }}>Edit location</button>
         </div>
       </>}
+      {stage === 'edit' && <form className="stack" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        const next = String(values.get('problem_type'));
+        const updated: ReportClues = Object.fromEntries(factFields.flatMap(field => {
+          const value = values.get(field.key);
+          return value || field.key === 'road_type' ? [[field.key, value || '']] : [];
+        }));
+        if (clues.follow_up && next === type) updated.follow_up = {};
+        setType(next);
+        setClues(updated);
+        const routing = findAgency({ ...updated, problem_type: next, area, coverage: locate(pin, true).coverage });
+        setStage(routing.nextQuestion ? 'follow' : 'summary');
+      }}>
+        <h2>Change what we understood</h2>
+        <label>Problem type<select name="problem_type" defaultValue={type}>
+          {problemTypes.map(item => <option key={item.id} value={item.id}>{item.name_en}</option>)}
+          <option value="something_else">Something else</option>
+        </select></label>
+        {factFields.map(field => <label key={field.key}>{field.label}
+          <select name={field.key} defaultValue={factAnswer(clues, field)}>
+            <option value="">I’m not sure</option>
+            {field.options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>)}
+        <div className="actions">
+          <button type="submit">Save changes</button>
+          <button type="button" className="quiet" onClick={() => setStage('summary')}>Cancel</button>
+        </div>
+      </form>}
       {stage === 'result' && receipt && <>
         <h2>Report saved</h2>
         <Routing routing={receipt.routing} />
