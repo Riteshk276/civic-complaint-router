@@ -20,6 +20,6 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/report-chat/index.ts scripts/eval-report-sort.ts
-      - run: deno test --allow-env supabase/functions
+      - run: deno test --allow-env supabase/functions scripts/report-sort-score_test.ts
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

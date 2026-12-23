@@ -15,7 +15,7 @@ Install Node.js 22 and run `npm ci`, then `npm run dev`. Use `.env.example` as a
 - `npm run lint`
 - `npm run typecheck`
 - `npm test`
-- `deno test --allow-env supabase/functions`
+- `deno test --allow-env supabase/functions scripts/report-sort-score_test.ts`
 - `npx playwright install chromium` then `npx playwright test`
 - `npm run build`
 
