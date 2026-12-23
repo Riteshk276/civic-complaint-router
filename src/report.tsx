@@ -118,6 +118,7 @@ export function Report() {
   if (role !== 'Citizen') return <section><h1>Report</h1><p>Choose Citizen in View as to make a report.</p></section>;
 
   const suggestions = suggestTypes(text);
+  const wordTie = !aiSuggestion && suggestions.length > 1 && suggestions[0].score === suggestions[1].score;
   const question = intakeQuestion(type);
   const preliminary = findAgency({ ...clues, problem_type: type, area, coverage: locate(pin, true).coverage });
   const choices = routingChoices(preliminary, clues);
@@ -213,7 +214,7 @@ export function Report() {
       </form>}
       {stage === 'type' && <>
         <h2>{aiSuggestion?.twoProblems ? 'Which problem should we report first?'
-          : askAiType ? 'Which problem best fits?' : 'Which type fits?'}</h2>
+          : askAiType || wordTie ? 'Which problem best fits?' : 'Which type fits?'}</h2>
         {!categoriesVisible && aiSuggestion && <>
           {askAiType ? <>
             <p className="small muted">Suggested by AI</p>
@@ -232,12 +233,12 @@ export function Report() {
           <button type="button" className="quiet" onClick={() => setBrowsing(true)}>Choose the type myself</button>
         </>}
         {!categoriesVisible && !aiSuggestion && <>
-          <article className="card">
+          {!wordTie && <article className="card">
             <h3>{suggestions[0].name_en}</h3><p lang="hi">{suggestions[0].name_hi}</p>
             <p>Suggested because your report contains “{suggestions[0].matched}”.</p>
             <button type="button" onClick={() => chooseType(suggestions[0].id)}>Use this type</button>
-          </article>
-          {suggestions.slice(1).map(item => <button type="button" className="quiet" onClick={() => chooseType(item.id)}
+          </article>}
+          {suggestions.slice(wordTie ? 0 : 1).map(item => <button type="button" className="quiet" onClick={() => chooseType(item.id)}
             key={item.id}>{item.name_en}</button>)}
           <button type="button" className="quiet" onClick={() => setBrowsing(true)}>Browse other types</button>
         </>}

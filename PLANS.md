@@ -74,3 +74,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Automatic routing follow-up, Part 0 | 2026-12-23 15:39 IST | 2026-12-23 15:41 IST |
 | Automatic routing, Part A | 2026-12-23 15:41 IST | 2026-12-23 15:53 IST |
 | Grounded AI sorting and editable review, Part B | 2026-12-23 15:53 IST | 2026-12-23 15:59 IST |
+| Street maps and fallback words, Part C | 2026-12-23 15:59 IST | 2026-12-23 16:02 IST |

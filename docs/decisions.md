@@ -45,6 +45,7 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 ## Optional report sorting
 
 - The citizen chooses whether to ask an outside AI service. Only cleaned report words reach OpenRouter. Its result suggests a category for the citizen to verify. The report flow still delegates ownership to the fixed rules.
+- On 2026-12-23 the word backup started combining key terms across Hindi, English and common mixed spellings. Ties open a choice before any report can be sent.
 - The feature flag is off in default builds. Without a usable model or reply within six seconds, the screen uses catalog matches. The public catalog listed all three models on 23 December 2026. The DeepSeek prices had risen to $0.300 prompt and $1.200 completion per million tokens. The request caps now match the checked per-model prices.
 - Reserve both quotas inside one Postgres transaction, with a row lock for each Kolkata day. The site total contains no visitor data. Reset cannot restore quota. Removing the anonymous user deletes the visitor counter through its foreign key.
 - The evaluator uses invented agent cases and leaves holdouts out. It reports coverage, Hindi scores, elapsed time and actual usage cost when authorised later. It has only been typechecked.

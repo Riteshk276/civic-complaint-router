@@ -90,7 +90,7 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
 test('a citizen sewer report reaches Confirmed fixed without anyone selecting an agency', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('The sewer is overflowing on our colony road.');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the drain on our colony road.');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
   await page.getByRole('button', { name: 'Colony road', exact: true }).click();
@@ -268,4 +268,17 @@ test('Reset and a fresh visit both clear the saved future date', async ({ page }
   await page.reload();
   await page.getByText('Demo settings', { exact: true }).click();
   await expect(date).toHaveValue(todayInDelhi());
+});
+
+test('word matching asks the citizen to choose when two problems fit equally well', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Potholes and rubbish by the crossing');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use this type' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Damaged road or pothole' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Garbage not collected' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Something else' })).toBeVisible();
+  expect(server.creates).toBe(0);
 });

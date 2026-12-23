@@ -8,7 +8,7 @@ describe('deterministic type suggestion', () => {
 
   it('prioritises a specific phrase and keeps at most two alternatives', () => {
     expect(suggestTypes('construction waste, garbage, sewer and pothole').map(item => item.id))
-      .toEqual(['debris', 'garbage', 'road_damage']);
+      .toEqual(['debris', 'garbage', 'sewer']);
   });
 
   it('matches mixed words and does not match parts of English words', () => {
@@ -31,4 +31,41 @@ it.each([
   ['the drain is blocked and clearly a blocked or overflowing sewer', 'sewer'],
 ])('suggests the right type for %s', (text, expected) => {
   expect(suggestTypes(text)[0]?.id).toBe(expected);
+});
+
+it.each([
+  ['nala jaam hai', 'storm_drain'],
+  ['malba pada hai', 'debris'],
+  ['gutter overflow', 'sewer'],
+  ['sadak par bahut gadde hain', 'road_damage'],
+  ['kachra pada hai', 'garbage'],
+  ['sadak par paani bhara hai', 'waterlogging'],
+  ['sadak khod kar chhod di', 'road_dug'],
+  ['सड़क पर गड्ढे हैं', 'road_damage'],
+  ['Dirty water that smells of sewage is coming up from the drain on our colony road.', 'sewer'],
+])('matches key words in %s', (text, expected) => {
+  expect(suggestTypes(text)[0]?.id).toBe(expected);
+});
+
+it('keeps equally strong matches tied', () => {
+  const matches = suggestTypes('Potholes and rubbish by the crossing');
+  expect(matches.map(item => item.id)).toEqual(['road_damage', 'garbage']);
+  expect(matches[0].score).toBe(matches[1].score);
+});
+
+it.each([
+  ['Sewerage keeps bubbling beside the steps.', 'sewer'],
+  ['They left a pile of sludge after clearing the drain.', 'silt'],
+  ['Naali choked beside the school gate.', 'storm_drain'],
+  ['Rainwater is pooling near the gate.', 'waterlogging'],
+  ['मैनहोल के ऊपर का ढक्कन गायब है।', 'cover'],
+  ['The supply line burst outside the kiosk.', 'water_leak'],
+  ['Gaddhe near the bus stop are getting deeper.', 'road_damage'],
+  ['The lane was excavated beside the crossing and left open.', 'road_dug'],
+  ['Nobody picked up the trash near the market.', 'garbage'],
+  ['A heap of broken bricks is blocking the walkway.', 'debris'],
+])('classifies new wording: %s', (text, expected) => {
+  const matches = suggestTypes(text);
+  expect(matches[0]?.id).toBe(expected);
+  expect(matches[0].score).toBeGreaterThan(matches[1]?.score ?? 0);
 });
