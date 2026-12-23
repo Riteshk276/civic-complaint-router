@@ -14,7 +14,7 @@ export function LocationPicker({ initial, onConfirm }: {
   const [longitude, setLongitude] = useState(String(pin.lon));
   const [notice, setNotice] = useState('');
   const [accuracy, setAccuracy] = useState<number>();
-  const [privateMap, setPrivateMap] = useState(Boolean(initial));
+  const [mapView, setMapView] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [borderConfirmed, setBorderConfirmed] = useState(false);
   const validPin = latitude.trim() && longitude.trim() ? parsePin({ lat: Number(latitude), lon: Number(longitude) }) : null;
@@ -32,6 +32,10 @@ export function LocationPicker({ initial, onConfirm }: {
     const next = lat.trim() && lon.trim() && parsePin({ lat: Number(lat), lon: Number(lon) });
     if (next) setPin(next);
   }
+  function openMap() {
+    setMapView(view => view + 1);
+    setShowMap(true);
+  }
   function useLocation() {
     setWaiting(true);
     setNotice('');
@@ -40,7 +44,7 @@ export function LocationPicker({ initial, onConfirm }: {
       setAccuracy(undefined);
       update(delhiPin);
       setNotice('Your location is unavailable. The map is open on Delhi. Move the pin to the problem.');
-      setShowMap(true);
+      openMap();
     };
     if (!navigator.geolocation) { failed(); return; }
     navigator.geolocation.getCurrentPosition(position => {
@@ -48,26 +52,25 @@ export function LocationPicker({ initial, onConfirm }: {
       const device = parsePin({ lat: position.coords.latitude, lon: position.coords.longitude });
       if (!device) return failed();
       setAccuracy(Math.round(position.coords.accuracy));
-      setPrivateMap(true);
       update(device);
-      setShowMap(true);
+      openMap();
     }, failed, { timeout: 8000, maximumAge: 0 });
   }
 
   return <div className="stack">
-    <div><h2>Where is it?</h2><p>We save only the pin you confirm. The exact pin stays private to your visit and is deleted after seven days. Shared links show it to about 100 m.</p></div>
+    <div><h2>Where is it?</h2><p>We save only the pin you confirm. The exact pin stays private to your visit and is deleted after seven days. Shared links show it to about 100 m.</p><p className="small">OpenStreetMap can see the approximate area you view.</p></div>
     <div className="actions">
       <button type="button" disabled={waiting} onClick={useLocation}>{waiting ? 'Finding location…' : 'Use my location'}</button>
       <button type="button" className="quiet" disabled={waiting} onClick={() => {
         if (!showMap) update(delhiPin);
-        setShowMap(true);
+        openMap();
       }}>Place the pin myself</button>
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
     {accuracy !== undefined && <p role="status">Location accuracy about {accuracy} m.</p>}
     {showMap && <>
       <p className="small">Tap the map, drag the pin, or focus the map and use arrow keys.</p>
-      <Suspense fallback={<p role="status">Opening map…</p>}><PinMap pin={pin} onChange={update} privateMap={privateMap} /></Suspense>
+      <Suspense fallback={<p role="status">Opening map…</p>}><PinMap key={mapView} pin={pin} onChange={update} /></Suspense>
       <div className="coordinate-grid">
         <label>Latitude<input inputMode="decimal" value={latitude} onChange={event => field(event.target.value, longitude)} /></label>
         <label>Longitude<input inputMode="decimal" value={longitude} onChange={event => field(latitude, event.target.value)} /></label>

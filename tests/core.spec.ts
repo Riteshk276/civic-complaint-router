@@ -96,6 +96,9 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
   await page.getByRole('button', { name: 'Colony road', exact: true }).click();
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
+  if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+    await page.screenshot({ path: 'evidence/screenshots/03b-2b-report.png', fullPage: true });
+  }
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
   const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
@@ -199,7 +202,16 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('garbage beside the fictional crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
+  const tile = page.waitForRequest(request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 });
   await page.getByRole('button', { name: 'Use my location' }).click();
+  const radius = new URL((await tile).url()).pathname;
+  const [, zoom, x, y] = radius.split('/');
+  const expectedX = (device.longitude + 180) / 360 * 2 ** Number(zoom);
+  const expectedY = (1 - Math.asinh(Math.tan(device.latitude * Math.PI / 180)) / Math.PI) / 2 * 2 ** Number(zoom);
+  expect(Math.abs(Number(x) - expectedX)).toBeLessThan(3);
+  expect(Math.abs(Number(y.replace('.png', '')) - expectedY)).toBeLessThan(3);
+  await expect(page.getByText('OpenStreetMap can see the approximate area you view.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
   await expect(page.getByLabel('Latitude')).toHaveValue(String(device.latitude));
   await expect(page.getByLabel('Longitude')).toHaveValue(String(device.longitude));
   await expect(page.getByText('Location accuracy about 12 m.')).toBeVisible();
@@ -221,7 +233,11 @@ test('silt keeps the first cleaner answer and asks a different follow-up', async
   const cleaner = 'Who cleaned the sewer or drain?';
   await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'DJB', exact: true }).click();
+  const requestedStreetTiles = page.waitForRequest(
+    request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 },
+  );
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await requestedStreetTiles;
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
   await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toBeVisible();
