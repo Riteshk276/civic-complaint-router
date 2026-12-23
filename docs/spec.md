@@ -65,7 +65,7 @@ For an already verified in-Delhi pin, use Demo Ward A west of longitude 77.23° 
 
 ## Architecture and data
 
-React, Vite, TypeScript, vite-plugin-pwa, Vitest, Playwright, Leaflet and OpenStreetMap run on Cloudflare Workers static assets. Supabase provides anonymous authentication, Postgres and private storage. Part D prepares project-action and public-data. Both functions use the default new Supabase secret key and use the Asia/Kolkata date for demo-day defaults. The newest seed event starts on that date and the historical gaps are preserved. Report chat comes later. Only the Supabase URL and publishable key are browser settings. No Supabase secret or model key uses a VITE_ variable. Migrations later live in `supabase/migrations`. This stage creates no database.
+React, Vite, TypeScript, vite-plugin-pwa, Vitest, Playwright, Leaflet and OpenStreetMap run on Cloudflare Workers static assets. Supabase provides anonymous authentication, Postgres and private storage. Part D prepares project-action and public-data. Both functions use the default new Supabase secret key and use the Asia/Kolkata date for demo-day defaults. The newest seed event starts on that date and the historical gaps are preserved. Report chat comes later. Only the Supabase URL and publishable key are browser settings. No Supabase secret or model key uses a VITE_ variable. Migrations later live in `supabase/migrations`. Mumbai runs the private schema and both Part D functions. The hosted verification is recorded in the Supabase README.
 
 | Table | Draft fields | Read | Change |
 | --- | --- | --- | --- |

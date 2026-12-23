@@ -26,3 +26,16 @@ CIVIC_LIVE_DATABASE_TEST=apply CIVIC_TEST_CHECKPOINT=/tmp/civic-live-checkpoint.
 When the checkpoint reports `age-old-and-trigger-cron`, use authorised management access to age only the test account it identifies and invoke the scheduled cleanup once. When it reports `remove-short-lived-test-accounts`, remove the remaining test accounts and the checkpoint. Never commit the checkpoint or print keys. Dig hold behaviour stays deferred. The seed fixtures replay the supported actions through the same rules.
 
 Samples preserve relative dates and end on the current Asia/Kolkata day. Each share link is stable until reset. A visitor may keep 20 personal reports and 20 photos, in addition to the eight sample reports.
+
+## Hosted verification · 23 December 2026
+
+Mumbai recorded migrations `20261223043543_civic_private_projects` and `20261223043551_civic_visitor_retention`. The repository filenames match. Both Edge Functions are active. All 15 hosted tests passed, the single hourly job returned HTTP 200 on its manual run, and the two test accounts, test data, photos and checkpoint were removed. [Hosted test output](../evidence/results/03a-database-after.txt)
+
+The security advisor returned nine warnings. The five expected anonymous access warnings cover the four owner-scoped app tables and the owner's private Storage policy. The remaining four were checked without changing database privileges.
+
+| Warning | Verification |
+| --- | --- |
+| Anonymous execution grant on `public.rls_auto_enable()` | The catalog shows an attached PostgreSQL event trigger. This routine has the `event_trigger` return type and runs for database events. |
+| Authenticated execution grant on `public.rls_auto_enable()` | The same event trigger is flagged for the authenticated role. [PostgreSQL event triggers](https://www.postgresql.org/docs/17/event-trigger-definition.html) |
+| Anonymous access policy on `cron.job` | Both browser roles lack `USAGE` on the `cron` schema despite the inherited table privilege. |
+| Anonymous access policy on `cron.job_run_details` | Both browser roles lack `USAGE` on the `cron` schema, so the table privilege does not grant access. |
