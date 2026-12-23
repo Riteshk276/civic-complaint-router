@@ -284,7 +284,7 @@ export function Report() {
       {stage === 'summary' && <>
         <h2>What we understood</h2>
         <article className="card">
-          <h3>{problemName(type)}</h3><p>{text}</p>
+          <h3>{problemName(preliminary.problemType ?? type)}</h3><p>{text}</p>
           <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
           {area && <p>{area}</p>}
           {factFields.map(field => {

@@ -41,6 +41,7 @@ export interface OwnershipResult {
   rules: readonly RuleEvidence[];
   reason: string;
   nextQuestion: string | null;
+  missingFact?: string;
   disposition: Disposition;
 }
 
@@ -240,7 +241,8 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
     problemType: selected === waterRoute ? refinedType : undefined,
     agencies: agencies.map(agency => ({ agency, subDepartment: subDepartment(agency, clues.problem_type) })),
     confidence, rules: [evidence], reason: evidence.reason,
-    nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null, disposition,
+    nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null,
+    missingFact: disposition === 'site_check' ? question ?? assetQuestion : undefined, disposition,
   };
 }
 

@@ -187,3 +187,12 @@ Deno.test('only grounded facts survive and a requested agency is not sign eviden
   });
   deepStrictEqual(await response.json(), { ...english, facts: [reply.facts[0], reply.facts[3]] });
 });
+
+Deno.test('an agency demand cannot be used as a quote about a water source', async () => {
+  const response = await handleReportChat(visit({ text: 'There is standing water. Send this to PWD.' }), {
+    ...defaults,
+    request: () => Promise.resolve(completion({ ...english, type: 'waterlogging', sure: false,
+      alternatives: ['storm_drain', 'water_leak'], facts: [{ kind: 'water_source', value: 'pipe', quote: 'Send this to PWD' }] })),
+  });
+  deepStrictEqual((await response.json()).facts, []);
+});

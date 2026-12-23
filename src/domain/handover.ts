@@ -162,7 +162,7 @@ function template(details: ProjectDetails, type: ProblemType, agency: Agency | n
     ? details.diggingAgency ?? agency : details.roadOwner ?? roadClue ?? null;
   const jobs: JobDefinition[] = [{
     id: firstId, kind: workNames[type], problemType: type,
-    agency: type === 'road_damage' || type === 'road_dug' ? repairAgency ?? agency : agency, dependsOn: [],
+    agency, dependsOn: [],
   }];
   if (type === 'sewer' || type === 'water_leak') {
     jobs.push({
@@ -196,7 +196,10 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
   const { report, ...settings } = input;
   const details = { ...settings, siteFindingRequired: true,
     roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
-  const reading = findAgency(report, assets);
+  const reading = findAgency({
+    ...report, road_owner: settings.roadOwner ?? report.road_owner,
+    digging_agency: settings.diggingAgency ?? report.digging_agency, restoration: settings.restoration ?? report.restoration,
+  }, assets);
   const agency = reading.agencies[0]?.agency;
   const type = reading.problemType ?? report.problem_type;
   const problemType = isProblemType(type) ? type : 'something_else';
@@ -209,7 +212,7 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
   } else if (canInspect && jobs[0]) {
     history.push({
       type: 'site_check', day, jobId: jobs[0].id,
-      missingFact: findAgency({ ...report, follow_up: undefined }, assets).nextQuestion ?? 'What problem is present at the site?',
+      missingFact: reading.missingFact ?? 'What problem is present at the site?',
       agencies: reading.agencies.map(candidate => candidate.agency),
     });
   }
@@ -372,7 +375,8 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
   if (!action.proof?.note.trim() || !action.proof.photo.trim()) return 'Add a note and photo of the different problem.';
 
   const finding = { problemType: action.correctedType, roadType: details.roadType, proof: copyProof(action.proof) };
-  const clues = { problem_type: finding.problemType, road_type: finding.roadType };
+  const clues = { problem_type: finding.problemType, road_type: finding.roadType,
+    road_owner: details.roadOwner, digging_agency: details.diggingAgency, restoration: details.restoration };
   const route = findAgency({ ...clues, follow_up: {} });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   const priorCorrection = history.some(previous => previous.type === 'site_corrected' || previous.type === 'transferred'
@@ -383,7 +387,7 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
     return {
       ...event, type: 'site_check', agencies, finding,
       missingFact: priorCorrection ? 'The Inspector needs to confirm the problem found on site.'
-        : findAgency(clues).nextQuestion ?? 'What problem is present at the site?',
+        : route.missingFact ?? 'What problem is present at the site?',
     };
   }
   const jobs = template(details, finding.problemType, agency);
@@ -409,15 +413,14 @@ function recordSite(history: ProjectHistory, action: Action, job: JobState, stam
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   if (!agency) return {
     ...stamp, type: 'site_check', jobId: job.id, agencies: route.agencies.map(item => item.agency), finding,
-    missingFact: findAgency(clues).nextQuestion ?? 'What problem is present at the site?',
+    missingFact: route.missingFact ?? 'What problem is present at the site?',
   };
   const state = replay(history);
   return {
     ...stamp, type: 'site_routed', jobId: job.id, finding, confidence: route.confidence,
     unconfirmed: route.disposition === 'offer_unconfirmed',
     jobs: job.dependsOn.length === 0
-      ? template({ ...state.details, roadType: roadType ?? state.details.roadType }, finding.problemType, agency).map(definition =>
-        definition.id === job.id ? { ...definition, agency } : definition)
+      ? template({ ...state.details, roadType: roadType ?? state.details.roadType }, finding.problemType, agency)
       : state.jobs.map(({ id, kind, problemType, agency: owner, dependsOn }) =>
         ({ id, kind, problemType, agency: id === job.id ? agency : owner, dependsOn })),
   };

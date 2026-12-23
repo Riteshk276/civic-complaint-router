@@ -445,3 +445,9 @@ it('opens the job matching the confirmed water source and preserves the road dep
       { status: 'waiting', kind: 'road rebuilding' }],
   });
 });
+
+it('uses the same agency for the road receipt and the offered job when a sign supplies a different clue', () => {
+  const report = { problem_type: 'road_damage', road_type: 'colony', follow_up: { agency: 'PWD' } };
+  expect(projectState(createProject({ id: 'test', road: 'Demo Road', ward: 'Demo Ward A', report }, startDay), startDay)
+    .jobs[0]).toMatchObject({ status: 'offered', agency: 'PWD', ownership: 'not_confirmed' });
+});

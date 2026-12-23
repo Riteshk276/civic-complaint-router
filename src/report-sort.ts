@@ -40,6 +40,13 @@ const agencyWords = {
   PWD: /\bpwd\b|public works department|लोक निर्माण विभाग|पीडब्ल्यूडी/iu,
 };
 
+const waterSourceWords = {
+  rainwater: /\b(?:rain|rainwater|baarish|barish)\b|बारिश|बरसात/iu,
+  sewage: /\b(?:sewer|sewage|sewerage|ganda paani|ganda pani)\b|गंदा पानी|सीवर|सीवेज/iu,
+  pipe: /\b(?:pipe|pipes|pipeline|supply line)\b|पाइप/iu,
+};
+const instructionOrNegation = /\b(?:send|assign|forward|route|please|should|must|not|never)\b|भेज|नहीं/iu;
+
 function groundedFacts(raw: unknown[], text: string): ReportFact[] {
   const facts = new Map<FactKind, ReportFact>();
   const disputed = new Set<FactKind>();
@@ -51,16 +58,16 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
       || Array.from(quote).length > 160 || !text.includes(quote) || quote !== redact(quote)) continue;
     const allowed: readonly string[] = factValues[kind as FactKind];
     if (!allowed.includes(value)) continue;
+    if (instructionOrNegation.test(quote)) continue;
     const fact = { kind, value, quote } as ReportFact;
+    if (fact.kind === 'water_source' && !waterSourceWords[fact.value].test(quote)) continue;
     if (fact.kind === 'road_type') {
       const roadWord = /\b(?:road|street|lane|sadak|gali)\b|सड़क|गली|रोड/iu;
       const roadOwner = fact.value === 'pwd' ? agencyWords.PWD : /\bcolony\b|कॉलोनी|कालोनी/iu;
-      if (!roadWord.test(quote) || !roadOwner.test(quote)
-        || /\b(?:send|assign|forward|route|please|not)\b|भेज|नहीं/iu.test(quote)) continue;
+      if (!roadWord.test(quote) || !roadOwner.test(quote)) continue;
     }
     if (fact.kind === 'sign_agency' || fact.kind === 'cleaned_by') {
-      if (!agencyWords[fact.value].test(quote)
-        || /\b(?:send|assign|forward|route|please|should|must|not|never)\b|भेज|नहीं/iu.test(quote)) continue;
+      if (!agencyWords[fact.value].test(quote)) continue;
       const context = fact.kind === 'sign_agency' ? /\b(?:sign|board|plaque|record)\b|साइन|बोर्ड|रिकॉर्ड/iu
         : /\b(?:cleaned|desilted|cleaning was done|safai ki)\b|सफाई की|साफ किया|साफ़ किया/iu;
       // "Delhi Jal Board" is an agency name; the word Board alone is not a site sign.
