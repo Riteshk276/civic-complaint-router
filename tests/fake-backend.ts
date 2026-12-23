@@ -16,8 +16,8 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false } = {}) {
-  const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[] };
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown } = {}) {
+  const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
   const projects = new Map<string, PrivateProject>(fixtures.map((fixture, index) => {
     const id = firstProject.slice(0, -1) + (index + 1);
@@ -59,6 +59,10 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
     if (url.pathname.startsWith('/functions/v1/public-data/')) {
       const project = [...projects.values()].find(item => item.share_token === url.pathname.split('/').at(-1));
       return project ? send({ ...publicProject(project.history, day), location: project.public_location }) : missing();
+    }
+    if (url.pathname === '/functions/v1/report-chat') {
+      server.sorts.push(request.postDataJSON());
+      return send(aiReply);
     }
     if (url.pathname === '/functions/v1/project-action') {
       const input = request.postDataJSON();

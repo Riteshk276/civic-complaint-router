@@ -7,8 +7,11 @@ import { findAgency, type OwnershipResult, type ReportClues } from './domain/own
 import { useDemo } from './frame';
 import { delhiPin, LocationPicker } from './location-picker';
 import { PhotoPicker, usePhotoUpload } from './photos';
+import type { ReportSuggestion } from './report-sort';
 import { RemoteError, useCommand } from './remote';
 import { problemName, problemTypes, suggestTypes } from './suggest';
+
+const aiSortingEnabled = import.meta.env.VITE_REPORT_CHAT_ENABLED === 'true';
 
 const categories = [
   { label: 'Water or sewage', image: '💧', types: ['sewer', 'silt', 'storm_drain', 'waterlogging', 'water_leak'] },
@@ -70,6 +73,10 @@ export function Report() {
   const [type, setType] = useState('');
   const [category, setCategory] = useState<number>();
   const [browsing, setBrowsing] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<ReportSuggestion | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const sorting = useRef(false);
+
   const [clues, setClues] = useState<ReportClues>({});
   const [pin, setPin] = useState<Pin | null>(null);
   const [area, setArea] = useState('');
@@ -90,7 +97,28 @@ export function Report() {
   const question = intakeQuestion(type);
   const preliminary = findAgency({ ...clues, problem_type: type, area, coverage: locate(pin, true).coverage });
   const choices = routingChoices(preliminary);
-  const categoriesVisible = browsing || !suggestions.length;
+  const categoriesVisible = browsing || (!aiSuggestion && !suggestions.length);
+
+  function openTypeChoices(manual = false, result: ReportSuggestion | null = null) {
+    setVisitedStep(true);
+    setAiSuggestion(result);
+    setBrowsing(manual);
+    setCategory(undefined);
+    setStage('type');
+  }
+
+  async function suggestWithAi() {
+    if (sorting.current || !text.trim()) return;
+    sorting.current = true;
+    setSuggesting(true);
+    try {
+      const result = await backend.sortReport(text);
+      openTypeChoices(false, result);
+    } finally {
+      sorting.current = false;
+      setSuggesting(false);
+    }
+  }
 
   function chooseType(next: string) {
     setType(next);
@@ -108,6 +136,7 @@ export function Report() {
   }
 
   function sample() {
+    setAiSuggestion(null);
     setType('garbage');
     setText('Garbage has not been collected beside the fictional Neem Lane crossing.');
     setPin(delhiPin);
@@ -135,21 +164,38 @@ export function Report() {
       {stage === 'text' && <form className="stack" onSubmit={event => {
         event.preventDefault();
         if (!text.trim()) return;
-        setVisitedStep(true);
-        setBrowsing(false);
-        setCategory(undefined);
-        setStage('type');
+        if (aiSortingEnabled) void suggestWithAi();
+        else openTypeChoices();
       }}>
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
         <p id="report-hint">Use Hindi, English or mixed words. Please leave out names and phone numbers.</p>
-        <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text}
+        <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
-        <button type="submit" disabled={!text.trim()}>Continue</button>
-        <button type="button" className="quiet" onClick={sample}>Try a sample report</button>
+        {aiSortingEnabled && <p id="ai-notice">
+          If you ask for an AI suggestion, we send up to 500 characters to an outside AI service after removing email addresses and phone numbers.
+        </p>}
+        <button type="submit" aria-describedby={aiSortingEnabled ? 'ai-notice' : undefined} disabled={!text.trim() || suggesting}>
+          {suggesting ? 'Finding a type…' : aiSortingEnabled ? 'Ask AI to suggest a type' : 'Continue'}
+        </button>
+        {aiSortingEnabled && <button type="button" className="quiet" disabled={suggesting} onClick={() => openTypeChoices(true)}>
+          Choose the type myself
+        </button>}
+        <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
       </form>}
       {stage === 'type' && <>
-        <h2>Which type fits?</h2>
-        {!categoriesVisible && <>
+        <h2>{aiSuggestion?.twoProblems ? 'Which problem should we report first?' : 'Which type fits?'}</h2>
+        {!categoriesVisible && aiSuggestion && <>
+          <article className="card">
+            <p className="small muted">Suggested by AI</p>
+            <h3>{problemName(aiSuggestion.type)}</h3>
+            <p>{aiSuggestion.reason}</p>
+            <button type="button" onClick={() => chooseType(aiSuggestion.type)}>Use this type</button>
+          </article>
+          {aiSuggestion.alternatives.map(id => <button type="button" className="quiet" onClick={() => chooseType(id)}
+            key={id}>{problemName(id)}</button>)}
+          <button type="button" className="quiet" onClick={() => setBrowsing(true)}>Choose the type myself</button>
+        </>}
+        {!categoriesVisible && !aiSuggestion && <>
           <article className="card">
             <h3>{suggestions[0].name_en}</h3><p lang="hi">{suggestions[0].name_hi}</p>
             <p>Suggested because your report contains “{suggestions[0].matched}”.</p>
@@ -225,7 +271,8 @@ export function Report() {
         <Routing routing={receipt.routing} />
         <Link className="button" to="/projects/$projectId" params={{ projectId: receipt.state.id }}>Open project timeline</Link>
         <button type="button" className="quiet" onClick={() => {
-          setText(''); setPin(null); setClues({}); setType(''); setPhoto(null); setArea(''); setStage('text');
+          if (!aiSuggestion?.twoProblems) setText('');
+          setAiSuggestion(null); setPin(null); setClues({}); setType(''); setPhoto(null); setArea(''); setStage('text');
         }}>Make another report</button>
       </>}
     </div>

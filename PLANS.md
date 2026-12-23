@@ -11,7 +11,7 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 5 | Event history and transitions | 4 h | domain implemented | Idempotent server actions enforce role, proof, checks, transfers, two-refusal inspection and immutable history. |
 | 6 | Timeline, agency desk and citizen confirmation | 3 h | core complete | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
 | 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
-| 8 | AI sorting | 3 h | planned | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
+| 8 | AI sorting | 3 h | prepared for review | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
 | 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
 | 10 | Closure feed | 1.5 h | planned | Starting-data CIFS and GeoJSON validate and expose only fictional public data. |
 | 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
@@ -69,3 +69,5 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Review fixes and live retest | 2026-12-23 10:38:59 IST | 2026-12-23 10:41:32 IST |
 | Phone map layering check | 2026-12-23 10:42:44 IST | 2026-12-23 10:43:18 IST |
 | Core follow-up and preview verification | 2026-12-23 12:01:08 IST | 2026-12-23 12:07:47 IST |
+| Core merge and production verification | 2026-12-23 12:07:56 IST | 2026-12-23 12:11:43 IST |
+| Optional AI sorting and local verification | 2026-12-23 12:11:51 IST | 2026-12-23 15:24:20 IST |

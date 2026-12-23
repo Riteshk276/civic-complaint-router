@@ -15,8 +15,15 @@ Install Node.js 22 and run `npm ci`, then `npm run dev`. Use `.env.example` as a
 - `npm run lint`
 - `npm run typecheck`
 - `npm test`
-- `deno test --allow-env supabase/functions/_shared/setup_test.ts`
+- `deno test --allow-env supabase/functions`
 - `npx playwright install chromium` then `npx playwright test`
 - `npm run build`
 
 Playwright uses a fake backend. The [specification](docs/spec.md), [build plan](PLANS.md) and [evidence log](EVIDENCE.md) track the implementation and verification.
+
+
+## AI sorting branch
+
+The optional AI flow is disabled in standard builds. Playwright tests the consent flow and fallback with a fake provider. Use `PG_BIN=/path/to/postgres/bin node scripts/test-report-sort-db.mjs` to check quotas and privileges in a disposable local Postgres instance.
+
+The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before making calls and needs `--run` to send any fixture to OpenRouter. It requires its own authorisation and an OpenRouter key before a live run.

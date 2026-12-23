@@ -42,3 +42,11 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 - If intake already asked about the road or who cleaned a drain, the extra routing question asks whether a sign names an agency. A visitor who is unsure can keep the first answer.
 - The date stays forward-only between resets. Reset and starting a fresh visit return it to today's Kolkata date.
 - Vite reads the public browser connection from `.env.production` in both Cloudflare builds. The Projects list batches event loading and puts visitor reports before samples.
+
+
+## Optional report sorting
+
+- The citizen chooses whether to ask an outside AI service. Only cleaned report words reach OpenRouter. Its result suggests a category for the citizen to verify. The report flow still delegates ownership to the fixed rules.
+- The feature flag is off in default builds. Without a usable model or reply within six seconds, the screen uses catalog matches. The public catalog listed all three models on 23 December 2026. The DeepSeek prices had risen to $0.300 prompt and $1.200 completion per million tokens. The request caps now match the checked per-model prices.
+- Reserve both quotas inside one Postgres transaction, with a row lock for each Kolkata day. The site total contains no visitor data. Reset cannot restore quota. Removing the anonymous user deletes the visitor counter through its foreign key.
+- The evaluator uses invented agent cases and leaves holdouts out. It reports coverage, Hindi scores, elapsed time and actual usage cost when authorised later. It has only been typechecked.
