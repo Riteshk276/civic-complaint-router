@@ -135,10 +135,23 @@ Deno.test('an unauthorised or expired visitor cannot reach a reservation or prov
 
 Deno.test('unsafe and abbreviated reasons preserve the valid type', async () => {
   for (const reason of ['MCD did not come and sewage is overflowing.', 'Sewage is overflowing. It is on the street.',
-    'Sewage is overflowing on St. No. 5.', 'गली नं. 5 में सीवर बह रहा है।']) {
+    'Sewage is overflowing on St. No. 5.', 'गली नं. 5 में सीवर बह रहा है।', 'गाद'.repeat(41)]) {
     const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
       ...defaults, request: () => Promise.resolve(completion({ ...english, reason })),
     });
     deepStrictEqual(await response.json(), { ...english, reason: 'The report words suggest this problem type.' });
   }
+});
+
+Deno.test('the provider can use 500 tokens with a 120 character reason', async () => {
+  const response = await handleReportChat(visit({ text: 'सफाई के बाद सड़क पर गाद पड़ी है' }), {
+    ...defaults,
+    request: (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      equal(body.max_tokens, 500);
+      equal(body.response_format.json_schema.schema.properties.reason.maxLength, 120);
+      return Promise.resolve(completion(hindi));
+    },
+  });
+  deepStrictEqual(await response.json(), hindi);
 });

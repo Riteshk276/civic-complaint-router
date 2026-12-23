@@ -2,6 +2,7 @@ import catalog from '../data/problem-types.json' with { type: 'json' };
 
 export const sortTypes = catalog.map(problem => problem.id);
 export const sortDeadlineMs = 6000;
+export const sortReasonCharacters = 120;
 
 export type ReportSuggestion = {
   type: string;
@@ -33,7 +34,7 @@ export function readReportSuggestion(value: unknown): ReportSuggestion | null {
     || new Set(alternatives).size !== alternatives.length || typeof twoProblems !== 'boolean'
     || typeof reason !== 'string') return null;
   const sentence = reason.trim();
-  const usable = sentence.length > 0 && !(Array.from(sentence).length > 250 || /[\r\n]/.test(sentence)
+  const usable = sentence.length > 0 && !(Array.from(sentence).length > sortReasonCharacters || /[\r\n]/.test(sentence)
     || /[.!?।॥！？](?:\s|$)/u.test(sentence.replace(/[.!?।॥！？]+$/u, ''))
     || /\b(?:MCD|DJB|PWD|NDMC|DDA|Delhi Jal Board|Municipal Corporation|Public Works Department|Cantonment Board|assigned to)\b|दिल्ली जल बोर्ड|नगर निगम|लोक निर्माण विभाग|छावनी बोर्ड/iu.test(sentence)
     || sentence !== redact(sentence));
