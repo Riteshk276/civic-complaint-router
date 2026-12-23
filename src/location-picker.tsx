@@ -13,6 +13,8 @@ export function LocationPicker({ initial, onConfirm }: {
   const [latitude, setLatitude] = useState(String(pin.lat));
   const [longitude, setLongitude] = useState(String(pin.lon));
   const [notice, setNotice] = useState('');
+  const [accuracy, setAccuracy] = useState<number>();
+  const [privateMap, setPrivateMap] = useState(Boolean(initial));
   const [waiting, setWaiting] = useState(false);
   const [borderConfirmed, setBorderConfirmed] = useState(false);
   const validPin = latitude.trim() && longitude.trim() ? parsePin({ lat: Number(latitude), lon: Number(longitude) }) : null;
@@ -35,6 +37,7 @@ export function LocationPicker({ initial, onConfirm }: {
     setNotice('');
     const failed = () => {
       setWaiting(false);
+      setAccuracy(undefined);
       update(delhiPin);
       setNotice('Your location is unavailable. The map is open on Delhi. Move the pin to the problem.');
       setShowMap(true);
@@ -43,25 +46,28 @@ export function LocationPicker({ initial, onConfirm }: {
     navigator.geolocation.getCurrentPosition(position => {
       setWaiting(false);
       const device = parsePin({ lat: position.coords.latitude, lon: position.coords.longitude });
-      const coverage = locate(device, false).coverage;
-      const locationHint = coverage === 'inside' ? 'Your device appears to be in Delhi.'
-        : coverage === 'outside' ? 'Your device appears to be outside Delhi.' : 'The Delhi boundary is uncertain for this reading.';
-      setNotice(locationHint + ' The map starts with a fictional Delhi pin.');
-      update(delhiPin);
+      if (!device) return failed();
+      setAccuracy(Math.round(position.coords.accuracy));
+      setPrivateMap(true);
+      update(device);
       setShowMap(true);
     }, failed, { timeout: 8000, maximumAge: 0 });
   }
 
   return <div className="stack">
-    <div><h2>Where is it?</h2><p>Use a made-up pin. Device location checks Delhi coverage on this phone and opens the map on a sample pin.</p></div>
+    <div><h2>Where is it?</h2><p>We save only the pin you confirm. The exact pin stays private to your visit and is deleted after seven days. Shared links show it to about 100 m.</p></div>
     <div className="actions">
       <button type="button" disabled={waiting} onClick={useLocation}>{waiting ? 'Finding location…' : 'Use my location'}</button>
-      {!showMap && <button type="button" className="quiet" disabled={waiting} onClick={() => setShowMap(true)}>Open Delhi map</button>}
+      <button type="button" className="quiet" disabled={waiting} onClick={() => {
+        if (!showMap) update(delhiPin);
+        setShowMap(true);
+      }}>Place the pin myself</button>
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
+    {accuracy !== undefined && <p role="status">Location accuracy about {accuracy} m.</p>}
     {showMap && <>
       <p className="small">Tap the map, drag the pin, or focus the map and use arrow keys.</p>
-      <Suspense fallback={<p role="status">Opening map…</p>}><PinMap pin={pin} onChange={update} /></Suspense>
+      <Suspense fallback={<p role="status">Opening map…</p>}><PinMap pin={pin} onChange={update} privateMap={privateMap} /></Suspense>
       <div className="coordinate-grid">
         <label>Latitude<input inputMode="decimal" value={latitude} onChange={event => field(event.target.value, longitude)} /></label>
         <label>Longitude<input inputMode="decimal" value={longitude} onChange={event => field(latitude, event.target.value)} /></label>

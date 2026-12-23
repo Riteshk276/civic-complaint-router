@@ -1,3 +1,4 @@
+import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { backend, type PrivateProject, type ProjectState } from './backend';
@@ -119,7 +120,7 @@ function DeskJob({ entry, actor, day, onSaved }: {
     <div><p className="small muted">{project.seed_key ? project.seed_key + ' · ' : ''}{project.road}</p>
       <h3 className="capitalize">{job.kind}</h3>
       <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
-      {job.dueDay && <p>Due {job.dueDay}</p>}
+      {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
       {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
       {job.roadOwnerNeeded && <p>Road owner needed</p>}
       {job.status === 'joint_inspection' && <p>With {job.inspectionAgencies.join(' and ')}</p>}

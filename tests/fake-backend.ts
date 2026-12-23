@@ -16,7 +16,7 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false } = {}) {
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false } = {}) {
   const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[] };
   const day = todayInDelhi();
   const projects = new Map<string, PrivateProject>(fixtures.map((fixture, index) => {
@@ -46,9 +46,10 @@ export async function fakeBackend(page: Page, { delayAction = false } = {}) {
     const missing = () => send({ error: 'Project not found.' }, 404);
 
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
     if (url.pathname === '/auth/v1/signup') {
       server.signups++;
-      const user = { id: visitor, aud: 'authenticated', created_at: new Date().toISOString(), is_anonymous: true };
+      const user = { id: visitor, aud: 'authenticated', created_at: new Date(Date.now() - (expiredFirstVisit && server.signups === 1 ? 8 * 86_400_000 : 0)).toISOString(), is_anonymous: true };
       const jwtPart = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
       return send({
         access_token: jwtPart({ alg: 'HS256' }) + '.' + jwtPart({ sub: visitor }) + '.signature',
@@ -62,6 +63,7 @@ export async function fakeBackend(page: Page, { delayAction = false } = {}) {
     if (url.pathname === '/functions/v1/project-action') {
       const input = request.postDataJSON();
       switch (input.kind) {
+        case 'reset': return send({ reset: true });
         case 'seed': return send({ projectIds: [...projects.keys()] });
         case 'create': {
           server.creates++;
@@ -93,12 +95,14 @@ export async function fakeBackend(page: Page, { delayAction = false } = {}) {
         }
       }
     }
-    const id = (url.searchParams.get('id') ?? url.searchParams.get('project_id'))?.slice(3);
+    const filter = url.searchParams.get('id') ?? url.searchParams.get('project_id');
+    const id = filter?.startsWith('eq.') ? filter.slice(3) : undefined;
     const project = id ? projects.get(id) : undefined;
     switch (url.pathname) {
       case '/rest/v1/projects': return send(id ? (project ? projectMetadata(project) : null) : [...projects.values()].map(projectMetadata));
       case '/rest/v1/reports': return send(project?.report ?? null);
-      case '/rest/v1/events': return send(project?.history.map((payload, index) => ({ step: index + 1, payload })) ?? []);
+      case '/rest/v1/events': return send((project ? [project] : id ? [] : [...projects.values()])
+        .flatMap(item => item.history.map((payload, index) => ({ project_id: item.id, step: index + 1, payload }))));
     }
     return send({ error: 'Unexpected fake backend request.' }, 500);
   });

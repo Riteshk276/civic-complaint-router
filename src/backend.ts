@@ -146,6 +146,23 @@ export const backend = {
     if (error) throw error;
     return data as Project[];
   },
+  async listWithHistory() {
+    const projects = await backend.list();
+    const db = await database();
+    const histories = new Map(projects.map(project => [project.id, [] as ProjectHistory[number][]]));
+    for (let offset = 0; projects.length; offset += 200) {
+      const { data, error } = await db.from('events').select('project_id,step,payload')
+        .in('project_id', projects.map(project => project.id)).order('project_id').order('step').range(offset, offset + 199)
+        .overrideTypes<{ project_id: string; step: number; payload: ProjectHistory[number] }[], { merge: false }>();
+      if (error) throw error;
+      for (const row of data) histories.get(row.project_id)?.push(row.payload);
+      if (data.length < 200) break;
+    }
+    return projects.flatMap(project => {
+      const history = histories.get(project.id);
+      return history?.length ? [{ ...project, history }] : [];
+    }).sort((a, b) => Number(Boolean(a.seed_key)) - Number(Boolean(b.seed_key)));
+  },
   async project(id: string): Promise<PrivateProject | null> {
     await prepareVisit();
     const db = await database();

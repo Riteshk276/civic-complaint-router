@@ -2,7 +2,7 @@
 
 ## Goal and scope
 
-Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule agency routing and proof-based handovers through citizen confirmation. Support MCD, DJB and PWD. Show outside coverage for NDMC, Delhi Cantonment Board, DDA and other unsupported assets. No real submissions, agency integrations, real personal data, real project data, AI photo reading, map-company submissions or other cities.
+Build a mobile-friendly fictional Delhi demo showing problem sorting, fixed-rule agency routing and proof-based handovers through citizen confirmation. Support MCD, DJB and PWD. Show outside coverage for NDMC, Delhi Cantonment Board, DDA and other unsupported assets. Repository data, tests and screenshots use made-up examples. A visitor may confirm their own location. The exact pin stays private to their visit and is deleted by seven-day cleanup. Keep other personal data out of the demo. No real submissions, agency integrations, real project data, AI photo reading, map-company submissions or other cities.
 
 Ten types: blocked or overflowing sewer; sewage or silt left on the road after cleaning; blocked stormwater drain; waterlogging; missing or broken manhole cover; water pipe leak; damaged road or pothole; road left dug up after work; garbage not collected; construction debris. Offer Something else without forcing a match.
 

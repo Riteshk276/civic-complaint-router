@@ -1,10 +1,11 @@
+import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { backend, type PrivateProject, type PublicProject } from './backend';
 import { findAgency } from './domain/ownership';
 import { projectState, publicProject, type ProjectHistory } from './domain/handover';
 import { useDemo } from './frame';
-import { JobProgress, PrivatePhoto, ProjectProgress, ProofView } from './project-ui';
+import { departmentLabel, JobProgress, PrivatePhoto, ProjectProgress, ProofView } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
 import { Routing } from './report';
 import { problemName } from './suggest';
@@ -87,8 +88,8 @@ function History({ project, history }: { project: PublicProject; history?: Proje
       const reason = full && 'reason' in full ? full.reason : event.reason;
       const job = project.jobs.find(item => item.id === event.jobId);
       return <li key={index}><p className="small muted">
-        <time dateTime={event.day}>{event.day}</time>{event.agency && ' · ' + event.agency}
-        {event.subDepartment && ' · ' + event.subDepartment}{event.post && ' · ' + event.post}
+        <time dateTime={event.day}>{dateLabel(event.day)}</time>{event.agency && ' · ' + event.agency}
+        {event.subDepartment && ' · ' + departmentLabel(event.subDepartment)}{event.post && ' · ' + event.post}
       </p><strong>{move ? 'Job moved · ' + move : event.label}</strong>
         {job && <p className="capitalize">{job.kind}</p>}
         {reason && <p>Reason · {reason}</p>}

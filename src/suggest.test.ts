@@ -17,3 +17,18 @@ describe('deterministic type suggestion', () => {
     expect(suggestTypes('something unusual')).toEqual([]);
   });
 });
+
+it.each([
+  ['dug out sewage waste left on the road', 'silt'],
+  ['nali ka kachra sadak par pada hai', 'silt'],
+  ['gutter ka paani sadak par aa raha hai', 'sewer'],
+  ['potholes on the main road', 'road_damage'],
+  ['sadak par gadda', 'road_damage'],
+  ['kooda nahi uthaya', 'garbage'],
+  ['water is standing on the road after rain', 'waterlogging'],
+  ['the drain is blocked', 'storm_drain'],
+  ['सड़क खोद कर छोड़ दी', 'road_dug'],
+  ['the drain is blocked and clearly a blocked or overflowing sewer', 'sewer'],
+])('suggests the right type for %s', (text, expected) => {
+  expect(suggestTypes(text)[0]?.id).toBe(expected);
+});

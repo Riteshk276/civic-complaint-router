@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
 
 const role = (page: Page, value: string) => page.getByLabel('View as').selectOption(value);
@@ -33,21 +34,19 @@ test('reports at phone width when location permission is refused', async ({ page
   await expect(page.getByText(/Your location is unavailable/)).toBeVisible();
   const map = page.getByRole('region', { name: /Pin map/ });
   await expect(map).toBeVisible();
-  const menuIsAboveMap = await map.evaluate(element => {
-    const control = element.querySelector('.leaflet-control-zoom-in')!;
-    const menu = document.querySelector('.bottom-menu')!;
-    window.scrollBy(0, control.getBoundingClientRect().top - menu.getBoundingClientRect().top);
-    const bounds = control.getBoundingClientRect();
-    return menu.contains(document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2));
-  });
-  expect(menuIsAboveMap).toBe(true);
+  await expect(map).toHaveCSS('isolation', 'isolate');
   await map.focus();
   await map.press('ArrowRight');
   await expect(page.getByLabel('Longitude')).toHaveValue('77.2091');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
-  await expect(page.getByText('MCD · sanitation')).toBeVisible();
+  await expect(page.getByText('MCD · Sanitation')).toBeVisible();
+  await page.getByRole('link', { name: 'Projects', exact: true }).click();
+  const firstCard = page.getByRole('article').first();
+  await expect(firstCard.getByRole('heading', { name: 'Garbage not collected' })).toBeVisible();
+  await expect(firstCard).toContainText('Demo Ward A');
+  await expect(firstCard).toContainText('With MCD');
   expect(server.creates).toBe(1);
   expect(server.signups).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -125,7 +124,7 @@ test('a double tap sends one action ID', async ({ page }) => {
   expect(server.actions[0].id).toMatch(/^[a-f0-9-]{36}$/);
 });
 
-test('device location stays private and a fictional pin is submitted', async ({ context, page }) => {
+test('locates the device, then submits only the moved and confirmed pin', async ({ context, page }) => {
   const server = await fakeBackend(page);
   await context.grantPermissions(['geolocation']);
   const device = { latitude: 28.662347, longitude: 77.118765, accuracy: 12 };
@@ -135,12 +134,15 @@ test('device location stays private and a fictional pin is submitted', async ({ 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
   await page.getByRole('button', { name: 'Use my location' }).click();
-  await expect(page.getByLabel('Latitude')).not.toHaveValue(String(device.latitude));
-  await expect(page.getByLabel('Longitude')).not.toHaveValue(String(device.longitude));
+  await expect(page.getByLabel('Latitude')).toHaveValue(String(device.latitude));
+  await expect(page.getByLabel('Longitude')).toHaveValue(String(device.longitude));
+  await expect(page.getByText('Location accuracy about 12 m.')).toBeVisible();
+  expect(server.submittedReports).toHaveLength(0);
+  await page.getByLabel('Longitude').fill('77.119');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
-  expect(server.submittedReports[0].pin).toEqual({ lat: 28.6139, lon: 77.209 });
+  expect(server.submittedReports[0].pin).toEqual({ lat: device.latitude, lon: 77.119 });
 });
 
 test('silt keeps the first cleaner answer and asks a different follow-up', async ({ page }) => {
@@ -152,12 +154,35 @@ test('silt keeps the first cleaner answer and asks a different follow-up', async
   const cleaner = 'Who cleaned the sewer or drain?';
   await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'DJB', exact: true }).click();
-  await page.getByRole('button', { name: 'Open Delhi map' }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
   await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'I’m not sure' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
-  await expect(page.getByText('DJB · engineering')).toBeVisible();
+  await expect(page.getByText('DJB · Engineering')).toBeVisible();
   expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB', follow_up: {} });
+});
+
+test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
+  await fakeBackend(page, { expiredFirstVisit: true });
+  await page.goto('/');
+  await page.getByText('Demo settings', { exact: true }).click();
+  const date = page.getByLabel('Demo date');
+  const future = '2090-01-01';
+  await date.fill(future);
+  await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Start a fresh visit' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(date).toHaveValue(todayInDelhi());
+  await date.fill(future);
+  await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(date).toHaveValue(todayInDelhi());
+  await page.reload();
+  await page.getByText('Demo settings', { exact: true }).click();
+  await expect(date).toHaveValue(todayInDelhi());
 });

@@ -27,6 +27,12 @@ main { padding-top: 1.4rem; padding-bottom: 6rem; }
 .demo-tools label { flex: 1 0 7rem; }
 .demo-tools button { flex: 0 0 auto; }
 .demo-tools + p { margin: .55rem 0 0; }
+.demo-row { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
+.demo-row p { margin: 0; }
+.role-picker { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.role-picker select { width: auto; }
+.demo-settings > summary { min-height: 36px; padding-block: .25rem; color: var(--accent); font-size: .85rem; }
+.frame-inner { padding-block: .65rem .3rem; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
 label { font-weight: 650; display: grid; gap: .2rem; font-size: .92rem; }

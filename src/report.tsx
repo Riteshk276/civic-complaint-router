@@ -1,3 +1,4 @@
+import { departmentLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { locate, type Pin } from '../supabase/functions/_shared/location';
@@ -49,7 +50,7 @@ export function Routing({ routing }: { routing: OwnershipResult }) {
     <h2>Routing result</h2>
     {routing.disposition === 'outside_coverage' ? <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>
       : routing.agencies.length === 0 ? <p>There isn’t enough information to assign an agency. Your report is saved.</p>
-        : <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {item.subDepartment}</li>)}</ul>}
+        : <ul>{routing.agencies.map(item => <li key={item.agency}>{item.agency} · {departmentLabel(item.subDepartment)}</li>)}</ul>}
     {routing.disposition === 'joint_inspection' && <p>These agencies need a joint inspection.</p>}
     {routing.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
     {routing.confidence && <p>Confidence · <strong>{routing.confidence}</strong></p>}

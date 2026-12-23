@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDemo } from './frame';
 import { freshVisit } from './backend';
 import { command, DemoError, errorMessage } from './requests';
 
@@ -51,6 +52,7 @@ export function useCommand<T>() {
 }
 
 export function RemoteError({ error, retry, onFresh = retry, fresh = true }: { error: unknown; retry?: () => void; onFresh?: () => void; fresh?: boolean }) {
+  const { resetDay } = useDemo();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<unknown>();
   if (!error) return null;
@@ -62,6 +64,7 @@ export function RemoteError({ error, retry, onFresh = retry, fresh = true }: { e
       setStartError(undefined);
       try {
         await freshVisit();
+        resetDay();
         onFresh?.();
       } catch (error) {
         setStartError(error);

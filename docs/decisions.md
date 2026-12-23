@@ -38,5 +38,7 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 - A confirmed report or job action keeps one request ID across retries. A completed photo upload is reused when the same image is retried. The browser redraws photos to JPEG before upload.
 - Public links use the hosted public projection with the Kolkata date. An owner can preview that same projection before creating a share link. The role selector is for fictional role-play.
 - Phone-size CI tests intercept the browser's fake Supabase origin. The hosted anonymous flow is checked separately.
-- Device geolocation checks Delhi coverage in memory. The map starts on the same fictional pin whether or not permission is granted. Submissions use the confirmed demo pin.
+- Visitors may use their own location. The app shows browser accuracy and lets the visitor edit or remove the pin. The device view uses a bundled Delhi outline so private coordinates do not drive tile requests. Only the confirmed pin is saved. Seven-day cleanup removes the exact pin, and shared timelines show the rounded location. Repository fixtures and screenshots remain fictional.
 - If intake already asked about the road or who cleaned a drain, the extra routing question asks whether a sign names an agency. A visitor who is unsure can keep the first answer.
+- The date stays forward-only between resets. Reset and starting a fresh visit return it to today's Kolkata date.
+- Vite reads the public browser connection from `.env.production` in both Cloudflare builds. The Projects list batches event loading and puts visitor reports before samples.
