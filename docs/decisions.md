@@ -31,15 +31,15 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 
 ## Stage 3B core screens
 
-- TanStack Router generates the route tree from `src/routes`. Cloudflare's single-page fallback serves deep links. The main menu covers Report, Projects, Agency desk and Closures.
-- The browser signs in anonymously when it first needs private data. Postgres access rules scope reads to that visitor. The existing domain functions project their job history, and the two hosted Edge Functions handle changes and public links.
+- TanStack Router generates the route tree from `src/routes`. Cloudflare's single-page fallback serves deep links. The original shared menu covered Report, Projects, Agency desk and Closures.
+- The original core screens used anonymous visitor sessions and direct owner reads. The 23 December decision below replaces those reads with server views.
 - A confirmed report or job action keeps one request ID across retries. A completed photo upload is reused when the same image is retried. The browser redraws photos to JPEG before upload.
-- Public links use the hosted public projection with the Kolkata date. An owner can preview that same projection before creating a share link. The role selector is for fictional role-play.
+- Public links use the hosted public projection with the Kolkata date. The citizen timeline includes the public history before creating a share link.
 - Phone-size CI tests intercept the browser's fake Supabase origin. The hosted anonymous flow is checked separately.
 - Visitors may use their own location. The app shows browser accuracy and lets the visitor edit or remove the pin. On 2026-12-23 the device and manual views switched to OpenStreetMap streets, centered on the pin. The map service receives tile requests for the approximate area being viewed. [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/). Only the confirmed pin is saved. Seven-day cleanup removes the exact pin, and shared timelines show the rounded location. Repository fixtures and screenshots remain fictional.
 - If intake already asked about the road or who cleaned a drain, the extra routing question asks whether a sign names an agency. A visitor who is unsure can keep the first answer.
 - The date stays forward-only between resets. Reset and starting a fresh visit return it to today's Kolkata date.
-- Vite reads the public browser connection from `.env.production` in both Cloudflare builds. The Projects list batches event loading and puts visitor reports before samples.
+- Vite reads the public browser connection from `.env.production` in both Cloudflare builds. My reports puts visitor reports before samples.
 
 
 ## Optional report sorting
@@ -49,3 +49,11 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 - The feature flag is off in default builds. Without a usable model or reply within six seconds, the screen uses catalog matches. The public catalog listed all three models on 23 December 2026. The DeepSeek prices had risen to $0.300 prompt and $1.200 completion per million tokens. The request caps now match the checked per-model prices.
 - Reserve both quotas inside one Postgres transaction, with a row lock for each Kolkata day. The site total contains no visitor data. Reset cannot restore quota. Removing the anonymous user deletes the visitor counter through its foreign key.
 - The evaluator uses invented agent cases and leaves holdouts out. It reports coverage, Hindi scores, elapsed time and actual usage cost when authorised later. It has only been typechecked.
+
+## Citizen and agency sides
+
+On 23 December 2026 the requester chose separate, tab-scoped Citizen and Agency screens. Edge Functions validate the anonymous visitor and send only the fields the selected side can use. Removing browser table and photo reads makes this true of the data sent over the network. There is no real login. Anyone using the demo can open both sides of their own copy. Real use would need verified agency accounts.
+
+The same decision routes garbage and construction debris to MCD Sanitation with ownership unconfirmed, including when a report or a site check names another agency. Outside coverage stays outside.
+
+Release in this order after approval. Deploy the Edge Functions, merge and check the new site, then apply the read-revocation migration. The previous site still reads directly.

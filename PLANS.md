@@ -81,3 +81,12 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Automatic routing release continuation | 2026-12-23 23:57 IST | 2026-12-24 00:10 IST |
 
 | Automatic routing release | 2026-12-24 00:15 IST | 2026-12-24 00:20 IST |
+
+| Citizen and agency sides | Recorded milestone (IST) |
+| --- | --- |
+| Part A entry and routes committed | 2026-12-24 00:44:56 |
+| Part B server views and access changes committed | 2026-12-24 00:58:04 |
+| Part C sanitation routing committed | 2026-12-24 00:58:30 |
+| Local verification and phone review recorded | 2026-12-24 01:01:23 |
+
+The live cutover awaits approval. Deploy the functions, merge and verify the site, then apply the new migration.

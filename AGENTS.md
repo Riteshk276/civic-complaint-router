@@ -10,7 +10,7 @@ Fixed rules choose the agency, confidence and fictional staff. AI sorts text and
 
 ## Stack and commands
 
-React, TanStack Router, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Cloudflare Workers static assets. The main menu has Report, Projects, Agency desk and Closures. Projects open a timeline, and shared links open a read-only public page. Ask before adding another service or large library.
+React, TanStack Router, Vite and TypeScript; vite-plugin-pwa; Supabase; Vitest; Playwright; Leaflet with OpenStreetMap; Cloudflare Workers static assets. The entry screen chooses Citizen or an agency desk. Citizen has Report, My reports and Closures. Agency has Desk and Closures. Only the Edge Functions read private tables and sign photos. Shared links open a read-only public page. Ask before adding another service or large library.
 
 - Setup: `npm ci`
 - Local development: `npm run dev`
