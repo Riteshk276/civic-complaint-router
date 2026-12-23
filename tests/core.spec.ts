@@ -43,6 +43,7 @@ test('reports at phone width when location permission is refused', async ({ page
   await map.press('ArrowRight');
   await expect(page.getByLabel('Longitude')).toHaveValue('77.2091');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'I’m not sure' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
   await expect(page.getByText('MCD · Sanitation')).toBeVisible();
@@ -84,6 +85,47 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
   await page.getByRole('button', { name: 'Fixed', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
   expect(server.actions.filter(action => action.type === 'pass')).toHaveLength(2);
+});
+
+test('a citizen sewer report reaches Confirmed fixed without anyone selecting an agency', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('The sewer is overflowing on our colony road.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Colony road', exact: true }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('DJB · Engineering')).toBeVisible();
+  const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
+  expect(server.submittedReports[0]).toMatchObject({ problem_type: 'sewer', road_type: 'colony' });
+
+  await page.getByRole('link', { name: 'Agency desk' }).click();
+  for (const [agency, kind] of [['DJB', 'sewer repair'], ['MCD', 'road rebuilding']]) {
+    await role(page, agency);
+    const card = page.getByRole('article').filter({ has: page.getByRole('link', { name: 'Open timeline' }) })
+      .filter({ has: page.locator('a[href="' + link + '"]') }).filter({
+        has: page.getByRole('heading', { name: kind, exact: true }),
+      });
+    await card.getByRole('button', { name: 'Accept', exact: true }).click();
+    await card.getByRole('button', { name: 'Start work', exact: true }).click();
+    if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
+    await card.getByLabel('Proof note').fill('Fictional repair completed and checked.');
+    await card.getByLabel('The work area and result were checked').check();
+    await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
+    await card.getByRole('button', { name: 'Confirm submit proof' }).click();
+    await role(page, 'Inspector');
+    await card.getByRole('button', { name: 'Pass check', exact: true }).click();
+    await expect(page.getByText(agency === 'DJB' ? 'Check passed. Now offered: road rebuilding to MCD.'
+      : 'Check passed. The citizen can now confirm the repair.')).toBeVisible();
+  }
+  await role(page, 'Citizen');
+  await page.goto(link!);
+  await expect(page.getByRole('img', { name: 'Completion proof photo' })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Fixed', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
 });
 
 test('DEMO07 stays with the Inspector until the broken pipe is recorded with proof', async ({ page }) => {
@@ -164,6 +206,7 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   expect(server.submittedReports).toHaveLength(0);
   await page.getByLabel('Longitude').fill('77.119');
   await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'I’m not sure' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
   expect(server.submittedReports[0].pin).toEqual({ lat: device.latitude, lon: 77.119 });

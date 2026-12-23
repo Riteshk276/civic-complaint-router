@@ -64,7 +64,14 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
       server.sorts.push(request.postDataJSON());
       return send(aiReply);
     }
+    if (url.pathname.startsWith('/storage/v1/object/sign/civic-photos/')) {
+      if (request.method() === 'POST') return send({ signedURL: '/object/sign/civic-photos/fictional-proof.png' });
+      return route.fulfill({ path: 'src/assets/sample-proof.png', contentType: 'image/png' });
+    }
     if (url.pathname === '/functions/v1/project-action') {
+      if (request.headers()['content-type']?.startsWith('multipart/form-data')) {
+        return send({ path: visitor + '/fictional-proof.jpg' });
+      }
       const input = request.postDataJSON();
       switch (input.kind) {
         case 'reset': return send({ reset: true });

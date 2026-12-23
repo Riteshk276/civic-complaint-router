@@ -90,9 +90,13 @@ const checks: Record<string, () => void> = {
     expect(passed(after)).toBe(after);
     expect(projectState(before, startDay).jobs[1].status).toBe('waiting');
   },
-  refuse_first: () => {
+  agency_reject: () => {
     const initial = sewerProject();
-    expect(draft(initial, legacyRefusal)).toMatchObject({ ok: false, history: initial });
+    const rejected = draft(initial, legacyRefusal);
+    expect(rejected).toMatchObject({ ok: false, history: initial });
+    expect(projectState(rejected.history, startDay)).toMatchObject({
+      status: 'open', jobs: [{ status: 'offered', agency: 'DJB' }, { status: 'waiting' }],
+    });
   },
   agency_close: () => {
     const ready = passed(submit(singleProject()));
@@ -428,4 +432,16 @@ it('requires the road type as part of the pipe repair check when the road type r
   expect(draft(ready, check).ok).toBe(false);
   const completed = send(ready, { ...check, roadType: 'pwd' });
   expect(projectState(completed, startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'PWD' });
+});
+
+it('opens the job matching the confirmed water source and preserves the road dependency', () => {
+  const history = createProject({
+    id: 'test', road: 'Demo Water Road', ward: 'Demo Ward A',
+    report: { problem_type: 'waterlogging', follow_up: { water_source: 'pipe' } },
+  }, startDay);
+  expect(projectState(history, startDay)).toMatchObject({
+    problemType: 'water_leak',
+    jobs: [{ status: 'offered', kind: 'pipe repair', agency: 'DJB', staffId: 'DJ02' },
+      { status: 'waiting', kind: 'road rebuilding' }],
+  });
 });

@@ -32,7 +32,7 @@ export function Frame() {
   return <DemoContext.Provider value={{ role, day, resetVersion, resetDay }}>
     <header className="frame-header">
       <div className="frame-inner">
-        <Link to="/" className="brand">Civic Complaint Router</Link>
+        <Link to="/" className="brand">CitySetu</Link>
         <div className="demo-row">
           <p className="demo-label">Demo with made-up data</p>
           {!shared && <label className="role-picker">View as<select value={role} onChange={event => setRole(event.target.value as Role)}>

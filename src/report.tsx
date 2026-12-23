@@ -1,3 +1,4 @@
+import samples from '../data/seed-projects.json';
 import { departmentLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -137,10 +138,11 @@ export function Report() {
 
   function sample() {
     setAiSuggestion(null);
-    setType('garbage');
-    setText('Garbage has not been collected beside the fictional Neem Lane crossing.');
+    const openingStory = samples[0];
+    setType(openingStory.problem_type);
+    setText(openingStory.citizen_words ?? '');
     setPin(delhiPin);
-    setClues({});
+    setClues({ road_type: openingStory.road_type });
     setArea('');
     setPhoto(null);
     submit.clear();

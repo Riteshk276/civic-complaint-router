@@ -33,6 +33,7 @@ interface RuleEvidence {
 }
 
 export interface OwnershipResult {
+  problemType?: string;
   agencies: readonly { agency: Agency; subDepartment: string }[];
   confidence: Confidence | null;
   rules: readonly RuleEvidence[];
@@ -227,12 +228,12 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   let disposition: Disposition = 'offer';
   if (confidence === null) disposition = 'outside_coverage';
   else if (confidence === 'Unsure') {
-    if (evidence.id === 'R08') disposition = 'offer_unconfirmed';
-    else if (!input.follow_up) disposition = 'ask';
+    if (!input.follow_up) disposition = 'ask';
     else if (agencies.length === 2) disposition = 'site_check';
     else disposition = agencies.length === 1 ? 'offer_unconfirmed' : 'unresolved';
   }
   return {
+    problemType: selected === waterRoute ? refinedType : undefined,
     agencies: agencies.map(agency => ({ agency, subDepartment: subDepartment(agency, clues.problem_type) })),
     confidence, rules: [evidence], reason: evidence.reason,
     nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null, disposition,

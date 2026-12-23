@@ -80,7 +80,7 @@ async function upload(visitor, bytes = png, type = 'image/png') {
 
 async function confirmed(visitor, report = {}, requestId = randomUUID()) {
   return account(visitor, { kind: 'create', confirmed: true, requestId, report: {
-    problem_type: 'silt', text: 'Made-up private words', pin: { lat: 28.61427, lon: 77.20418 },
+    problem_type: 'silt', text: 'Made-up private words', pinConfirmed: true, pin: { lat: 28.61427, lon: 77.20418 },
     follow_up: { cleaned_by: 'MCD' }, ...report,
   } });
 }
@@ -144,7 +144,7 @@ test('a concurrent duplicate and a sequential retry open the next job exactly on
 test('wrong agency is refused even when the payload claims the assigned agency', async () => {
   const [one] = visitors;
   const project = await findSeed(one, 'DEMO01');
-  await action(one, project, 'agency-pwd', 'accept', { actor: 'MCD', agency: 'MCD' }, 409);
+  await action(one, project, 'agency-pwd', 'accept', { actor: 'DJB', agency: 'DJB' }, 409);
 });
 
 test('server ignores browser ward, agency and staff and classifies the pin', async () => {
@@ -197,16 +197,18 @@ test('uploads reject oversized, non-image and mislabeled files', async () => {
   assert.equal((await upload(one, Buffer.from('not an image'))).status, 415);
 });
 
-test('DEMO01 runs through Not ours, two checks and Fixed', async () => {
+test('DEMO01 starts at DJB and reaches citizen confirmation through two checks', async () => {
   const [one] = visitors;
   const project = await findSeed(one, 'DEMO01');
-  const result = await action(one, project, 'agency-mcd', 'refuse', { target: 'DJB',
-    correctedType: 'sewer', reasonCode: 'different_asset', reason: 'Fictional sewer' });
-  assert.equal(result.state.problemType, 'sewer');
+  const original = await rows(one, 'reports', { project_id: project.id });
+  assert.equal(original[0].confirmed_type, 'sewer');
+  const offered = await rows(one, 'events', { project_id: project.id });
+  assert.deepEqual(offered.filter(row => row.payload.type === 'offered').map(row => row.payload.agency), ['DJB']);
+  await action(one, project, 'agency-djb', 'refuse', { target: 'MCD', reason: 'Fictional attempt' }, 400);
   for (const [role, suffix] of [['agency-djb', '-J1'], ['agency-mcd', '-J2']]) {
     const jobId = project.id + suffix;
     await action(one, project, role, 'accept', { jobId });
-    await action(one, project, role, 'start', { jobId });
+    await action(one, project, role, 'start', { jobId, correctedType: suffix === '-J1' ? 'sewer' : undefined });
     await action(one, project, role, 'submit', { jobId, proof });
     await action(one, project, 'inspector', 'pass', { jobId });
   }

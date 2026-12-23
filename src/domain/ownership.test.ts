@@ -150,6 +150,7 @@ it('uses useful follow-up answers and keeps the fallback when the answer is unkn
   });
   expect(findAgency({ problem_type: 'waterlogging', follow_up: { water_source: "I'm not sure" } }).disposition).toBe('site_check');
   for (const problem_type of ['garbage', 'debris']) {
-    expect(findAgency({ problem_type })).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
+    expect(findAgency({ problem_type })).toMatchObject({ disposition: 'ask', nextQuestion: expect.any(String) });
+    expect(findAgency({ problem_type, follow_up: {} })).toMatchObject({ disposition: 'offer_unconfirmed', nextQuestion: null });
   }
 });

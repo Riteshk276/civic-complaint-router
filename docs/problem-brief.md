@@ -35,7 +35,7 @@ The ten demo types are blocked or overflowing sewer; sewage or silt left on the 
 ## In scope
 
 - **Coverage** — Delhi only, with MCD, DJB and PWD. Show a clear outside-coverage message for NDMC, Delhi Cantonment Board, DDA and any other unsupported jurisdiction.
-- **Report** — A mobile-friendly flow takes a sample photo, the resident's description and a few answers. Fixed rules return the probable agency, the reason and a confidence level of Confident, Likely or Unsure. An Unsure result triggers one more question. If it stays Unsure, the first job is a joint inspection by the two possible agencies.
+- **Report** — A mobile-friendly flow takes a sample photo, the resident's description and a few answers. Fixed rules return the probable agency, the reason and a confidence level of Confident, Likely or Unsure. An Unsure result triggers one more question. With two candidates, the Inspector checks the site and the job stays unassigned until the facts resolve it.
 - **Handover** — Each accepted report becomes a project with ordered jobs. A passed check of completion proof opens the next job automatically. The project records who is responsible for restoring the road.
 - **Tracking** — The public timeline shows completed steps, the current step, the responsible agency or agencies and any job that is late.
 - **Overlap and closures** — Warn when another underground job is planned on the same road. Make a sample CIFS road-closure feed available for the demo.
@@ -64,8 +64,10 @@ These are checks for later stages. Stage 1 defines them.
 
 1. Across eight made-up projects, exercise the ten report types across the seed projects and additional test cases, all three confidence levels, both road restoration arrangements, a late job, a same-road conflict and a closure. Include an outside-coverage check in the demo.
 2. Repeating the same structured report gives the same route, confidence and reason. Width or shape alone cannot produce a Confident assignment. A known outside-coverage location shows the coverage message and creates no assigned work.
-3. For an ambiguous in-scope report, the app asks one extra question. If the answer leaves the route Unsure, the first job names both candidate agencies for joint inspection.
+3. For an ambiguous in-scope report, the app asks one extra question. With one candidate, fixed rules offer the job with ownership unconfirmed. With two, the Inspector sees the candidates and records site facts and proof.
 4. An unfinished job or a completion missing proof leaves the next job closed. Valid completion opens the next job once, with the project-specific agency. The public timeline shows the change and marks only open jobs past their due date as late.
 5. A second planned underground job on the same road produces a warning. A job on a different road produces no same-road warning.
 6. Sample closures can be parsed and match the required fields and relevant rules in the Waze CIFS documentation. The demo submits no data to agencies or map companies.
 7. On a phone-sized screen, a resident can add the sample photo, submit the sample report and find the current owner and late jobs. Agent drafts use only the report and recorded progress, and the agent cannot assign work or change its status.
+
+On 2026-12-23 the requester decided that only fixed rules can route work. Agencies accept jobs, record what they find, and submit proof. A passing check still opens the next eligible job automatically.

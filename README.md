@@ -1,4 +1,4 @@
-# Civic Complaint Router
+# CitySetu
 
 A mobile demo for fictional Delhi civic complaints. Describe a problem in Hindi, English or mixed words. The app suggests a type for you to confirm. Fixed rules route work to a demo agency. The agency uploads proof, an inspector checks the repair, and the citizen confirms whether it is fixed. Projects has eight samples and your own reports. Shared links show a read-only public summary.
 

@@ -198,7 +198,7 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
     roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
   const reading = findAgency(report, assets);
   const agency = reading.agencies[0]?.agency;
-  const type = report.problem_type;
+  const type = reading.problemType ?? report.problem_type;
   const problemType = isProblemType(type) ? type : 'something_else';
   const canOpen = reading.disposition === 'offer' || reading.disposition === 'offer_unconfirmed';
   const canInspect = reading.disposition === 'site_check';

@@ -48,6 +48,24 @@ try {
   await sql(`insert into auth.users select ('10000000-0000-0000-0000-' || lpad(i::text,12,'0'))::uuid
     from generate_series(1,12) as i;`);
 
+  // Exercise the same transaction used for a correction or a check and its following offer.
+  const batch = JSON.stringify([{ type: 'passed', jobId: 'demo-J1' },
+    { type: 'offered', jobId: 'demo-J2', agency: 'MCD' }]);
+  for (const [project, requests, expected] of [
+    [id(30), [id(40), id(40)], ['duplicate', 'saved']],
+    [id(31), [id(41), id(42)], ['retry', 'saved']],
+  ]) {
+    const fixture = JSON.stringify([{ id: project, requestId: project, road: 'Demo Test Road',
+      problemType: 'sewer', text: 'Fictional report', answers: {}, history: [{ type: 'created' }] }]);
+    await sql(`set role service_role; select public.civic_create('${id(1)}', '${fixture}');`);
+    const append = request => sql(`begin; set local role service_role;
+      select public.civic_append('${id(1)}', '${project}', '${request}', 1, '${batch}');
+      select from pg_sleep(0.2); commit;`).then(output => output.split('\n')[0]);
+    assert.deepEqual((await Promise.all(requests.map(append))).sort(), expected);
+    assert.equal(await sql(`select count(*) from public.events where project_id = '${project}' and payload->>'type' = 'offered';`), '1');
+  }
+  console.log('PASS simultaneous retries and distinct stale requests each saved one offer.');
+
   for (const role of ['anon', 'authenticated']) {
     await assert.rejects(sql(`set role ${role}; select public.civic_reserve_report_sort('${id(1)}');`), /permission denied/);
     await assert.rejects(sql(`set role ${role}; select * from civic_internal.report_sort_site_daily;`), /permission denied/);
