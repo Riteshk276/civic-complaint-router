@@ -103,3 +103,15 @@ The sides cutover was approved and completed on 24 December 2026. The functions 
 | Test visit reset and visitors deleted | By 2026-12-24 09:32:43 |
 
 The first evaluation failed 16/19 and was restored. The retry passed 18/19 with A17 and A18 correct, 18 Gemini answers and zero timeouts. The live site checks and cleanup are recorded in [the release check](evidence/results/03b-3-live-site.md); OpenRouter was not tested live.
+
+### Stage 3E Delhi rules (24 December 2026, IST)
+
+| Milestone | Actual time |
+| --- | --- |
+| Fast-forwarded main to 06edbdd | 13:10:53 |
+| Step 1 committed, Delhi routing and digging | 13:14:54 |
+| Step 2 committed, linked jobs | 13:17:21 |
+| Step 3 committed, whole-report check and reopening | 13:20:36 |
+| Step 4 committed, earlier findings, maps and photos | 13:27:27 |
+
+The 360 px test produced [the Inspector’s linked order](evidence/screenshots/03e-linked-parts-phone.png) and [the whole-report check](evidence/screenshots/03e-whole-check-phone.png). [PR #28](https://github.com/Riteshk276/civic-complaint-router/pull/28)

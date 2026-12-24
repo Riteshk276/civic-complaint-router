@@ -30,3 +30,4 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3B sides release and continuation](evidence/prompts/03b-2e-release-sides.md)
 
 - [Stage 3B Gemini-first decision, continuation and live retry](evidence/prompts/03b-3-gemini-first.md)
+- [Stage 3E Delhi routing, linked jobs and whole-report checks](evidence/prompts/03e-delhi-rules.md)
