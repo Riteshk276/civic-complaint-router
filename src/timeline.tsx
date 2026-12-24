@@ -1,25 +1,16 @@
 import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { backend, type PrivateProject, type PublicProject } from './backend';
-import { findAgency } from './domain/ownership';
-import { projectState, publicProject, type ProjectHistory } from './domain/handover';
+import { backend, type PublicProject } from './backend';
+import type { CitizenView } from './domain/side-views';
 import { useDemo } from './frame';
-import { departmentLabel, JobProgress, PrivatePhoto, ProjectProgress, ProofView } from './project-ui';
+import { departmentLabel, JobProgress, ProjectProgress, ProofView } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
 import { Routing } from './report';
 import { problemName } from './suggest';
 
 export function Timeline({ id }: { id: string }) {
-  const { role } = useDemo();
-  return role === 'Public' ? <PublicPreview id={id} /> : <PrivateTimeline id={id} />;
-}
-
-function PublicPreview({ id }: { id: string }) {
-  const view = useResource(id, () => backend.preview(id));
-  if (view.loading) return <p role="status">Loading public timeline…</p>;
-  if (view.error) return <RemoteError error={view.error} retry={view.reload} />;
-  return view.data ? <PublicTimeline project={view.data} /> : <ProjectMissing />;
+  return <PrivateTimeline id={id} />;
 }
 
 export function Shared({ token }: { token: string }) {
@@ -41,34 +32,56 @@ function PublicTimeline({ project }: { project: PublicProject }) {
 }
 
 function ProjectMissing() {
-  return <section><h1>Project not found</h1><p>This project is unavailable in your demo visit.</p><Link to="/projects">Back to Projects</Link></section>;
+  return <section><h1>Project not found</h1><p>This project is unavailable in your demo visit.</p><Link to="/citizen/reports">Back to My reports</Link></section>;
 }
 
 function PrivateTimeline({ id }: { id: string }) {
-  const { day, role } = useDemo();
-  const result = useResource(id, () => backend.project(id));
+  const { day } = useDemo();
+  const result = useResource(id + day, () => backend.project(id, day));
   if (result.loading) return <p role="status">Loading project timeline…</p>;
   if (result.error) return <RemoteError error={result.error} retry={result.reload} />;
   if (!result.data) return <ProjectMissing />;
   const project = result.data;
-  const state = projectState(project.history, day);
-  const view = { ...publicProject(project.history, day), location: project.public_location };
+  const view = project.timeline;
   return <section className="stack">
-    <div><p className="small muted">{project.seed_key ? project.seed_key + ' · Sample project' : 'Project timeline'}</p>
-      <h1>{problemName(state.problemType)}</h1><p>{project.road}</p></div>
+    <div><p className="small muted">{project.sample ? project.sample + ' · Sample project' : 'Project timeline'}</p>
+      <h1>{problemName(view.problemType)}</h1><p>{view.road}</p></div>
     <ProjectProgress project={view} />
-    {state.status === 'awaiting_citizen' && role === 'Citizen' &&
-      <CitizenCheck key={id} project={project} day={day} reload={result.reload} />}
+    {view.status === 'awaiting_citizen' && <CitizenCheck key={id} project={project} day={day} reload={result.reload} />}
+    {view.status !== 'awaiting_citizen' && project.passedProof.length > 0 && <details className="card">
+      <summary>Checked work</summary><CheckedProof project={project} />
+    </details>}
     {project.report && <details className="card">
       <summary>Original report</summary>
-      {project.report.private_text && <p>{project.report.private_text}</p>}
-      {project.report.photo_path && <PrivatePhoto path={project.report.photo_path} alt="Photo attached to the original report" />}
-      <Routing routing={findAgency(project.report.answers)} />
+      {project.report.text && <p>{project.report.text}</p>}
+      {project.report.pin && <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}</p>}
+      {project.report.photo && <img className="photo" src={project.report.photo} alt="Photo attached to the original report" />}
+      {project.report.answers && <ReportAnswers answers={project.report.answers} />}
+      {project.routing && <Routing routing={project.routing} />}
     </details>}
     <Jobs project={view} />
-    <History project={view} history={project.history} seed={Boolean(project.seed_key)} />
-    <SharePanel key={id} id={id} initial={project.share_token} problem={problemName(state.problemType)} />
+    <History project={view} />
+    <SharePanel key={id} id={id} initial={project.shareToken} problem={problemName(view.problemType)} />
   </section>;
+}
+
+function ReportAnswers({ answers }: { answers: NonNullable<NonNullable<CitizenView['report']>['answers']> }) {
+  const facts = [
+    ['Area', answers.area],
+    ['Kind of road', answers.follow_up?.road_type ?? answers.road_type],
+    ['Water source', answers.follow_up?.water_source ?? answers.water_source],
+    ['Who cleaned the drain', answers.follow_up?.cleaned_by ?? answers.cleaned_by],
+    ['Agency named on a sign or record', answers.follow_up?.agency ?? answers.sign_agency],
+    ['Cover shape', answers.cover_shape],
+  ];
+  return <dl className="facts">{facts.map(([label, value]) => typeof value === 'string' && value
+    ? <div key={String(label)}><dt>{String(label)}</dt><dd>{value}</dd></div> : null)}</dl>;
+}
+
+function CheckedProof({ project }: { project: CitizenView }) {
+  return project.passedProof.map(proof => <article key={proof.jobId}>
+    <h3 className="capitalize">{proof.kind}</h3><ProofView proof={proof} />
+  </article>);
 }
 
 function Jobs({ project }: { project: PublicProject }) {
@@ -78,35 +91,29 @@ function Jobs({ project }: { project: PublicProject }) {
   </article>)}</section>;
 }
 
-function History({ project, history, seed = false }: { project: PublicProject; history?: ProjectHistory; seed?: boolean }) {
+export function PublicHistory({ events, jobs }: { events: PublicProject['history']; jobs?: PublicProject['jobs'] }) {
   return <section><h2>History</h2><ol className="history">
-    {project.history.map((event, index) => {
-      const full = history?.[index];
-      const move = full?.type === 'transferred'
-        ? [full.fromAgency, full.jobs.find(job => job.id === full.jobId)?.agency].filter(Boolean).join(' → ')
-        : null;
-      const reason = full && 'reason' in full ? full.reason : event.reason;
-      const finding = full && 'finding' in full ? full.finding : undefined;
-      const job = project.jobs.find(item => item.id === event.jobId);
+    {events.map((event, index) => {
+      const job = jobs?.find(item => item.id === event.jobId);
       return <li key={index}><p className="small muted">
         <time dateTime={event.day}>{dateLabel(event.day)}</time>{event.agency && ' · ' + event.agency}
         {event.subDepartment && ' · ' + departmentLabel(event.subDepartment)}{event.post && ' · ' + event.post}
-      </p><strong>{move ? 'Job moved · ' + move : event.label}</strong>
+      </p><strong>{event.label}</strong>
         {job && <p className="capitalize">{job.kind}</p>}
-        {reason && <p>Reason · {reason}</p>}
-        {finding && <details><summary>Private site evidence</summary>
-          <p>{problemName(finding.problemType)}</p><ProofView proof={finding.proof} seed={seed} />
-        </details>}
+        {event.reason && <p>Reason · {event.reason}</p>}
       </li>;
     })}
   </ol></section>;
 }
 
-function CitizenCheck({ project, day, reload }: { project: PrivateProject; day: string; reload: () => void }) {
+function History({ project }: { project: PublicProject }) {
+  return <PublicHistory events={project.history} jobs={project.jobs} />;
+}
+
+function CitizenCheck({ project, day, reload }: { project: CitizenView; day: string; reload: () => void }) {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
-  const state = projectState(project.history, day);
   function save(type: 'fixed' | 'not_fixed') {
     void action.run(id => backend.action(project.id, day, {
       id, type, actor: 'Citizen', ...(type === 'not_fixed' ? { reason, reasonCode: 'problem_remains' as const } : {}),
@@ -114,11 +121,10 @@ function CitizenCheck({ project, day, reload }: { project: PrivateProject; day: 
   }
   return <section className="card stack">
     <div><h2>Has it been fixed?</h2><p>All work passed inspection. Look at the proof before you respond.</p></div>
-    {state.jobs.map(job => job.proof && <article key={job.id}>
-      <h3 className="capitalize">{job.kind}</h3><ProofView proof={job.proof} seed={Boolean(project.seed_key)} />
-    </article>)}
+    <CheckedProof project={project} />
     <RemoteError error={action.error} onFresh={reload} />
     {declining ? <form className="stack" onSubmit={event => { event.preventDefault(); if (reason.trim()) save('not_fixed'); }}>
+      <p>Your reason is shared with the agency that gets the job back and the Inspector. Please leave out names and phone numbers.</p>
       <label>Why is it still a problem?<textarea required maxLength={2000} value={reason} disabled={action.busy}
         onChange={event => { action.clear(); setReason(event.target.value); }} /></label>
       <div className="actions">

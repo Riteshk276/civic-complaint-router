@@ -1,0 +1,218 @@
+import { deepEqual, equal, ok } from 'node:assert/strict';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
+import { applyAction, createProject, type Action, type ProjectHistory } from '../../../src/domain/handover.ts';
+import { pickStaff, staffById } from '../../../src/domain/ownership.ts';
+import { handlePublicData } from '../public-data/handler.ts';
+import { demoDay } from './input.ts';
+import { handleProjectAction } from './handler.ts';
+
+const visitor = '10000000-0000-0000-0000-000000000001';
+const other = '10000000-0000-0000-0000-000000000002';
+const projectId = '20000000-0000-0000-0000-000000000001';
+const missingId = '20000000-0000-0000-0000-000000000099';
+const share = 'a'.repeat(64);
+const day = demoDay();
+const j1 = projectId + '-J1';
+const j2 = projectId + '-J2';
+const words = 'PrivateCitizenZebra';
+const privateAnswer = 'PrivateAnswerZebra';
+const privatePin = '28.621234';
+const privateNote = 'PrivateDjbNoteZebra';
+const privateChecklist = 'PrivateDjbCheckZebra';
+const privateInspector = 'PrivateInspectorZebra';
+const privateMcdNote = 'PrivateMcdNoteZebra';
+const reportPhoto = 'PrivateReportPhotoZebra';
+const djbPhoto = 'PrivateDjbPhotoZebra';
+const mcdPhoto = 'PrivateMcdPhotoZebra';
+const pwdPhoto = 'PrivatePwdPhotoZebra';
+const privatePwdNote = 'PrivatePwdNoteZebra';
+const djb = pickStaff('DJB', 'engineering', 'sewer', 'Demo Ward A')!;
+const mcd = pickStaff('MCD', 'engineering', 'road_damage', 'Demo Ward A')!;
+const pwd = pickStaff('PWD', 'engineering', 'road_damage', 'Demo Ward A')!;
+function staffMarkers(staff: typeof djb) {
+  const escalation = staffById(staff.reports_to)!;
+  return [staff.name, staff.demo_contact_code, escalation.name, escalation.demo_contact_code];
+}
+const markers = [words, privateAnswer, privatePin, privateNote, privateChecklist, privateInspector, privateMcdNote, reportPhoto,
+  djbPhoto, mcdPhoto, pwdPhoto, privatePwdNote, ...staffMarkers(djb), ...staffMarkers(mcd), ...staffMarkers(pwd), share];
+
+function apiFixture(roadType: 'colony' | 'pwd' = 'colony') {
+  const answers = { problem_type: 'sewer', coverage: 'inside', road_type: roadType, cover_shape: privateAnswer };
+  const project = { id: projectId, visitor_id: visitor, seed_key: null, share_token: share,
+    public_location: { lat: 28.62, lon: 77.2 }, created_at: day };
+  const report = { project_id: projectId, visitor_id: visitor, private_text: words,
+    exact_pin: { lat: Number(privatePin), lon: 77.201234 }, photo_path: visitor + '/01', answers };
+  let history = createProject({ id: projectId, road: 'Fictional Road', ward: 'Demo Ward A', report: answers }, day);
+  function act(action: Omit<Action, 'id'>) {
+    const result = applyAction(history, { ...action, id: 'fixture-' + history.length }, day);
+    if (!result.ok) throw new Error(result.reason);
+    history = result.history;
+  }
+  const signed: string[] = [];
+  const db = createClient('https://civic-test.example', 'mock-service-key', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (input, init) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      if (url.pathname === '/auth/v1/user') {
+        const token = request.headers.get('Authorization');
+        if (token !== 'Bearer fixture-owner' && token !== 'Bearer fixture-other') return Response.json({}, { status: 401 });
+        return Response.json({ id: token === 'Bearer fixture-owner' ? visitor : other, is_anonymous: true,
+          created_at: new Date().toISOString() });
+      }
+      const tables: Record<string, object[]> = {
+        '/rest/v1/projects': [project], '/rest/v1/reports': [report],
+        '/rest/v1/events': history.map((payload, index) => ({ payload, step: index + 1,
+          request_id: payload.requestId ?? null, project_id: projectId, visitor_id: visitor })),
+      };
+      const rows = tables[url.pathname];
+      if (rows) {
+        const matches = rows.filter(row => Array.from(url.searchParams).every(([field, filter]) => {
+          if (filter.startsWith('eq.')) return row[field as keyof typeof row] === filter.slice(3);
+          if (filter.startsWith('gt.')) return Number(row[field as keyof typeof row]) > Number(filter.slice(3));
+          return true;
+        }));
+        return Response.json(request.headers.get('Accept') === 'application/vnd.pgrst.object+json' ? matches[0] ?? null : matches);
+      }
+      const prefix = '/storage/v1/object/sign/civic-photos/';
+      if (url.pathname.startsWith(prefix)) {
+        const photo = url.pathname.slice(prefix.length);
+        signed.push(photo);
+        deepEqual(await request.json(), { expiresIn: 300 });
+        const label = [reportPhoto, djbPhoto, mcdPhoto, pwdPhoto][Number(photo.split('/').at(-1)) - 1];
+        return Response.json({ signedURL: '/object/sign/civic-photos/' + label + '?token=fake' });
+      }
+      if (url.pathname === '/rest/v1/rpc/civic_append') {
+        const body = await request.json();
+        equal(body.p_visitor, visitor);
+        equal(body.p_project, projectId);
+        equal(body.p_step, history.length);
+        history = [...history, ...body.p_events] as ProjectHistory;
+        return Response.json('saved');
+      }
+      if (url.pathname === '/rest/v1/rpc/civic_create') {
+        equal((await request.json()).p_visitor, visitor);
+        return Response.json([projectId]);
+      }
+      throw new Error('Unexpected request ' + url.pathname);
+    } },
+  });
+  return {
+    signed, act,
+    submit(actor: 'DJB' | 'MCD' | 'PWD') {
+      const jobId = actor === 'DJB' ? j1 : j2;
+      const photos = { DJB: '/02', MCD: '/03', PWD: '/04' };
+      const notes = { DJB: privateNote, MCD: privateMcdNote, PWD: privatePwdNote };
+      const proof = {
+        note: notes[actor],
+        photo: visitor + photos[actor],
+        checklist: [actor === 'DJB' ? privateChecklist : 'Road checked'],
+      };
+      act({ type: 'accept', actor, jobId });
+      act({ type: 'start', actor, jobId, correctedType: actor === 'DJB' ? 'sewer' : undefined });
+      act({ type: 'submit', actor, jobId, proof });
+    },
+    request(input: Record<string, unknown>, token = 'fixture-owner') {
+      return handleProjectAction(new Request('https://civic-test.example/functions/v1/project-action', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ day, ...input }),
+      }), () => db);
+    },
+    shared() {
+      return handlePublicData(new Request('https://civic-test.example/functions/v1/public-data/' + share), () => db);
+    },
+  };
+}
+
+async function check(reply: Response, expected: readonly string[]) {
+  equal(reply.status, 200);
+  equal(reply.headers.get('cache-control'), 'no-store');
+  const text = await reply.text();
+  for (const marker of markers) equal(text.includes(marker), expected.includes(marker), marker);
+  return JSON.parse(text);
+}
+
+Deno.test('complete Edge replies allowlist all sides, including signed photos and shared output', async () => {
+  const fixture = apiFixture();
+  fixture.submit('DJB');
+  fixture.act({ type: 'fail', actor: 'Inspector', jobId: j1, reason: privateInspector });
+  fixture.act({ type: 'start', actor: 'DJB', jobId: j1 });
+  fixture.act({ type: 'submit', actor: 'DJB', jobId: j1,
+    proof: { note: privateNote, photo: visitor + '/02', checklist: [privateChecklist] } });
+  const view = (side: string, address: Record<string, string> = {}) =>
+    fixture.request({ kind: 'view', side, ...address });
+  const citizen = [words, privateAnswer, privatePin, reportPhoto, share];
+  const djbStaff = staffMarkers(djb);
+  const mcdStaff = staffMarkers(mcd);
+  const djbProof = [djbPhoto, privateNote, privateChecklist];
+  await check(await view('citizen'), []);
+  await check(await view('citizen', { projectId }), citizen);
+  await check(await view('djb', { jobId: j1 }), [...djbStaff, ...djbProof, privatePin, reportPhoto]);
+  const waiting = await check(await view('mcd', { jobId: j2 }), []);
+  deepEqual(waiting.actions, []);
+  await check(await view('pwd'), []);
+  const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto]);
+  deepEqual(checkView.actions, ['pass', 'fail']);
+  const beforePublic = fixture.signed.length;
+  await check(await fixture.shared(), []);
+  equal(fixture.signed.length, beforePublic);
+
+  const pass = { kind: 'action', side: 'inspector', role: 'inspector', projectId,
+    action: { id: '30000000-0000-0000-0000-000000000001', jobId: j1, type: 'pass' } };
+  const passReply = await check(await fixture.request(pass), []);
+  deepEqual(passReply, { view: null, nextStep: 'Check passed. Now offered: road rebuilding to MCD.' });
+  deepEqual(await check(await fixture.request(pass), []), passReply);
+  fixture.submit('MCD');
+  await check(await view('djb'), [...djbStaff, ...djbProof]);
+  await check(await view('mcd'), [...mcdStaff, mcdPhoto, privateMcdNote, privatePin, reportPhoto]);
+  await check(await view('inspector'), [mcdPhoto, privateMcdNote, privatePin, reportPhoto]);
+  await check(await view('citizen', { projectId }), [...citizen, djbPhoto, privateChecklist]);
+  await check(await fixture.shared(), []);
+  const createReply = await check(await fixture.request({
+    kind: 'create', side: 'citizen', confirmed: true, requestId: '30000000-0000-0000-0000-000000000003',
+    report: { problem_type: 'sewer', text: words },
+  }), [...citizen, djbPhoto, privateChecklist]);
+  deepEqual(Object.keys(createReply).sort(), ['nextStep', 'view']);
+
+  const pwdFixture = apiFixture('pwd');
+  pwdFixture.submit('DJB');
+  pwdFixture.act({ type: 'pass', actor: 'Inspector', jobId: j1 });
+  pwdFixture.submit('PWD');
+  await check(await pwdFixture.request({ kind: 'view', side: 'pwd' }),
+    [...staffMarkers(pwd), pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
+  await check(await pwdFixture.request({ kind: 'view', side: 'mcd' }), []);
+  await check(await pwdFixture.request({ kind: 'view', side: 'inspector' }),
+    [pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
+});
+
+Deno.test('the Edge replies conceal another visitor and other desks behind the same 404', async () => {
+  const fixture = apiFixture();
+  fixture.submit('DJB');
+  for (const side of ['citizen', 'djb', 'mcd', 'pwd', 'inspector']) {
+    const key = side === 'citizen' ? 'projectId' : 'jobId';
+    const suffix = side === 'citizen' ? '' : '-J1';
+    const request = (id: string, token?: string) => fixture.request({ kind: 'view', side, [key]: id + suffix }, token);
+    const invisible = await request(projectId, 'fixture-other');
+    const nonexistent = await request(missingId);
+    equal(invisible.status, 404);
+    equal(nonexistent.status, 404);
+    deepEqual(await invisible.json(), await nonexistent.json());
+    deepEqual(await (await fixture.request({ kind: 'view', side }, 'fixture-other')).json(), []);
+  }
+  const wrongDesk = await fixture.request({ kind: 'view', side: 'pwd', jobId: j1 });
+  equal(wrongDesk.status, 404);
+  const privateBody = await wrongDesk.json();
+  deepEqual(privateBody, await (await fixture.request({ kind: 'view', side: 'pwd', jobId: missingId + '-J1' })).json());
+  equal((await fixture.request({ kind: 'view', side: 'citizen' }, 'invalid')).status, 401);
+  equal((await fixture.request({ kind: 'view', side: 'citizen', day: '2026-02-30' })).status, 400);
+  const action = { id: '30000000-0000-0000-0000-000000000002', jobId: j1, type: 'accept' };
+  for (const [side, role, type, status] of [
+    ['citizen', 'agency-djb', 'accept', 403], ['djb', 'citizen', 'fixed', 403],
+    ['djb', 'agency-pwd', 'accept', 403], ['pwd', 'agency-pwd', 'accept', 404],
+    ['djb', 'agency-djb', 'refuse', 400],
+  ] as const) {
+    equal((await fixture.request({ kind: 'action', side, role, projectId, action: { ...action, type } })).status, status);
+  }
+  const otherWrite = await fixture.request({ kind: 'action', side: 'djb', role: 'agency-djb', projectId, action }, 'fixture-other');
+  equal(otherWrite.status, 404);
+  ok(fixture.signed.length === 0);
+});

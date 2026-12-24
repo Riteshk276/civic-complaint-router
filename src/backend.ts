@@ -1,27 +1,14 @@
 import type { Session } from '@supabase/supabase-js';
 import type { Pin } from '../supabase/functions/_shared/location';
-import { publicProject, type Action, type ProjectHistory, type projectState } from './domain/handover';
-import { todayInDelhi } from './demo-date';
-import type { OwnershipResult, ReportClues, Ward } from './domain/ownership';
+import type { Action } from './domain/handover';
+import { readSide } from './demo-side';
+import type { CitizenSummary, CitizenView, Desk, DeskView, PublicView } from './domain/side-views';
+import type { ReportClues } from './domain/ownership';
 import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
 import { DemoError, responseData } from './requests';
 
-export type PublicProject = ReturnType<typeof publicProject> & { location: Pin | null };
-export type ProjectState = ReturnType<typeof projectState>;
-export type Project = {
-  id: string;
-  road: string;
-  seed_key: string | null;
-  public_location: Pin | null;
-  share_token: string | null;
-};
-export type ReportRow = {
-  private_text: string;
-  exact_pin: Pin | null;
-  photo_path: string | null;
-  answers: ReportClues;
-};
-export type PrivateProject = Project & { history: ProjectHistory; report: ReportRow | null };
+export type PublicProject = PublicView;
+type MutationReply<T> = { view: T; nextStep: string };
 export type ConfirmedReport = ReportClues & {
   problem_type: string;
   text: string;
@@ -100,97 +87,44 @@ export function prepareVisit() {
   return starting;
 }
 
-export async function resetVisit() {
+export async function resetVisit(reseed = true) {
   if (starting) await starting;
   const current = await session();
   if (current) {
     await send('project-action', current, { kind: 'reset' });
     seededVisitor = undefined;
   }
-  await prepareVisit();
+  if (reseed) await prepareVisit();
 }
 
 export async function freshVisit() {
   const { error } = await (await database()).auth.signOut({ scope: 'local' });
   if (error) throw error;
   seededVisitor = undefined;
-  await prepareVisit();
+  if (readSide()) await prepareVisit();
 }
 
 async function mutate<T>(input: object) {
+  const side = readSide();
+  if (!side) throw new DemoError(403, 'Choose a side to use the demo.');
   await prepareVisit();
-  return send<T>('project-action', await visit(false), input);
+  return send<T>('project-action', await visit(false), { ...input, side });
 }
 
-async function historyFor(db: Awaited<ReturnType<typeof database>>, id: string): Promise<ProjectHistory> {
-  const history: ProjectHistory[number][] = [];
-  let step = 0;
-  while (true) {
-    const { data, error } = await db.from('events').select('step,payload')
-      .eq('project_id', id).gt('step', step).order('step').limit(200)
-      .overrideTypes<{ step: number; payload: ProjectHistory[number] }[], { merge: false }>();
-    if (error) throw error;
-    for (const row of data) {
-      history.push(row.payload);
-      step = row.step;
-    }
-    if (data.length < 200) break;
+async function view<T>(day: string, address: { projectId?: string; jobId?: string } = {}) {
+  try {
+    return await mutate<T>({ kind: 'view', day, ...address });
+  } catch (error) {
+    if (error instanceof DemoError && error.status === 404) return null;
+    throw error;
   }
-  return history;
 }
 
 export const backend = {
-  async list(): Promise<Project[]> {
-    await prepareVisit();
-    const { data, error } = await (await database()).from('projects')
-      .select('id,road,seed_key,public_location,share_token').order('created_at', { ascending: false }).order('id');
-    if (error) throw error;
-    return data as Project[];
-  },
-  async listWithHistory() {
-    const projects = await backend.list();
-    const db = await database();
-    const histories = new Map(projects.map(project => [project.id, [] as ProjectHistory[number][]]));
-    for (let offset = 0; projects.length; offset += 200) {
-      const { data, error } = await db.from('events').select('project_id,step,payload')
-        .in('project_id', projects.map(project => project.id)).order('project_id').order('step').range(offset, offset + 199)
-        .overrideTypes<{ project_id: string; step: number; payload: ProjectHistory[number] }[], { merge: false }>();
-      if (error) throw error;
-      for (const row of data) histories.get(row.project_id)?.push(row.payload);
-      if (data.length < 200) break;
-    }
-    return projects.flatMap(project => {
-      const history = histories.get(project.id);
-      return history?.length ? [{ ...project, history }] : [];
-    }).sort((a, b) => Number(Boolean(a.seed_key)) - Number(Boolean(b.seed_key)));
-  },
-  async project(id: string): Promise<PrivateProject | null> {
-    await prepareVisit();
-    const db = await database();
-    const [project, report] = await Promise.all([
-      db.from('projects').select('id,road,seed_key,public_location,share_token').eq('id', id).maybeSingle(),
-      db.from('reports').select('private_text,exact_pin,photo_path,answers').eq('project_id', id).maybeSingle(),
-    ]);
-    if (project.error) throw project.error;
-    if (!project.data) return null;
-    if (report.error) throw report.error;
-    const history = await historyFor(db, id);
-    return history.length ? { ...project.data as Project, report: report.data as ReportRow | null, history } : null;
-  },
-  async preview(id: string): Promise<PublicProject | null> {
-    await prepareVisit();
-    const db = await database();
-    const { data, error } = await db.from('projects').select('public_location,share_token').eq('id', id).maybeSingle()
-      .overrideTypes<Pick<Project, 'public_location' | 'share_token'>, { merge: false }>();
-    if (error) throw error;
-    if (!data) return null;
-    if (data.share_token) return backend.shared(data.share_token);
-    const history = await historyFor(db, id);
-    const lastDay = history.at(-1)?.day;
-    if (!lastDay) return null;
-    const today = todayInDelhi();
-    return { ...publicProject(history, lastDay > today ? lastDay : today), location: data.public_location };
-  },
+  reports: (day: string) => view<CitizenSummary[]>(day),
+  project: (id: string, day: string) => view<CitizenView>(day, { projectId: id }),
+  desk: (desk: Desk, day: string) => readSide() === desk ? view<DeskView[]>(day) : Promise.resolve(null),
+  job: (desk: Desk, id: string, day: string) => readSide() === desk ? view<DeskView>(day, { jobId: id }) : Promise.resolve(null),
   async sortReport(value: string) {
     const text = reportWords(value);
     if (!text) return null;
@@ -205,21 +139,17 @@ export const backend = {
     }
   },
   create: (requestId: string, day: string, report: ConfirmedReport) =>
-    mutate<{ state: ProjectState; routing: OwnershipResult; coverage: string; ward: Ward | null }>(
-      { kind: 'create', requestId, day, report, confirmed: true }),
+    mutate<MutationReply<CitizenView>>({ kind: 'create', requestId, day, report, confirmed: true }),
   action: (projectId: string, day: string, action: Action) =>
-    mutate<{ state: ProjectState }>({ kind: 'action', projectId, day, role: roles[action.actor], action }),
+    mutate<MutationReply<CitizenView | DeskView | null>>({ kind: 'action', projectId, day, role: roles[action.actor], action }),
   share: (projectId: string) => mutate<{ token: string }>({ kind: 'share', projectId }),
   shared: (token: string) => send<PublicProject>('public-data/' + token),
   async upload(photo: Blob) {
+    const side = readSide();
+    if (!side) throw new DemoError(403, 'Choose a side to use the demo.');
     const form = new FormData();
     form.append('photo', photo, 'photo.jpg');
-    return (await mutate<{ path: string }>(form)).path;
-  },
-  async photo(path: string) {
     await prepareVisit();
-    const { data, error } = await (await database()).storage.from('civic-photos').createSignedUrl(path, 300);
-    if (error) throw error;
-    return data.signedUrl;
+    return (await send<{ path: string }>('project-action?side=' + side, await visit(false), form)).path;
   },
 };

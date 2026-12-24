@@ -1,146 +1,129 @@
 import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { backend, type PrivateProject, type ProjectState } from './backend';
-import { applyAction, projectState, type Action } from './domain/handover';
-import { pickStaff, staffById, toAgency, toRoadType, type RoadType } from './domain/ownership';
+import { backend } from './backend';
+import type { Action } from './domain/handover';
+import type { Desk as DeskId, DeskView } from './domain/side-views';
+import { toAgency, toRoadType, type RoadType } from './domain/ownership';
 import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
+import { desks, readSide } from './demo-side';
 import { PhotoPicker, usePhotoUpload } from './photos';
-import { jobLabels, ProofView, type Job } from './project-ui';
+import { jobLabels, ProofView } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
-import { problemTypes } from './suggest';
+import { PublicHistory } from './timeline';
+import { problemName, problemTypes } from './suggest';
 
 const actionLabels = {
   accept: 'Accept', start: 'Start work', submit: 'Submit proof',
   pass: 'Pass check', fail: 'Send back', record_site: 'Record site check', record_road: 'Record road type',
 };
 type DeskAction = keyof typeof actionLabels;
-type Actor = Exclude<Action['actor'], 'Citizen'>;
-type Entry = { project: PrivateProject; job: Job; actions: DeskAction[] };
+type Job = DeskView['job'];
+const groups = ['Offered', 'Active', 'Waiting', 'Late', 'Done'] as const;
 
-const groups = ['Offered', 'Active', 'Waiting', 'Late'] as const;
 function group(job: Job) {
+  if (job.status === 'done') return 'Done';
   if (job.late) return 'Late';
   if (job.status === 'offered') return 'Offered';
   if (['waiting', 'submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Waiting';
   return 'Active';
 }
 
-function jobActions(project: PrivateProject, job: Job, day: string, actor: Actor): DeskAction[] {
-  const types: DeskAction[] = actor === 'Inspector'
-    ? ['pass', 'fail', 'record_site', 'record_road']
-    : ['accept', 'start', 'submit'];
-  // Ask the same domain transition function the server uses which controls are available.
-  return types.filter(type => applyAction(project.history, {
-    id: 'desk-preview', type, actor, jobId: job.id,
-    roadType: (type === 'pass' && job.roadTypeNeededAtCheck) || type === 'record_road' ? 'colony' : undefined,
-    correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
-      ? job.problemType : undefined,
-    reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'] },
-  }, day).ok);
+export function AgencyDesk({ jobId }: { jobId?: string }) {
+  const { day } = useDemo();
+  const desk = readSide();
+  return desk && desk !== 'citizen' ? <Desk key={desk} desk={desk} day={day} jobId={jobId} /> : null;
 }
 
-export function AgencyDesk() {
-  const { role, day } = useDemo();
-  if (role === 'Citizen' || role === 'Public') return <section>
-    <h1>Agency desk</h1><p>Choose MCD, DJB, PWD or Inspector in View as to see that desk.</p>
-  </section>;
-  return <Desk actor={role} day={day} />;
-}
-
-function Desk({ actor, day }: { actor: Actor; day: string }) {
+function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string }) {
   const [notice, setNotice] = useState('');
-  const result = useResource('agency-desk', async () => {
-    const list = await backend.list();
-    return (await Promise.all(list.map(project => backend.project(project.id)))).filter(project => project !== null);
+  const [completed, setCompleted] = useState(false);
+  const result = useResource(desk + day + (jobId ?? ''), async () => {
+    if (!jobId) return backend.desk(desk, day);
+    const job = await backend.job(desk, jobId, day);
+    return job ? [job] : null;
   });
-  const entries = result.data?.flatMap(project => projectState(project.history, day).jobs.flatMap(job => {
-    if (job.status === 'done') return [];
-    const actions = jobActions(project, job, day, actor);
-    const visible = actor === 'Inspector' ? actions.length > 0 || job.status === 'site_check'
-      : job.agency === actor || (job.status === 'joint_inspection' && job.inspectionAgencies.includes(actor));
-    return visible ? [{ project, job, actions }] : [];
-  }));
+  const entries = result.data;
 
-  function changed(before: PrivateProject, type: DeskAction, state: ProjectState) {
-    const earlier = projectState(before.history, day);
-    const next = state.jobs.filter(job => job.status === 'offered' && !earlier.jobs.some(previous =>
-      previous.id === job.id && previous.status === 'offered' && previous.agency === job.agency));
-    if (type === 'pass') {
-      setNotice(next.length ? 'Check passed. Now offered: ' + next.map(job => job.kind + ' to ' + job.agency).join(', ') + '.'
-        : state.status === 'awaiting_citizen' ? 'Check passed. The citizen can now confirm the repair.'
-          : 'Check passed. No new agency job opened yet.');
-    } else if (type === 'start' && next.length) {
-      setNotice('Sent on automatically to ' + next[0].agency + '.');
-    } else if (type === 'start' && state.jobs.some(job => job.status === 'site_check')) {
-      setNotice('Site check by the inspector.');
-    } else if (type === 'record_site') {
-      setNotice(next.length ? 'Site check saved. Job offered to ' + next[0].agency + '.'
-        : 'Site check saved. More information is needed.');
-    } else {
-      setNotice(actionLabels[type] + ' saved.');
-    }
+  function saved(reply: Awaited<ReturnType<typeof backend.action>>) {
+    setNotice(reply.nextStep);
+    if (jobId && !reply.view) setCompleted(true);
     result.reload();
   }
 
+  if (jobId && completed) return <section className="stack"><h1>Job updated</h1>
+    <p className="notice" role="status">{notice}</p>
+    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+
+  if (jobId && entries === null) return <section><h1>Job not found</h1>
+    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+
   return <section className="stack">
-    <div><p className="small muted">Demo role · {actor}</p><h1>Agency desk</h1></div>
+    <div><p className="small muted">Demo role · {desks[desk]}</p><h1>Agency desk</h1></div>
     {notice && <p className="notice" role="status">{notice}</p>}
     {result.loading && <p role="status">Loading desk…</p>}
     <RemoteError error={result.error} retry={result.reload} />
-    {entries && groups.map(name => {
-      const items = entries.filter(({ job }) => group(job) === name);
-      return <section className="stack" key={name}>
-        <h2>{name} <span className="muted">({items.length})</span></h2>
-        {items.length ? items.map(entry => <DeskJob key={actor + entry.job.id} entry={entry} actor={actor} day={day}
-          onSaved={(type, state) => changed(entry.project, type, state)} />) : <p className="small muted">No {name.toLowerCase()} jobs.</p>}
-      </section>;
-    })}
+    {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
+      : groups.map(name => {
+        const items = entries.filter(({ job }) => group(job) === name);
+        return <section className="stack" key={name}>
+          <h2>{name} <span className="muted">({items.length})</span></h2>
+          {items.length ? items.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day}
+            onSaved={saved} />) : <p className="small muted">No {name.toLowerCase()} jobs.</p>}
+        </section>;
+      }))}
   </section>;
 }
 
-function DeskJob({ entry, actor, day, onSaved }: {
-  entry: Entry; actor: Actor; day: string; onSaved: (type: DeskAction, state: ProjectState) => void;
+function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
+  entry: DeskView; desk: DeskId; day: string; onSaved: (reply: Awaited<ReturnType<typeof backend.action>>) => void; detailed?: boolean;
 }) {
-  const { project, job, actions } = entry;
+  const { job, actions, staff, escalation, facts } = entry;
   const [editor, setEditor] = useState<DeskAction>();
-  const action = useCommand<{ state: ProjectState }>();
-  const created = project.history[0];
-  const ward = created.type === 'created' ? created.details.ward : null;
-  const inspector = actor === 'Inspector' && ward ? pickStaff('Independent', 'inspection', job.problemType, ward) : null;
-  const staff = inspector ?? staffById(job.staffId);
-  const escalated = staffById(job.escalatedTo);
+  const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
-  const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
+  const firstStart = job.status === 'accepted' && job.firstJob;
   const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck);
   const primary = actions[0];
 
   function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
     void action.run(async id => {
       if (photo && extra.proof) extra = { ...extra, proof: { ...extra.proof, photo: await upload(photo) } };
-      return backend.action(project.id, day, { ...extra, id, type, actor, jobId: job.id });
-    }, ({ state }) => { setEditor(undefined); onSaved(type, state); });
+      return backend.action(entry.projectId, day, { ...extra, id, type, actor: desks[desk], jobId: job.id });
+    }, reply => { setEditor(undefined); onSaved(reply); });
   }
 
   return <article className="card stack">
-    <div><p className="small muted">{project.seed_key ? project.seed_key + ' · ' : ''}{project.road}</p>
+    <div><p className="small muted">{entry.sample ? entry.sample + ' · ' : ''}{entry.road}</p>
       <h3 className="capitalize">{job.kind}</h3>
       <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
       {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
       {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
       {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p>Road type needed</p>}
       {job.missingFact && <p>{job.missingFact}</p>}
-      {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
-      {job.status === 'joint_inspection' && <p>With {job.inspectionAgencies.join(' and ')}</p>}
-      <p>{staff ? <>{staff.name} · {staff.post} · {staff.demo_contact_code}</> : 'No fictional staff member is assigned yet.'}</p>
-      {job.late && <p>{escalated ? <>Escalates to {escalated.name} · {escalated.post} · {escalated.demo_contact_code}</>
-        : 'No escalation contact is assigned.'}</p>}
-      <Link to="/projects/$projectId" params={{ projectId: project.id }}>Open timeline</Link>
+      {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+      {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
+        : 'No fictional staff member is assigned yet.'}</p>}
+      {escalation && <p>{job.late ? 'Escalates to ' : 'Escalation contact · '}{escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {!detailed && <Link to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
     </div>
-    {actor === 'Inspector' && job.proof && <ProofView proof={job.proof} seed={Boolean(project.seed_key)} />}
+    <details className="card" open={detailed || undefined}>
+      <summary>Job details</summary>
+      <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
+      {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
+      {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
+      {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
+      {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
+      {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
+      {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}</p>}
+      {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
+      {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
+      <PublicHistory events={entry.history} />
+    </details>
+    {entry.proof && <ProofView proof={entry.proof} />}
     <RemoteError error={action.error} />
-    {editor ? <DeskEditor type={editor} seed={Boolean(project.seed_key)} job={job} busy={action.busy}
+    {editor ? <DeskEditor type={editor} seed={Boolean(entry.sample)} job={job} busy={action.busy}
       clear={action.clear} close={() => { action.clear(); setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
       : <div className="actions">{actions.map(type => <button type="button" key={type} disabled={action.busy}
         className={type === primary ? '' : 'quiet'} onClick={() => {
@@ -191,7 +174,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
       {needsReason && <label>Reason<textarea required maxLength={2000} value={reason}
         onChange={event => setReason(event.target.value)} /></label>}
       {(type === 'start' || type === 'record_site') && <label>What did you find on site?
-          <select value={correctedType} disabled={job.dependsOn.length > 0} onChange={event => setCorrectedType(event.target.value)}>
+          <select value={correctedType} disabled={!job.firstJob} onChange={event => setCorrectedType(event.target.value)}>
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
         </label>}

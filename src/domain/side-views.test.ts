@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { applyAction, createProject, type Action, type ProjectHistory } from './handover';
+import { pickStaff } from './ownership';
+import { buildCitizenView, buildDeskViews, buildPublicView, canAddressAction, type ProjectSource } from './side-views';
+
+const day = '2026-12-24';
+const id = '10000000-0000-0000-0000-000000000001';
+const j1 = id + '-J1';
+const j2 = id + '-J2';
+const privateFields = {
+  words: 'ZebraWords', token: 'ZebraShare', reportPhoto: 'ZebraReportPhoto', answer: 'ZebraAnswer',
+  exactPin: '28.621237', djbNote: 'ZebraDjbNote', djbPhoto: 'ZebraDjbPhoto', djbCheck: 'ZebraDjbCheck',
+  mcdNote: 'ZebraMcdNote', mcdPhoto: 'ZebraMcdPhoto', mcdCheck: 'ZebraMcdCheck',
+  inspectorNote: 'ZebraInspectorNote', reopenReason: 'ZebraReopenReason',
+  djbStaff: pickStaff('DJB', 'engineering', 'sewer', 'Demo Ward A')!.name,
+  djbContact: pickStaff('DJB', 'engineering', 'sewer', 'Demo Ward A')!.demo_contact_code,
+  mcdStaff: pickStaff('MCD', 'engineering', 'road_damage', 'Demo Ward A')!.name,
+  mcdContact: pickStaff('MCD', 'engineering', 'road_damage', 'Demo Ward A')!.demo_contact_code,
+};
+
+function expectFields(reply: unknown, ...expected: (keyof typeof privateFields)[]) {
+  const body = JSON.stringify(reply);
+  for (const [name, marker] of Object.entries(privateFields)) {
+    expect(body.includes(marker), name).toBe(expected.some(key => key === name));
+  }
+}
+
+function fixture() {
+  const answers = { problem_type: 'sewer', coverage: 'inside', road_type: 'colony', cover_shape: privateFields.answer };
+  let history = createProject({ id, road: 'Fictional Lane', ward: 'Demo Ward A', report: answers }, day);
+  const view = (): ProjectSource => ({
+    id, seed_key: null, public_location: { lat: 28.62, lon: 77.20 }, share_token: privateFields.token,
+    report: { private_text: privateFields.words, photo_path: privateFields.reportPhoto,
+      exact_pin: { lat: 28.621237, lon: 77.20073 }, answers }, history,
+  });
+  function act(action: Omit<Action, 'id'>) {
+    const result = applyAction(history, { ...action, id: String(history.length) }, day);
+    if (!result.ok) throw new Error(result.reason);
+    history = result.history;
+  }
+  function submit(actor: 'DJB' | 'MCD') {
+    const jobId = actor === 'DJB' ? j1 : j2;
+    const proof = actor === 'DJB'
+      ? { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck] }
+      : { note: privateFields.mcdNote, photo: privateFields.mcdPhoto, checklist: [privateFields.mcdCheck] };
+    act({ actor, jobId, type: 'accept' });
+    act({ actor, jobId, type: 'start', correctedType: actor === 'DJB' ? 'sewer' : undefined });
+    act({ actor, jobId, type: 'submit', proof });
+  }
+  return { view, act, submit };
+}
+
+describe('complete side replies', () => {
+  it('scopes every private field and the allowed actions during a handover', () => {
+    const f = fixture();
+    f.submit('DJB');
+    const pending = f.view();
+    expectFields(buildCitizenView(pending, day), 'words', 'token', 'reportPhoto', 'answer', 'exactPin');
+    expectFields(buildDeskViews(pending, day, 'djb'), 'djbStaff', 'djbContact', 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
+    const mcd = buildDeskViews(pending, day, 'mcd');
+    expect(mcd).toHaveLength(1);
+    expectFields(mcd);
+    expect(mcd[0].actions).toEqual([]);
+    expectFields(buildDeskViews(pending, day, 'pwd'));
+    const inspector = buildDeskViews(pending, day, 'inspector');
+    expectFields(inspector, 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
+    expect(inspector[0].actions).toEqual(['pass', 'fail']);
+    expectFields(buildPublicView(pending, day));
+    f.act({ actor: 'Inspector', jobId: j1, type: 'pass' });
+    f.submit('MCD');
+    const handover = f.view();
+    expectFields(buildCitizenView(handover, day), 'words', 'token', 'reportPhoto', 'answer', 'exactPin', 'djbPhoto', 'djbCheck');
+    expectFields(buildDeskViews(handover, day, 'djb'), 'djbStaff', 'djbContact', 'djbNote', 'djbPhoto', 'djbCheck');
+    expectFields(buildDeskViews(handover, day, 'mcd'), 'mcdStaff', 'mcdContact', 'reportPhoto', 'exactPin', 'mcdNote', 'mcdPhoto', 'mcdCheck');
+    expectFields(buildDeskViews(handover, day, 'pwd'));
+    expectFields(buildDeskViews(handover, day, 'inspector'), 'reportPhoto', 'exactPin', 'mcdNote', 'mcdPhoto', 'mcdCheck');
+    expectFields(buildPublicView(handover, day));
+  });
+
+  it('excludes Inspector reasons and cleans citizen reopening reasons for the right job', () => {
+    const f = fixture();
+    f.submit('DJB');
+    f.act({ actor: 'Inspector', jobId: j1, type: 'fail', reason: privateFields.inspectorNote });
+    expectFields(buildDeskViews(f.view(), day, 'djb'), 'djbStaff', 'djbContact', 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
+    f.act({ actor: 'DJB', jobId: j1, type: 'start' });
+    f.act({ actor: 'DJB', jobId: j1, type: 'submit', proof: { note: 'Repair', photo: 'Photo', checklist: ['Checked'] } });
+    f.act({ actor: 'Inspector', jobId: j1, type: 'pass' });
+    f.submit('MCD');
+    f.act({ actor: 'Inspector', jobId: j2, type: 'pass' });
+    const email = ['demo', 'example.invalid'].join('@');
+    const phone = ['+91', '00000', '00000'].join(' ');
+    f.act({ actor: 'Citizen', type: 'not_fixed', reason: privateFields.reopenReason + ' ' + email + ' ' + phone });
+    const mcd = buildDeskViews(f.view(), day, 'mcd');
+    expect(mcd[0].citizenReason).toBe(privateFields.reopenReason);
+    expect(JSON.stringify(buildDeskViews(f.view(), day, 'djb'))).not.toContain(privateFields.reopenReason);
+    expect(JSON.stringify(buildPublicView(f.view(), day))).not.toContain(privateFields.reopenReason);
+    f.act({ actor: 'MCD', jobId: j2, type: 'start' });
+    f.act({ actor: 'MCD', jobId: j2, type: 'submit', proof: { note: 'Repair', photo: 'Photo', checklist: ['Checked'] } });
+    expect(buildDeskViews(f.view(), day, 'inspector')[0].citizenReason).toBe(privateFields.reopenReason);
+  });
+
+  it('shows only the evidence under an open legacy or current site check', () => {
+    const f = fixture();
+    const project = f.view();
+    const history: ProjectHistory = [...project.history, {
+      day, type: 'joint_inspection', jobId: j1, agencies: ['DJB', 'PWD'], reason: privateFields.inspectorNote,
+    }];
+    const legacy = { ...project, history };
+    expect(buildDeskViews(legacy, day, 'inspector')[0].actions).toEqual(['record_site']);
+    expect(buildDeskViews(legacy, day, 'djb')).toEqual([]);
+    expect(buildDeskViews(legacy, day, 'pwd')).toEqual([]);
+    expectFields(buildDeskViews(legacy, day, 'inspector'), 'reportPhoto', 'exactPin');
+    const finding = { problemType: 'sewer' as const,
+      proof: { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck] } };
+    const site = { ...project, history: [...history, {
+      day, type: 'site_check', jobId: j1, agencies: ['DJB', 'PWD'], finding, missingFact: 'Confirm the problem.',
+    }] as ProjectHistory };
+    expectFields(buildDeskViews(site, day, 'inspector'), 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
+    expectFields(buildCitizenView(site, day), 'words', 'token', 'reportPhoto', 'answer', 'exactPin');
+  });
+
+  it('authorizes only the selected side and job', () => {
+    const { history } = fixture().view();
+    const accept: Action = { type: 'accept', actor: 'DJB', id: 'a', jobId: j1 };
+    expect(canAddressAction(history, day, 'djb', accept)).toBe(true);
+    expect(canAddressAction(history, day, 'citizen', accept)).toBe(false);
+    expect(canAddressAction(history, day, 'mcd', accept)).toBe(false);
+    expect(canAddressAction(history, day, 'inspector', { ...accept, actor: 'Inspector', type: 'pass' })).toBe(false);
+    expect(canAddressAction(history, day, 'djb', { id: 'a', actor: 'Citizen', type: 'fixed' })).toBe(false);
+  });
+});

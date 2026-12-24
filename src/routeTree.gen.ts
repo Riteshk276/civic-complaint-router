@@ -10,25 +10,42 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AgencyRouteImport } from './routes/agency'
 import { Route as ClosuresRouteImport } from './routes/closures'
+import { Route as AgencyIndexRouteImport } from './routes/agency.index'
+import { Route as CitizenIndexRouteImport } from './routes/citizen.index'
+import { Route as CitizenClosuresRouteImport } from './routes/citizen.closures'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as SharedTokenRouteImport } from './routes/shared.$token'
+import { Route as AgencyDeskIndexRouteImport } from './routes/agency.$desk.index'
+import { Route as AgencyDeskClosuresRouteImport } from './routes/agency.$desk.closures'
+import { Route as CitizenReportsIndexRouteImport } from './routes/citizen.reports.index'
+import { Route as CitizenReportsProjectIdRouteImport } from './routes/citizen.reports.$projectId'
+import { Route as AgencyDeskJobsJobIdRouteImport } from './routes/agency.$desk.jobs.$jobId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AgencyRoute = AgencyRouteImport.update({
-  id: '/agency',
-  path: '/agency',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ClosuresRoute = ClosuresRouteImport.update({
   id: '/closures',
   path: '/closures',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyIndexRoute = AgencyIndexRouteImport.update({
+  id: '/agency/',
+  path: '/agency/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CitizenIndexRoute = CitizenIndexRouteImport.update({
+  id: '/citizen/',
+  path: '/citizen/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CitizenClosuresRoute = CitizenClosuresRouteImport.update({
+  id: '/citizen/closures',
+  path: '/citizen/closures',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
@@ -46,66 +63,140 @@ const SharedTokenRoute = SharedTokenRouteImport.update({
   path: '/shared/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgencyDeskIndexRoute = AgencyDeskIndexRouteImport.update({
+  id: '/agency/$desk/',
+  path: '/agency/$desk/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyDeskClosuresRoute = AgencyDeskClosuresRouteImport.update({
+  id: '/agency/$desk/closures',
+  path: '/agency/$desk/closures',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CitizenReportsIndexRoute = CitizenReportsIndexRouteImport.update({
+  id: '/citizen/reports/',
+  path: '/citizen/reports/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CitizenReportsProjectIdRoute = CitizenReportsProjectIdRouteImport.update({
+  id: '/citizen/reports/$projectId',
+  path: '/citizen/reports/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyDeskJobsJobIdRoute = AgencyDeskJobsJobIdRouteImport.update({
+  id: '/agency/$desk/jobs/$jobId',
+  path: '/agency/$desk/jobs/$jobId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/agency': typeof AgencyRoute
   '/closures': typeof ClosuresRoute
+  '/citizen/closures': typeof CitizenClosuresRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/shared/$token': typeof SharedTokenRoute
+  '/agency/': typeof AgencyIndexRoute
+  '/citizen/': typeof CitizenIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/agency/$desk/closures': typeof AgencyDeskClosuresRoute
+  '/citizen/reports/$projectId': typeof CitizenReportsProjectIdRoute
+  '/agency/$desk/': typeof AgencyDeskIndexRoute
+  '/citizen/reports/': typeof CitizenReportsIndexRoute
+  '/agency/$desk/jobs/$jobId': typeof AgencyDeskJobsJobIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/agency': typeof AgencyRoute
   '/closures': typeof ClosuresRoute
+  '/citizen/closures': typeof CitizenClosuresRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/shared/$token': typeof SharedTokenRoute
+  '/agency': typeof AgencyIndexRoute
+  '/citizen': typeof CitizenIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/agency/$desk/closures': typeof AgencyDeskClosuresRoute
+  '/citizen/reports/$projectId': typeof CitizenReportsProjectIdRoute
+  '/agency/$desk': typeof AgencyDeskIndexRoute
+  '/citizen/reports': typeof CitizenReportsIndexRoute
+  '/agency/$desk/jobs/$jobId': typeof AgencyDeskJobsJobIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/agency': typeof AgencyRoute
   '/closures': typeof ClosuresRoute
+  '/citizen/closures': typeof CitizenClosuresRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/shared/$token': typeof SharedTokenRoute
+  '/agency/': typeof AgencyIndexRoute
+  '/citizen/': typeof CitizenIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/agency/$desk/closures': typeof AgencyDeskClosuresRoute
+  '/citizen/reports/$projectId': typeof CitizenReportsProjectIdRoute
+  '/agency/$desk/': typeof AgencyDeskIndexRoute
+  '/citizen/reports/': typeof CitizenReportsIndexRoute
+  '/agency/$desk/jobs/$jobId': typeof AgencyDeskJobsJobIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/agency'
     | '/closures'
+    | '/citizen/closures'
     | '/projects/$projectId'
     | '/shared/$token'
+    | '/agency/'
+    | '/citizen/'
     | '/projects/'
+    | '/agency/$desk/closures'
+    | '/citizen/reports/$projectId'
+    | '/agency/$desk/'
+    | '/citizen/reports/'
+    | '/agency/$desk/jobs/$jobId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/agency'
     | '/closures'
+    | '/citizen/closures'
     | '/projects/$projectId'
     | '/shared/$token'
+    | '/agency'
+    | '/citizen'
     | '/projects'
+    | '/agency/$desk/closures'
+    | '/citizen/reports/$projectId'
+    | '/agency/$desk'
+    | '/citizen/reports'
+    | '/agency/$desk/jobs/$jobId'
   id:
     | '__root__'
     | '/'
-    | '/agency'
     | '/closures'
+    | '/citizen/closures'
     | '/projects/$projectId'
     | '/shared/$token'
+    | '/agency/'
+    | '/citizen/'
     | '/projects/'
+    | '/agency/$desk/closures'
+    | '/citizen/reports/$projectId'
+    | '/agency/$desk/'
+    | '/citizen/reports/'
+    | '/agency/$desk/jobs/$jobId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AgencyRoute: typeof AgencyRoute
   ClosuresRoute: typeof ClosuresRoute
+  CitizenClosuresRoute: typeof CitizenClosuresRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   SharedTokenRoute: typeof SharedTokenRoute
+  AgencyIndexRoute: typeof AgencyIndexRoute
+  CitizenIndexRoute: typeof CitizenIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  AgencyDeskClosuresRoute: typeof AgencyDeskClosuresRoute
+  CitizenReportsProjectIdRoute: typeof CitizenReportsProjectIdRoute
+  AgencyDeskIndexRoute: typeof AgencyDeskIndexRoute
+  CitizenReportsIndexRoute: typeof CitizenReportsIndexRoute
+  AgencyDeskJobsJobIdRoute: typeof AgencyDeskJobsJobIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,18 +208,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/agency': {
-      id: '/agency'
-      path: '/agency'
-      fullPath: '/agency'
-      preLoaderRoute: typeof AgencyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/closures': {
       id: '/closures'
       path: '/closures'
       fullPath: '/closures'
       preLoaderRoute: typeof ClosuresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/': {
+      id: '/agency/'
+      path: '/agency'
+      fullPath: '/agency/'
+      preLoaderRoute: typeof AgencyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/citizen/': {
+      id: '/citizen/'
+      path: '/citizen'
+      fullPath: '/citizen/'
+      preLoaderRoute: typeof CitizenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/citizen/closures': {
+      id: '/citizen/closures'
+      path: '/citizen/closures'
+      fullPath: '/citizen/closures'
+      preLoaderRoute: typeof CitizenClosuresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/': {
@@ -152,16 +257,58 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agency/$desk/': {
+      id: '/agency/$desk/'
+      path: '/agency/$desk'
+      fullPath: '/agency/$desk/'
+      preLoaderRoute: typeof AgencyDeskIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/$desk/closures': {
+      id: '/agency/$desk/closures'
+      path: '/agency/$desk/closures'
+      fullPath: '/agency/$desk/closures'
+      preLoaderRoute: typeof AgencyDeskClosuresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/citizen/reports/': {
+      id: '/citizen/reports/'
+      path: '/citizen/reports'
+      fullPath: '/citizen/reports/'
+      preLoaderRoute: typeof CitizenReportsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/citizen/reports/$projectId': {
+      id: '/citizen/reports/$projectId'
+      path: '/citizen/reports/$projectId'
+      fullPath: '/citizen/reports/$projectId'
+      preLoaderRoute: typeof CitizenReportsProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/$desk/jobs/$jobId': {
+      id: '/agency/$desk/jobs/$jobId'
+      path: '/agency/$desk/jobs/$jobId'
+      fullPath: '/agency/$desk/jobs/$jobId'
+      preLoaderRoute: typeof AgencyDeskJobsJobIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AgencyRoute: AgencyRoute,
   ClosuresRoute: ClosuresRoute,
+  CitizenClosuresRoute: CitizenClosuresRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   SharedTokenRoute: SharedTokenRoute,
+  AgencyIndexRoute: AgencyIndexRoute,
+  CitizenIndexRoute: CitizenIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  AgencyDeskClosuresRoute: AgencyDeskClosuresRoute,
+  CitizenReportsProjectIdRoute: CitizenReportsProjectIdRoute,
+  AgencyDeskIndexRoute: AgencyDeskIndexRoute,
+  CitizenReportsIndexRoute: CitizenReportsIndexRoute,
+  AgencyDeskJobsJobIdRoute: AgencyDeskJobsJobIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,22 +1,24 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, useContext, useRef, useState } from 'react';
+import { chooseSide, isDesk } from './demo-side';
 import { resetVisit } from './backend';
 import { RemoteError } from './remote';
 import { advanceDay, dateLabel, readDemoDay, resetDemoDay, writeDemoDay } from './demo-date';
 
-const roles = ['Citizen', 'MCD', 'DJB', 'PWD', 'Inspector', 'Public'] as const;
-export type Role = typeof roles[number];
-type Demo = { role: Role; day: string; resetVersion: number; resetDay: () => void };
-const DemoContext = createContext<Demo>({ role: 'Citizen', day: '', resetVersion: 0, resetDay: () => {} });
+type Demo = { day: string; resetVersion: number; resetDay: () => void };
+const DemoContext = createContext<Demo>({ day: '', resetVersion: 0, resetDay: () => {} });
 export const useDemo = () => useContext(DemoContext);
 
 export function Missing() {
-  return <section><h1>Page not found</h1><Link to="/">Go to Report</Link></section>;
+  return <section><h1>Page not found</h1><Link to="/">Go to CitySetu</Link></section>;
 }
 
 export function Frame() {
-  const shared = useRouterState({ select: state => state.location.pathname.startsWith('/shared/') });
-  const [role, setRole] = useState<Role>('Citizen');
+  const path = useRouterState({ select: state => state.location.pathname });
+  const shared = path.startsWith('/shared/');
+  const citizen = path === '/citizen' || path.startsWith('/citizen/');
+  const segment = path.split('/')[2];
+  const desk = path.startsWith('/agency/') && segment && isDesk(segment) ? segment : null;
   const [day, setDay] = useState(readDemoDay);
   const [resetVersion, setResetVersion] = useState(0);
   const [resetting, setResetting] = useState(false);
@@ -29,15 +31,13 @@ export function Frame() {
     dialog.current?.close();
   };
   const dialog = useRef<HTMLDialogElement>(null);
-  return <DemoContext.Provider value={{ role, day, resetVersion, resetDay }}>
+  return <DemoContext.Provider value={{ day, resetVersion, resetDay }}>
     <header className="frame-header">
       <div className="frame-inner">
         <Link to="/" className="brand">CitySetu</Link>
         <div className="demo-row">
           <p className="demo-label">Demo with made-up data</p>
-          {!shared && <label className="role-picker">View as<select value={role} onChange={event => setRole(event.target.value as Role)}>
-            {roles.map(value => <option key={value}>{value}</option>)}
-          </select></label>}
+          {(citizen || desk) && <Link to="/" onClick={() => chooseSide(null)}>Switch side</Link>}
         </div>
         {!shared ? <details className="demo-settings">
           <summary>Demo settings</summary>
@@ -54,11 +54,15 @@ export function Frame() {
       </div>
     </header>
     <main id="main"><Outlet key={resetVersion} /></main>
-    {!shared && <nav aria-label="Main menu" className="bottom-menu"><div>
-      <Link to="/" activeOptions={{ exact: true }}>Report</Link>
-      <Link to="/projects">Projects</Link>
-      <Link to="/agency">Agency desk</Link>
-      <Link to="/closures">Closures</Link>
+    {(citizen || desk) && <nav aria-label="Main menu" className="bottom-menu"><div>
+      {desk ? <>
+        <Link to="/agency/$desk" params={{ desk }} activeOptions={{ exact: true }}>Desk</Link>
+        <Link to="/agency/$desk/closures" params={{ desk }}>Closures</Link>
+      </> : <>
+        <Link to="/citizen" activeOptions={{ exact: true }}>Report</Link>
+        <Link to="/citizen/reports">My reports</Link>
+        <Link to="/citizen/closures">Closures</Link>
+      </>}
     </div></nav>}
     <dialog ref={dialog} aria-labelledby="reset-title" onCancel={event => { if (resetting) event.preventDefault(); }}>
       <h2 id="reset-title">Reset this demo?</h2>
@@ -73,7 +77,7 @@ export function Frame() {
           setResetting(true);
           setResetError(undefined);
           try {
-            await resetVisit();
+            await resetVisit(Boolean(citizen || desk));
             afterReset();
           } catch (error) {
             setResetError(error);
