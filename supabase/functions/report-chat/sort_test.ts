@@ -9,7 +9,7 @@ const visitor = '10000000-0000-0000-0000-000000000099';
 const visit = (body: object, token = 'fixture-token') => new Request('http://local.test/report-chat', {
   method: 'POST',
   headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify({ aiConsent: true, ...body }),
 });
 const completion = (result: unknown) => Response.json({
   choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(result) } }],
@@ -17,6 +17,7 @@ const completion = (result: unknown) => Response.json({
 });
 const defaults = {
   log: () => {},
+  providers: 'openrouter',
   key: 'local-placeholder',
   model: 'qwen/qwen4-35b-a3b',
   verify: () => Promise.resolve(visitor),
@@ -157,21 +158,29 @@ Deno.test('the provider can use 500 tokens with a 120 character reason', async (
   deepStrictEqual(await response.json(), hindi);
 });
 
-Deno.test('fallback logs one fixed code without the complaint or visit', async () => {
-  for (const [code, config] of [
-    ['no_key', { key: undefined }],
-    ['limit', { reserve: () => Promise.resolve('site_limit') }],
-    ['provider_404', { request: () => Promise.resolve(new Response('private reply', { status: 404 })) }],
-    ['bad_answer', { request: () => Promise.resolve(completion({ private: 'reply' })) }],
-    ['timeout', { deadlineMs: 1, request: () => new Promise<Response>(() => {}) }],
+Deno.test('fallback logs exact service codes and durations without private data', async () => {
+  for (const [expected, config] of [
+    [['openrouter no_config 0ms', 'sort no_provider 0ms'], { key: undefined }],
+    [['sort limit 0ms'], { reserve: () => Promise.resolve('site_limit') }],
+    [['openrouter provider_404 0ms', 'sort providers_failed 0ms'], { request: () => Promise.resolve(new Response('private reply', { status: 404 })) }],
+    [['openrouter bad_answer 0ms', 'sort providers_failed 0ms'], { request: () => Promise.resolve(completion({ private: 'reply' })) }],
   ] as const) {
     const logs: string[] = [];
     const response = await handleReportChat(visit({ text: 'Private words' }), {
-      ...defaults, ...config, log: message => logs.push(message),
+      ...defaults, ...config, now: () => 100, log: message => logs.push(message),
     });
     equal(await response.json(), null);
-    deepStrictEqual(logs, [code]);
+    deepStrictEqual(logs, expected);
   }
+  const logs: string[] = [];
+  const response = await handleReportChat(visit({ text: 'Private words' }), {
+    ...defaults, providers: 'gemini,openrouter', geminiKey: 'fake', now: () => 100,
+    log: message => logs.push(message),
+    request: url => Promise.resolve(String(url).includes('googleapis.com')
+      ? new Response('', { status: 429 }) : completion(english)),
+  });
+  deepStrictEqual(await response.json(), english);
+  deepStrictEqual(logs, ['gemini provider_429 0ms', 'openrouter ok 0ms']);
 });
 
 Deno.test('only grounded facts survive and a requested agency is not sign evidence', async () => {
@@ -203,4 +212,99 @@ Deno.test('a concrete type with three alternatives keeps the suggestion and its 
     ...defaults, request: () => Promise.resolve(completion(output)),
   });
   deepStrictEqual(await response.json(), { ...output, alternatives: ['cover', 'water_leak'] });
+});
+
+const geminiReply = (result: unknown) => Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(result) }] }] });
+Deno.test('Gemini first and OpenRouter backup use one reservation and identical cleaned words', async () => {
+  for (const failure of ['ok', 'error', '429', 'timeout', 'blocked', 'bad', 'missing'] as const) {
+    const sent: string[] = [];
+    let reservations = 0;
+    const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+      ...defaults, providers: undefined, geminiKey: failure === 'missing' ? undefined : 'fake', geminiTimeoutMs: 15,
+      reserve: () => { reservations++; return Promise.resolve('reserved'); },
+      request: (url, init) => {
+        const body = JSON.parse(String(init?.body));
+        if (String(url).includes('googleapis.com')) {
+          sent.push(body.input);
+          if (failure === 'ok') return Promise.resolve(geminiReply(english));
+          if (failure === 'timeout') return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+          if (failure === 'error') return Promise.resolve(new Response('', { status: 500 }));
+          if (failure === '429') return Promise.resolve(new Response('', { status: 429 }));
+          if (failure === 'blocked') return Promise.resolve(Response.json({ status: 'failed', outputs: [] }));
+          return Promise.resolve(geminiReply({ wrong: true }));
+        }
+        sent.push(body.messages[1].content);
+        return Promise.resolve(completion(english));
+      },
+    });
+    deepStrictEqual(await response.json(), english, failure);
+    equal(response.headers.get('X-Sort-Provider'), failure === 'ok' ? 'gemini' : 'openrouter');
+    equal(reservations, 1);
+    ok(sent.every(value => value === 'sewer overflow'));
+    equal(sent.length, failure === 'ok' || failure === 'missing' ? 1 : 2);
+  }
+});
+
+Deno.test('visitor statement is mandatory before reserving or calling either provider', async () => {
+  let calls = 0;
+  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: false }), {
+    ...defaults, geminiKey: 'fake', reserve: () => { calls++; return Promise.resolve('reserved'); },
+    request: () => { calls++; return Promise.resolve(geminiReply(english)); },
+  });
+  equal(await response.json(), null);
+  equal(calls, 0);
+});
+
+Deno.test('provider order can be configured and failure logs contain no words', async () => {
+  const logs: string[] = [];
+  let calls = 0;
+  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+    ...defaults, geminiKey: 'fake', providers: 'openrouter', log: code => logs.push(code),
+    request: (url) => { calls++; ok(String(url).includes('openrouter')); return Promise.resolve(new Response('', { status: 500 })); },
+  });
+  equal(await response.json(), null);
+  equal(calls, 1);
+  ok(logs.length > 0 && logs.every(code => !code.includes('sewer') && !code.includes(visitor)));
+});
+
+Deno.test('valid unsure Gemini result does not invoke the backup', async () => {
+  let calls = 0;
+  const unsure = { ...english, type: 'something_else', sure: false };
+  const response = await handleReportChat(visit({ text: 'something happened' }), {
+    ...defaults, providers: 'gemini,openrouter', geminiKey: 'fake',
+    request: () => { calls++; return Promise.resolve(geminiReply(unsure)); },
+  });
+  deepStrictEqual(await response.json(), unsure);
+  equal(calls, 1);
+});
+
+Deno.test('both providers fail and disabled providers are not called', async () => {
+  for (const [providers, expected] of [['gemini,openrouter', 2], ['gemini', 1], ['', 0]] as const) {
+    let calls = 0;
+    const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
+      ...defaults, providers, geminiKey: 'fake',
+      request: () => { calls++; return Promise.resolve(new Response('', { status: 503 })); },
+    });
+    equal(await response.json(), null);
+    equal(calls, expected);
+  }
+});
+
+Deno.test('Gemini receives only cleaned report words with stateless structured settings', async () => {
+  const address = ['fake', 'example.invalid'].join('@');
+  const response = await handleReportChat(visit({ text: `sewer overflow ${address} 9876543210`, photo: 'photo-data', location: 'private-location' }), {
+    ...defaults, providers: 'gemini', geminiKey: 'fake',
+    request: (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      equal(body.input, 'sewer overflow');
+      equal(body.model, 'gemini-3.5-flash-lite');
+      equal(body.store, false);
+      equal(body.generation_config.thinking_level, 'minimal');
+      equal(body.generation_config.temperature, undefined);
+      equal(body.response_format.mime_type, 'application/json');
+      for (const forbidden of [address, '9876543210', 'photo-data', 'private-location', visitor]) equal(String(init?.body).includes(forbidden), false);
+      return Promise.resolve(geminiReply(english));
+    },
+  });
+  deepStrictEqual(await response.json(), english);
 });
