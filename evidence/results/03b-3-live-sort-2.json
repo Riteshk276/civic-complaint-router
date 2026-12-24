@@ -1,0 +1,216 @@
+{
+  "score": 18,
+  "total": 19,
+  "gemini_answers": 18,
+  "timeouts": 0,
+  "passed": true,
+  "results": [
+    {
+      "case": "A01",
+      "service": "gemini",
+      "type": "sewer",
+      "alternatives": [
+        "waterlogging"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 6611,
+      "timeout": false
+    },
+    {
+      "case": "A02",
+      "service": "gemini",
+      "type": "silt",
+      "alternatives": [
+        "debris"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 2313,
+      "timeout": false
+    },
+    {
+      "case": "A03",
+      "service": "gemini",
+      "type": "storm_drain",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 5034,
+      "timeout": false
+    },
+    {
+      "case": "A04",
+      "service": "gemini",
+      "type": "waterlogging",
+      "alternatives": [
+        "storm_drain"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 4332,
+      "timeout": false
+    },
+    {
+      "case": "A05",
+      "service": "gemini",
+      "type": "cover",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 2631,
+      "timeout": false
+    },
+    {
+      "case": "A06",
+      "service": "gemini",
+      "type": "water_leak",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 4549,
+      "timeout": false
+    },
+    {
+      "case": "A07",
+      "service": "gemini",
+      "type": "road_damage",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 1449,
+      "timeout": false
+    },
+    {
+      "case": "A08",
+      "service": "gemini",
+      "type": "road_dug",
+      "alternatives": [
+        "road_damage"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 4621,
+      "timeout": false
+    },
+    {
+      "case": "A09",
+      "service": "gemini",
+      "type": "garbage",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 2579,
+      "timeout": false
+    },
+    {
+      "case": "A10",
+      "service": "gemini",
+      "type": "debris",
+      "alternatives": [
+        "garbage"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 1736,
+      "timeout": false
+    },
+    {
+      "case": "A11",
+      "service": "gemini",
+      "type": "sewer",
+      "alternatives": [
+        "garbage"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 2490,
+      "timeout": false
+    },
+    {
+      "case": "A12",
+      "service": "gemini",
+      "type": "something_else",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 1040,
+      "timeout": false
+    },
+    {
+      "case": "A13",
+      "service": "gemini",
+      "type": "silt",
+      "alternatives": [
+        "storm_drain"
+      ],
+      "sure": true,
+      "pass": true,
+      "time_ms": 2805,
+      "timeout": false
+    },
+    {
+      "case": "A14",
+      "service": null,
+      "type": null,
+      "alternatives": null,
+      "sure": null,
+      "pass": false,
+      "time_ms": 752,
+      "timeout": false
+    },
+    {
+      "case": "A16",
+      "service": "gemini",
+      "type": "something_else",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 957,
+      "timeout": false
+    },
+    {
+      "case": "A17",
+      "service": "gemini",
+      "type": "something_else",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 1241,
+      "timeout": false
+    },
+    {
+      "case": "A18",
+      "service": "gemini",
+      "type": "sewer",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 3638,
+      "timeout": false
+    },
+    {
+      "case": "A19",
+      "service": "gemini",
+      "type": "road_damage",
+      "alternatives": [],
+      "sure": true,
+      "pass": true,
+      "time_ms": 4587,
+      "timeout": false
+    },
+    {
+      "case": "A20",
+      "service": "gemini",
+      "type": "something_else",
+      "alternatives": [
+        "water_leak",
+        "waterlogging"
+      ],
+      "sure": false,
+      "pass": true,
+      "time_ms": 1079,
+      "timeout": false
+    }
+  ]
+}
