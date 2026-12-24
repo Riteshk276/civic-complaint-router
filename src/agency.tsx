@@ -84,7 +84,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
   const firstStart = job.status === 'accepted' && (job.firstJob || job.linked);
-  const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck);
+  const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck && !entry.wholeCheck);
   const primary = actions[0];
 
   function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
@@ -172,31 +172,34 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
   const [cleaner, setCleaner] = useState('');
   const [note, setNote] = useState('');
   const [roadDug, setRoadDug] = useState<boolean>();
+  const [wholeFixed, setWholeFixed] = useState<boolean>();
   const [waterSource, setWaterSource] = useState('');
   const [check, setCheck] = useState(false);
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
-  const multiple = correctedType === 'multiple';
-  const siteParts = multiple && type === 'record_site';
-  const chosen = multiple ? parts : [correctedType];
+  const multiple = (type === 'start' || type === 'record_site') && correctedType === 'multiple';
+  const wholeCheck = type === 'pass' && entry.wholeCheck;
+  const remaining = Boolean(wholeCheck) && wholeFixed === false;
+  const siteParts = (multiple && type === 'record_site') || remaining;
+  const chosen = multiple || remaining ? parts : [correctedType];
   const usesWater = chosen.some(part => part === 'cover' || part === 'waterlogging');
   const usesCleaner = chosen.includes('silt');
-  const asksWater = type === 'record_site' && usesWater && (!siteParts || !facts.waterSource);
-  const asksCleaner = type === 'record_site' && usesCleaner && (!siteParts || !facts.cleaner);
+  const asksWater = (type === 'record_site' || remaining) && usesWater && (!siteParts || !facts.waterSource);
+  const asksCleaner = (type === 'record_site' || remaining) && usesCleaner && (!siteParts || !facts.cleaner);
   const water = waterSource || (siteParts && usesWater ? facts.waterSource : undefined);
   const cleanerAgency = toAgency(cleaner) ?? (siteParts && usesCleaner ? facts.cleaner : undefined);
   const usesRoad = chosen.some(part => ['storm_drain', 'road_damage', 'road_dug'].includes(part)) || (usesWater && water === 'rainwater');
   const changedType = type === 'start' && correctedType !== job.problemType;
-  const proof = type === 'submit' || type === 'record_site' || changedType;
-  const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck)
+  const proof = type === 'submit' || type === 'record_site' || changedType || remaining;
+  const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck && !remaining)
     || (siteParts && usesRoad && !facts.roadType);
   const asksDigging = type === 'submit' && job.roadDigAnswerNeeded;
   const needsReason = type === 'fail';
-  const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
+  const checkbox = type === 'record_site' || remaining ? 'I inspected the asset on site' : 'The work area and result were checked';
   const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
-    || (multiple && parts.length < 2)
+    || (multiple && parts.length < 2) || (remaining && parts.length < 1) || (wholeCheck && wholeFixed === undefined)
     || (siteParts && ((usesWater && !water) || (usesCleaner && !cleanerAgency)))
     || (asksCleaner && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
@@ -207,9 +210,10 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     save({
       reason: reason || undefined,
       correctedType: !multiple && (type === 'record_site' || type === 'start') ? correctedType : undefined,
-      parts: multiple ? parts : undefined, roadType, signAgency: multiple ? undefined : toAgency(sign),
-      waterSource: type === 'record_site' && usesWater ? water : undefined,
-      cleanedBy: type === 'record_site' && usesCleaner ? cleanerAgency : undefined,
+      parts: multiple || remaining ? parts : undefined, wholeFixed: wholeCheck ? wholeFixed : undefined,
+      roadType, signAgency: multiple || remaining ? undefined : toAgency(sign),
+      waterSource: (type === 'record_site' || remaining) && usesWater ? water : undefined,
+      cleanedBy: (type === 'record_site' || remaining) && usesCleaner ? cleanerAgency : undefined,
       proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox], roadDug: asksDigging ? roadDug : undefined } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
@@ -224,7 +228,22 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
         </label>}
-      {multiple && <PartChoices parts={parts} setParts={setParts} ordered={siteParts} />}
+      {wholeCheck && <>
+        <h4>From the citizen</h4>
+        {wholeCheck.words && <p>{wholeCheck.words}</p>}
+        {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Original report photo" />}
+        {wholeCheck.foundParts.length > 0 && <p>Parts found · {wholeCheck.foundParts.map(problemName).join(', ')}</p>}
+        <ul>{wholeCheck.jobs.map(item => <li key={item.id}>{item.kind} · {item.agency ?? 'Inspector'} · {jobLabels[item.status]}</li>)}</ul>
+        <label>Is the whole problem in this report fixed?
+          <select required value={wholeFixed === undefined ? '' : String(wholeFixed)}
+            onChange={event => setWholeFixed(event.target.value === '' ? undefined : event.target.value === 'true')}>
+            <option value="">Choose Yes or No</option>
+            <option value="true">Yes, nothing is left</option>
+            <option value="false">No, something is left</option>
+          </select>
+        </label>
+      </>}
+      {(multiple || remaining) && <PartChoices parts={parts} setParts={setParts} ordered={siteParts} />}
       {(needsRoad || (!multiple && type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak', 'cover', 'waterlogging'].includes(correctedType))) &&
         <label>What kind of road is it?
           <select value={roadType ?? ''} required={needsRoad} onChange={event => setRoadType(toRoadType(event.target.value))}>

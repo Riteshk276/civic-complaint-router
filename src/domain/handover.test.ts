@@ -53,7 +53,7 @@ function submit(history: ProjectHistory, jobId = 'test-J1', actor: 'DJB' | 'PWD'
 }
 
 function passed(history: ProjectHistory, jobId = 'test-J1', day = startDay) {
-  return send(history, { id: jobId + '-check', type: 'pass', actor: 'Inspector', jobId }, day);
+  return send(history, { id: jobId + '-check', type: 'pass', wholeFixed: true, actor: 'Inspector', jobId }, day);
 }
 
 function singleProject() {
@@ -125,7 +125,7 @@ const checks: Record<string, () => void> = {
     expect(projectState(rejected, startDay).jobs).toMatchObject([
       { status: 'sent_back', agency: 'DJB', proof: null },
     ]);
-    expect(draft(rejected, { id: 'pass', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).ok).toBe(false);
+    expect(draft(rejected, { id: 'pass', actor: 'Inspector', type: 'pass', wholeFixed: true, jobId: 'test-J1' }).ok).toBe(false);
   },
   advance_demo_date: () => {
     expect(projectState(submit(sewerProject()), laterDay).jobs[0]).toMatchObject({
@@ -146,7 +146,7 @@ const checks: Record<string, () => void> = {
     const first = passed(ready);
     expect(passed(ready)).toEqual(first);
     expect(passed(first)).toBe(first);
-    expect(draft(first, { id: 'different-id', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).history).toBe(first);
+    expect(draft(first, { id: 'different-id', actor: 'Inspector', type: 'pass', wholeFixed: true, jobId: 'test-J1' }).history).toBe(first);
     expect(first.filter(event => event.type === 'offered' && event.jobId === 'test-J2')).toHaveLength(1);
   },
   validate_staff_cycle: () => {
@@ -176,7 +176,7 @@ describe('project transitions', () => {
     for (const incomplete of [{ ...proof, photo: '' }, { ...proof, note: '' }, { ...proof, checklist: [' '] }]) {
       expect(draft(history, { id: 'p', actor: 'DJB', type: 'submit', jobId: 'test-J1', proof: incomplete }).ok).toBe(false);
     }
-    expect(draft(history, { id: 'pass', actor: 'Inspector', type: 'pass', jobId: 'test-J1' }).ok).toBe(false);
+    expect(draft(history, { id: 'pass', actor: 'Inspector', type: 'pass', wholeFixed: true, jobId: 'test-J1' }).ok).toBe(false);
   });
 
   it('confirms Fixed and times out only after seven complete demo days', () => {
@@ -233,7 +233,7 @@ describe('project transitions', () => {
       for (const type of all) {
         const actor = type === 'pass' || type === 'fail' || type === 'record_site' ? 'Inspector'
           : type === 'fixed' || type === 'not_fixed' ? 'Citizen' : 'DJB';
-        const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', correctedType: type === 'start' ? 'cover' : undefined, reason: 'Demo reason', proof: { ...proof, roadDug: false } } as const;
+        const action = { id: 'matrix-' + type, type, actor, jobId: 'test-J1', correctedType: type === 'start' ? 'cover' : undefined, reason: 'Demo reason', wholeFixed: true, proof: { ...proof, roadDug: false } } as const;
         expect(draft(history, action).ok, type).toBe(valid.some(allowed => allowed === type));
         expect(draft(history, { ...action, actor: 'PWD' }).ok).toBe(false);
       }
@@ -436,7 +436,7 @@ it('requires the road type as part of the pipe repair check when the road type r
     id: 'test', road: 'Demo Test Road', ward: 'Demo Ward A', report: { problem_type: 'water_leak' },
   });
   const ready = submit(initial);
-  const check = { id: 'pass-pipe', type: 'pass', actor: 'Inspector', jobId: 'test-J1' } as const;
+  const check = { id: 'pass-pipe', type: 'pass', wholeFixed: true, actor: 'Inspector', jobId: 'test-J1' } as const;
   expect(draft(ready, check).ok).toBe(false);
   const completed = send(ready, { ...check, roadType: 'pwd' });
   expect(projectState(completed, startDay).jobs[1]).toMatchObject({ status: 'offered', agency: 'PWD' });

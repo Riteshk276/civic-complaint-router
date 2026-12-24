@@ -58,7 +58,7 @@ it.each([
   send('accept', 'DJB');
   send('start', 'DJB', { correctedType: problem_type });
   send('submit', 'DJB', { proof: { note: 'Sample repair', photo: 'sample-placeholder', checklist: ['Checked'], roadDug } });
-  send('pass', 'Inspector');
+  send('pass', 'Inspector', { wholeFixed: true });
   const state = projectState(history, day);
   expect(state.jobs[1]?.agency).toBe(owner);
   expect(state.status).toBe(owner ? 'open' : 'awaiting_citizen');
@@ -111,6 +111,73 @@ it('uses the Inspector’s order for three linked parts and preserves them after
   expect(projectState(history, day).jobs.map(job => job.status)).toEqual(['done', 'sent_back', 'waiting']);
   take({ type: 'start', actor: 'DJB' }, 'chain-J2');
   take({ type: 'submit', actor: 'DJB', proof: { ...proof, roadDug: false } }, 'chain-J2');
-  take({ type: 'pass', actor: 'Inspector' }, 'chain-J2');
+  take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 'chain-J2');
   expect(projectState(history, day).jobs.map(job => job.status)).toEqual(['done', 'done', 'offered']);
+});
+
+function sewerCase() {
+  let history = createProject({ id: 'joined', road: 'Fictional Lane', ward: 'Demo Ward A',
+    report: { coverage: 'inside', problem_type: 'sewer', road_type: 'colony' } }, day);
+  function attempt(action: Omit<Action, 'id' | 'jobId'>, number = 1) {
+    const result = applyAction(history, { ...action, id: 'request-' + history.length, jobId: 'joined-J' + number }, day);
+    history = result.history;
+    return result;
+  }
+  function take(action: Omit<Action, 'id' | 'jobId'>, number = 1) {
+    const result = attempt(action, number);
+    if (!result.ok) throw new Error(result.reason);
+  }
+  const photo = { note: 'Fictional manhole and side drain checked', photo: 'sample-placeholder', checklist: ['Checked'] };
+  function submit(number: number, actor: Action['actor'], correctedType: string, roadDug?: boolean) {
+    take({ type: 'accept', actor }, number);
+    const job = projectState(history, day).jobs.find(item => item.id === 'joined-J' + number)!;
+    take({ type: 'start', actor, correctedType: projectState(history, day).linked || !job.dependsOn.length ? correctedType : undefined }, number);
+    take({ type: 'submit', actor, proof: { ...photo, roadDug } }, number);
+  }
+  return { attempt, take, submit, photo, state: () => projectState(history, day) };
+}
+
+it.each([false, true])('finds the forgotten side drain before confirmation (dug road %s)', dug => {
+  const demo = sewerCase();
+  demo.submit(1, 'DJB', 'sewer', dug);
+  expect(demo.attempt({ type: 'pass', actor: 'Inspector' })).toMatchObject({
+    ok: false, reason: 'Answer whether the whole problem is fixed.',
+  });
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: false, parts: ['storm_drain'], proof: demo.photo });
+  expect(demo.state().jobs).toMatchObject([{ status: 'done' }, { agency: 'MCD', status: 'offered' }]);
+  expect(demo.attempt({ type: 'fixed', actor: 'Citizen' }).ok).toBe(false);
+  demo.submit(2, 'MCD', 'storm_drain', false);
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 2);
+  if (dug) {
+    expect(demo.state().jobs[2]).toMatchObject({ agency: 'MCD', kind: 'road rebuilding', status: 'offered' });
+    expect(demo.state().status).toBe('open');
+    demo.submit(3, 'MCD', 'road_damage');
+    expect(demo.attempt({ type: 'pass', actor: 'Inspector' }, 3).ok).toBe(false);
+    demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 3);
+  }
+  expect(demo.state().status).toBe('awaiting_citizen');
+  demo.take({ type: 'fixed', actor: 'Citizen' });
+  expect(demo.state().status).toBe('confirmed_fixed');
+});
+
+it.each([false, true])('sends Not fixed to the Inspector, then offers the parts still open (both %s)', both => {
+  const demo = sewerCase();
+  demo.take({ type: 'accept', actor: 'DJB' });
+  demo.take({ type: 'start', actor: 'DJB', parts: ['sewer', 'storm_drain'], proof: demo.photo });
+  demo.take({ type: 'record_site', actor: 'Inspector', parts: ['sewer', 'storm_drain'], proof: demo.photo });
+  demo.submit(1, 'DJB', 'sewer', false);
+  demo.take({ type: 'pass', actor: 'Inspector' });
+  demo.submit(2, 'MCD', 'storm_drain', false);
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 2);
+  demo.take({ type: 'not_fixed', actor: 'Citizen', reason: 'Fictional drain still blocked' });
+  expect(demo.state().jobs).toMatchObject([
+    { status: 'done', proof: demo.photo }, { status: 'done', proof: demo.photo },
+    { id: 'joined-J3', status: 'site_check', agency: null },
+  ]);
+  demo.take({ type: 'record_site', actor: 'Inspector', correctedType: both ? undefined : 'storm_drain',
+    parts: both ? ['sewer', 'storm_drain'] : undefined, proof: demo.photo }, 3);
+  expect(demo.state().jobs.slice(2)).toMatchObject(both ? [
+    { id: 'joined-J3', status: 'offered', agency: 'DJB' }, { id: 'joined-J4', status: 'waiting', agency: 'MCD' },
+  ] : [{ id: 'joined-J3', status: 'offered', agency: 'MCD' }]);
+  expect(demo.state().roadReopened).toBe(false);
 });

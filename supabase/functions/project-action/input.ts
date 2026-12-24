@@ -66,8 +66,8 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     throw new RequestError(400, 'Enter MCD, DJB or PWD only if the name appears on a sign or record.');
   }
   const parts = input.parts;
-  if (parts !== undefined && (!['start', 'record_site'].includes(input.type)
-    || !Array.isArray(parts) || parts.length < 2 || parts.length > 3
+  if (parts !== undefined && (!['start', 'record_site', 'pass'].includes(input.type)
+    || !Array.isArray(parts) || parts.length < (input.type === 'pass' ? 1 : 2) || parts.length > 3
     || new Set(parts).size !== parts.length || !parts.every(isProblemType))) {
     throw new RequestError(400, 'Choose two or three different supported parts.');
   }
@@ -84,6 +84,7 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     reason: textField(input.reason, 2000),
     reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
     parts: parts as Action['parts'],
+    wholeFixed: typeof input.wholeFixed === 'boolean' ? input.wholeFixed : undefined,
     correctedType: textField(input.correctedType, 40),
     proof: input.proof ? { note: textField(source.note, 2000) ?? '',
       photo: textField(source.photo, 256) ?? '', checklist,

@@ -152,21 +152,21 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   deepEqual(waiting, []);
   equal((await view('mcd', { jobId: j2 })).status, 404);
   await check(await view('pwd'), []);
-  const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto]);
+  const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto, words]);
   deepEqual(checkView.actions, ['pass', 'fail']);
   const beforePublic = fixture.signed.length;
   await check(await fixture.shared(), []);
   equal(fixture.signed.length, beforePublic);
 
   const pass = { kind: 'action', side: 'inspector', role: 'inspector', projectId,
-    action: { id: '30000000-0000-0000-0000-000000000001', jobId: j1, type: 'pass' } };
+    action: { id: '30000000-0000-0000-0000-000000000001', jobId: j1, type: 'pass', wholeFixed: true } };
   const passReply = await check(await fixture.request(pass), []);
   deepEqual(passReply, { view: null, nextStep: 'Check passed. Now offered: road rebuilding to MCD.' });
   deepEqual(await check(await fixture.request(pass), []), passReply);
   fixture.submit('MCD');
   await check(await view('djb'), [...djbStaff, ...djbProof]);
   await check(await view('mcd'), [...mcdStaff, mcdPhoto, privateMcdNote, privatePin, reportPhoto]);
-  await check(await view('inspector'), [mcdPhoto, privateMcdNote, privatePin, reportPhoto]);
+  await check(await view('inspector'), [mcdPhoto, privateMcdNote, privatePin, reportPhoto, words]);
   await check(await view('citizen', { projectId }), [...citizen, djbPhoto, privateChecklist]);
   await check(await fixture.shared(), []);
   const createReply = await check(await fixture.request({
@@ -177,13 +177,13 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
 
   const pwdFixture = apiFixture('pwd');
   pwdFixture.submit('DJB');
-  pwdFixture.act({ type: 'pass', actor: 'Inspector', jobId: j1 });
+  pwdFixture.act({ type: 'pass', wholeFixed: true, actor: 'Inspector', jobId: j1 });
   pwdFixture.submit('PWD');
   await check(await pwdFixture.request({ kind: 'view', side: 'pwd' }),
     [...staffMarkers(pwd), pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
   await check(await pwdFixture.request({ kind: 'view', side: 'mcd' }), []);
   await check(await pwdFixture.request({ kind: 'view', side: 'inspector' }),
-    [pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
+    [pwdPhoto, privatePwdNote, privatePin, reportPhoto, words]);
 });
 
 Deno.test('the Edge replies conceal another visitor and other desks behind the same 404', async () => {

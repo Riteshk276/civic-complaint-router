@@ -99,6 +99,7 @@ function allowedActions(history: ProjectHistory, job: Job, day: string, desk: De
     roadType: type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck) ? 'colony' : undefined,
     correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
       ? job.problemType : undefined,
+    wholeFixed: type === 'pass' && job.wholeCheckNeeded ? true : undefined,
     reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'], roadDug: job.roadDigAnswerNeeded ? false : undefined },
   }, day).ok);
 }
@@ -141,7 +142,22 @@ function jobEvidence(history: ProjectHistory, job: Job, desk: Desk) {
   const newest = events.reverse();
   const assignment = newest.findIndex(isNewAssignment);
   const ownEvents = assignment < 0 ? newest : newest.slice(0, assignment + 1);
-  const reopening = ownEvents.find(event => event.type === 'reopened');
+  const assignments = new Map<string, readonly string[]>();
+  for (const event of history) {
+    if ('jobs' in event) for (const item of event.jobs) assignments.set(item.id, item.dependsOn);
+    if (event.type === 'passed') {
+      for (const item of event.addedJobs ?? []) assignments.set(item.id, item.dependsOn);
+      if (event.roadJob) assignments.set(event.roadJob.id, event.roadJob.dependsOn);
+      if (event.deferredRoadId && event.addedJobs?.length) assignments.set(event.deferredRoadId, [
+        ...(assignments.get(event.deferredRoadId) ?? []), event.addedJobs.at(-1)!.id,
+      ]);
+    }
+    if (event.type === 'reopened' && event.newJob) assignments.set(event.newJob.id, event.newJob.dependsOn);
+  }
+  const related = new Set([job.id]);
+  for (const id of related) for (const dependency of assignments.get(id) ?? []) related.add(dependency);
+  const reopening = [...history].reverse().find(event => event.type === 'reopened' && event.newJob && related.has(event.newJob.id))
+    ?? ownEvents.find(event => event.type === 'reopened' && !event.newJob);
   const site = newest.find(event => event.type === 'site_check');
   const ownProof = ownEvents.find(event => event.actor === deskActors[desk]
     && (event.type === 'submitted' || event.type === 'site_corrected'));
@@ -174,6 +190,12 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
   const state = projectState(project.history, projectionDay(project.history, day));
   const timeline = buildPublicView(project, day);
   const answers = project.report?.answers ?? { problem_type: state.problemType };
+  const foundParts = [...new Set(project.history.flatMap(event => {
+    if (event.type === 'site_check' || event.type === 'site_routed' || event.type === 'site_corrected') {
+      return event.finding?.parts ?? (event.finding ? [event.finding.problemType] : []);
+    }
+    return event.type === 'passed' ? event.remaining?.parts ?? [] : [];
+  }))];
   return state.jobs.filter(job => (!jobId || job.id === jobId) && visible(job, desk)).map(job => {
     const observation = [...project.history].reverse().find(event => event.type === 'site_check' && event.jobId === job.id);
     const locate = desk === 'inspector' || (job.status !== 'waiting' && job.status !== 'done');
@@ -187,6 +209,9 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
       staff: staffContact(job.staffId, desk),
       escalation: staffContact(staffById(job.staffId)?.reports_to ?? null, desk),
       history: timeline.history,
+      wholeCheck: desk === 'inspector' && job.wholeCheckNeeded ? {
+        words: reportWords(project.report?.private_text ?? ''), foundParts, jobs: timeline.jobs,
+      } : undefined,
       job: {
         id: job.id, kind: job.kind, problemType: job.problemType, agency: job.agency, status: job.status,
         ownership: job.ownership, late: job.late, dueDay: job.dueDay, missingFact: job.missingFact,
