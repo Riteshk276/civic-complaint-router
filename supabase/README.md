@@ -47,3 +47,9 @@ The quota migration was applied to Mumbai and recorded as `20261223183716_civic_
 ## Automatic routing live · 24 December 2026
 
 PR #22 merged as `2c8fe95a52e3003f8485020f863dd8c1228e12e0`. Mumbai runs the quota migration and all three current Edge Functions. Cloudflare published the merge commit with AI sorting off. The OpenRouter secret state was not checked. Fourteen hosted tests passed in the prior release attempt. The subsequent 360 px visit verified sewer, garbage, site check, street tiles, desk controls, private shared output and reset. The authenticated refusal check could not run because the browser test function was not serializable. One reset anonymous demo visitor remains for normal seven-day cleanup.
+
+## Separate sides live · 24 December 2026
+
+PR #24 merged as `cfe621baff21c5f061b1ecfa95c20f50ab2ca17a` at 08:06:32 IST. Cloudflare published it before Mumbai applied `20261224023828_civic_server_views` at 08:08 IST. The two updated functions run with JWT verification off and validate visitors themselves; `report-chat` matched the PR and was unchanged. The 360 px pre-merge journey and live entry, eight samples, DJB desk and legacy redirect passed. Fourteen hosted checks passed, including refusal of browser reads from private tables and photos; scheduled cleanup was excluded. The live citizen list and DJB desk loaded after migration. Four test visitors and their photos and checkpoint were removed. [Hosted output](../evidence/results/03b-2e-hosted.txt)
+
+The security advisor returned five warnings and six informational findings. Four of the informational findings are the app tables with RLS enabled and no browser policies; two concern the private quota tables. The warnings concern the existing event-trigger function grants, two cron policies and disabled leaked-password protection. No settings were changed. [Security advisor guidance](https://supabase.com/docs/guides/database/database-linter)
