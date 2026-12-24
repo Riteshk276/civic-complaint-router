@@ -26,6 +26,6 @@ Playwright uses a fake backend. The [specification](docs/spec.md), [build plan](
 
 ## AI sorting branch
 
-The optional AI flow is disabled in standard builds. Playwright tests the consent flow and fallback with a fake provider. Use `PG_BIN=/path/to/postgres/bin node scripts/test-report-sort-db.mjs` to check quotas, private table permissions and photo access in a disposable local Postgres instance.
+The optional AI flow is disabled in standard builds. When enabled, Gemini 3.5 Flash-Lite is first, OpenRouter is the backup, and word matching is the final fallback. The visitor must tick the age and location statement before any words are sent. The statement is the visitor’s own and is not checked. Playwright tests the consent flow and fallback with a fake provider. Use `PG_BIN=/path/to/postgres/bin node scripts/test-report-sort-db.mjs` to check quotas, private table permissions and photo access in a disposable local Postgres instance.
 
 The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before making calls and needs `--run` to send any fixture to OpenRouter. It requires its own authorisation and an OpenRouter key before a live run.
