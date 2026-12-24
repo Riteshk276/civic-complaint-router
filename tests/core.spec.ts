@@ -468,3 +468,22 @@ test('a joined pipe and side drain report reaches Fixed on a 360 px phone', asyn
   await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
   expect(server.actions.filter(action => action.type === 'pass').map(action => action.wholeFixed)).toEqual([undefined, true]);
 });
+
+
+test('switching immediately after a slow photo save shows the Inspector site check', async ({ page }) => {
+  await fakeBackend(page, { saveDelay: 1500 });
+  await page.goto('/');
+  await role(page, 'DJB');
+  const card = demoJob(page, 'sewer repair');
+  await card.getByRole('button', { name: 'Accept', exact: true }).click();
+  await card.getByRole('button', { name: 'Start work', exact: true }).click();
+  await card.getByLabel('What did you find on site?').selectOption('multiple');
+  await card.getByRole('checkbox', { name: 'Blocked or overflowing sewer' }).check();
+  await card.getByRole('checkbox', { name: 'Blocked stormwater drain' }).check();
+  await card.getByLabel('Proof note').fill('Fictional site finding');
+  await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
+  await expect(card.getByRole('img', { name: 'Selected photo preview' })).toBeVisible();
+  await card.getByRole('button', { name: 'Confirm start work' }).click();
+  await role(page, 'Inspector');
+  await expect(demoJob(page, 'sewer repair').getByRole('button', { name: 'Record site check' })).toBeVisible({ timeout: 10000 });
+});

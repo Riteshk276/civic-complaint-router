@@ -45,3 +45,15 @@ export function command<T>(attempt: (id: string) => Promise<T>, makeId: () => st
     return pending;
   };
 }
+
+const saves = new Set<Promise<unknown>>();
+
+export function trackSave<T>(promise: Promise<T>): Promise<T> {
+  saves.add(promise);
+  void promise.then(() => saves.delete(promise), () => saves.delete(promise));
+  return promise;
+}
+
+export async function waitForSaves() {
+  while (saves.size) await Promise.allSettled([...saves]);
+}
