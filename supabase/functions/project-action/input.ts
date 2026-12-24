@@ -74,10 +74,12 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     roadType: toRoadType(input.roadType),
     signAgency,
     cleanedBy: toAgency(input.cleanedBy),
+    waterSource: ['rainwater', 'sewage', 'pipe'].find(value => value === input.waterSource),
     reason: textField(input.reason, 2000),
     reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
     correctedType: textField(input.correctedType, 40),
     proof: input.proof ? { note: textField(source.note, 2000) ?? '',
-      photo: textField(source.photo, 256) ?? '', checklist } : undefined,
+      photo: textField(source.photo, 256) ?? '', checklist,
+      ...(typeof source.roadDug === 'boolean' ? { roadDug: source.roadDug } : {}) } : undefined,
   };
 }

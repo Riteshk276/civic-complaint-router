@@ -59,7 +59,7 @@ export function buildCitizenView(project: ProjectSource, day: string) {
   return {
     id: project.id, sample: project.seed_key, timeline, shareToken: project.share_token,
     report: report && { text: report.private_text, pin: point(report.exact_pin), photo: report.photo_path, answers },
-    routing: answers && findAgency(answers),
+    routing: answers && findAgency({ ...answers, rulesVersion: project.history[0]?.type === 'created' ? project.history[0].details.rulesVersion : undefined }),
     passedProof: state.jobs.flatMap(job => job.status === 'done' && job.proof
       ? [{ jobId: job.id, kind: job.kind, photo: job.proof.photo, checklist: [...job.proof.checklist] }] : []),
   };
@@ -99,7 +99,7 @@ function allowedActions(history: ProjectHistory, job: Job, day: string, desk: De
     roadType: type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck) ? 'colony' : undefined,
     correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
       ? job.problemType : undefined,
-    reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'] },
+    reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'], roadDug: job.roadDigAnswerNeeded ? false : undefined },
   }, day).ok);
 }
 
@@ -155,7 +155,7 @@ function jobEvidence(history: ProjectHistory, job: Job, desk: Desk) {
     proof = ownProof.finding.proof;
   }
   return {
-    proof: proof && { note: proof.note, photo: proof.photo, checklist: [...proof.checklist] },
+    proof: proof && { note: proof.note, photo: proof.photo, checklist: [...proof.checklist], roadDug: proof.roadDug },
     citizenReason: reopening?.type === 'reopened' ? reportWords(reopening.reason) : '',
   };
 }
@@ -166,7 +166,8 @@ function routingReason(history: ProjectHistory, job: Job, answers: ReportClues) 
   if (route) return 'Fixed rules used the problem recorded at the site.';
   if (job.dependsOn.length && job.kind === 'road rebuilding') return 'The road needs rebuilding after the utility repair.';
   if (job.dependsOn.length) return 'This job follows the earlier work on this project.';
-  return findAgency(answers).reason;
+  const created = history[0];
+  return findAgency({ ...answers, rulesVersion: created?.type === 'created' ? created.details.rulesVersion : undefined }).reason;
 }
 
 export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, jobId?: string) {
@@ -190,7 +191,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
         ownership: job.ownership, late: job.late, dueDay: job.dueDay, missingFact: job.missingFact,
         inspectionAgencies: job.inspectionAgencies.length ? [...job.inspectionAgencies]
           : job.roadOwnerNeeded ? ['MCD', 'PWD'] : job.agency ? [job.agency] : [],
-        roadOwnerNeeded: job.roadOwnerNeeded,
+        roadOwnerNeeded: job.roadOwnerNeeded, roadDigAnswerNeeded: job.roadDigAnswerNeeded,
         roadTypeNeededAtCheck: job.roadTypeNeededAtCheck, firstJob: job.dependsOn.length === 0,
       },
       ...jobEvidence(project.history, job, desk),

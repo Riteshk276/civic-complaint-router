@@ -41,7 +41,7 @@ function fixture() {
   function submit(actor: 'DJB' | 'MCD') {
     const jobId = actor === 'DJB' ? j1 : j2;
     const proof = actor === 'DJB'
-      ? { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck] }
+      ? { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck], roadDug: true }
       : { note: privateFields.mcdNote, photo: privateFields.mcdPhoto, checklist: [privateFields.mcdCheck] };
     act({ actor, jobId, type: 'accept' });
     act({ actor, jobId, type: 'start', correctedType: actor === 'DJB' ? 'sewer' : undefined });
@@ -58,9 +58,9 @@ describe('complete side replies', () => {
     expectFields(buildCitizenView(pending, day), 'words', 'token', 'reportPhoto', 'answer', 'exactPin');
     expectFields(buildDeskViews(pending, day, 'djb'), 'djbStaff', 'djbContact', 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
     const mcd = buildDeskViews(pending, day, 'mcd');
-    expect(mcd).toHaveLength(1);
+    expect(mcd).toHaveLength(0);
     expectFields(mcd);
-    expect(mcd[0].actions).toEqual([]);
+    expect(mcd.flatMap(row => row.actions)).toEqual([]);
     expectFields(buildDeskViews(pending, day, 'pwd'));
     const inspector = buildDeskViews(pending, day, 'inspector');
     expectFields(inspector, 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
@@ -83,7 +83,7 @@ describe('complete side replies', () => {
     f.act({ actor: 'Inspector', jobId: j1, type: 'fail', reason: privateFields.inspectorNote });
     expectFields(buildDeskViews(f.view(), day, 'djb'), 'djbStaff', 'djbContact', 'reportPhoto', 'exactPin', 'djbNote', 'djbPhoto', 'djbCheck');
     f.act({ actor: 'DJB', jobId: j1, type: 'start' });
-    f.act({ actor: 'DJB', jobId: j1, type: 'submit', proof: { note: 'Repair', photo: 'Photo', checklist: ['Checked'] } });
+    f.act({ actor: 'DJB', jobId: j1, type: 'submit', proof: { roadDug: true, note: 'Repair', photo: 'Photo', checklist: ['Checked'] } });
     f.act({ actor: 'Inspector', jobId: j1, type: 'pass' });
     f.submit('MCD');
     f.act({ actor: 'Inspector', jobId: j2, type: 'pass' });
@@ -111,7 +111,7 @@ describe('complete side replies', () => {
     expect(buildDeskViews(legacy, day, 'pwd')).toEqual([]);
     expectFields(buildDeskViews(legacy, day, 'inspector'), 'reportPhoto', 'exactPin');
     const finding = { problemType: 'sewer' as const,
-      proof: { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck] } };
+      proof: { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck], roadDug: true } };
     const site = { ...project, history: [...history, {
       day, type: 'site_check', jobId: j1, agencies: ['DJB', 'PWD'], finding, missingFact: 'Confirm the problem.',
     }] as ProjectHistory };

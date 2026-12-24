@@ -9,6 +9,7 @@ export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | '
 type Strength = 'strong' | 'medium' | 'weak' | 'unverified';
 
 export interface ReportClues {
+  rulesVersion?: 2;
   problem_type?: unknown;
   area?: unknown;
   coverage?: unknown;
@@ -53,6 +54,7 @@ interface Match {
 }
 
 const supported = ['MCD', 'DJB', 'PWD'] as const;
+const extraExcluded = new Set(['nhai', 'dsiidc', 'dusib', 'i&fc (large open drains)']);
 const excluded = new Set(['ndmc', 'dda', 'delhi cantonment', 'delhi cantonment board', 'i&fc', 'outside delhi']);
 
 function label(input: unknown): string {
@@ -87,7 +89,7 @@ const outsideEvidence: RuleEvidence = {
 };
 
 function outsideCoverage(input: ReportClues): Match | undefined {
-  if (input.coverage === 'outside' || [input.area, input.asset_owner].some(value => excluded.has(label(value)))) {
+  if (input.coverage === 'outside' || [input.area, input.asset_owner].some(value => excluded.has(label(value)) || (input.rulesVersion === 2 && extraExcluded.has(label(value))))) {
     return { evidence: outsideEvidence, agencies: [], confidence: null };
   }
 }
@@ -119,6 +121,9 @@ function exactAsset(input: ReportClues, record: DemoAssetRecord | undefined): Ma
 
 const djbGrievances = 'https://delhijalboard.delhi.gov.in/jalboard/grievance-redressal-mechanism';
 const localCourtOrder = 'https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf';
+const pwdDrainReport = 'https://www.greentribunal.gov.in/sites/default/files/news_updates/Status%20Report%20on%20behalf%20of%20DJB%20in%20OA%20No%201164%20of%202024%20(News%20Item%20titled%20How%20open%20drain%20snuffed%20out%20another%20young%20life%20appearing%20in%20the%20Times%20of%20India%20dated%2027.08.2024).pdf';
+const roadRestoration = 'https://dailypioneer.com/delhi/mcd-clears-dig-and-restore-provision-for-djb-to-lay-1000-km-pipelines';
+const coverQuestion = 'Is there sewage or rainwater under it?';
 const assetQuestion = 'Is there a sign or asset record showing who looks after it?';
 
 function match(
@@ -144,18 +149,25 @@ function districtOrConflict(input: ReportClues): Match | undefined {
 
 function typeMatch(input: ReportClues): Match {
   const roadType = label(input.road_type);
+  const v2 = input.rulesVersion === 2;
+  const roadAgency = roadOwnerFromType(roadType);
   switch (input.problem_type) {
     case 'sewer':
+      if (v2) return match('R02', 'medium', [localCourtOrder],
+        'Paragraph 8 of the 28 July 2025 Delhi High Court order identifies DJB as the sewer agency for the site in that case.', ['DJB'], 'Likely');
       return match('R02', 'medium', [djbGrievances],
         'DJB accepts sewer complaints. The exact line owner still needs confirmation.', ['DJB'], 'Likely');
     case 'storm_drain':
       if (roadType === 'pwd' || roadType === 'pwd road') {
+        if (v2) return match('R03', 'medium', [pwdDrainReport],
+          'The 16 July 2025 minutes in the DJB status report to the NGT describe a roadside storm drain under PWD.', ['PWD'], 'Likely');
         return match('R03', 'medium', ['https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
           'PWD historically cleaned drains along its roads.', ['PWD'], 'Likely');
       }
       if (roadType === 'colony road' || roadType === 'colony') {
         return match('R10', 'medium', [localCourtOrder],
-          'A local court case identified MCD storm drains on a colony road.', ['MCD'], 'Likely');
+          v2 ? 'Paragraph 8 of the 28 July 2025 Delhi High Court order identifies MCD storm drains on the colony road in that case.'
+            : 'A local court case identified MCD storm drains on a colony road.', ['MCD'], 'Likely');
       }
       return match('R12', 'unverified', [], 'The road and drain owner are unknown.', ['MCD', 'PWD'],
         'Unsure', 'Is the drain on a colony road or a PWD road?');
@@ -163,19 +175,36 @@ function typeMatch(input: ReportClues): Match {
       return match('R04', 'medium', [djbGrievances],
         'DJB accepts water leakage complaints. The exact pipe owner still needs confirmation.', ['DJB'], 'Likely');
     case 'cover':
+      if (v2) {
+        const source = label(input.follow_up?.water_source ?? input.water_source);
+        if (source === 'sewage') return match('R16', 'medium', [djbGrievances],
+          'DJB accepts missing manhole cover reports. Sewage points to its sewer system.', ['DJB'], 'Likely');
+        if (source === 'rainwater') return typeMatch({ ...input, problem_type: 'storm_drain' });
+        return match('R05', 'unverified', [], 'The cover shape does not identify the asset beneath it.',
+          ['DJB', roadAgency ?? 'MCD'], 'Unsure', coverQuestion);
+      }
       return match('R05', 'unverified', [djbGrievances],
         'The cover shape does not identify the asset beneath it.', ['MCD', 'DJB']);
     case 'silt': {
       const cleaner = toAgency(input.cleaned_by);
       return match('R06', 'unverified', [],
         'The agency that cleaned the drain is a lead, but who removes the silt is unconfirmed.',
-        cleaner ? [cleaner] : ['MCD', 'DJB'], 'Unsure', 'Who cleaned the sewer or drain?');
+        cleaner ? [cleaner] : v2 ? ['DJB', roadAgency ?? 'MCD'] : ['MCD', 'DJB'], 'Unsure', 'Who cleaned the sewer or drain?');
     }
     case 'road_damage':
     case 'road_dug': {
+      if (v2 && input.problem_type === 'road_dug') {
+        const owner = roadAgency ?? toAgency(input.road_owner);
+        if (owner && owner !== 'DJB') return match('R07', 'medium', [roadRestoration],
+          'Under dig and deposit, the road owner repairs the road after the digging agency deposits restoration charges.', [owner], 'Likely');
+        return match('R07', 'unverified', [], 'The road owner is unknown.', ['MCD', 'PWD'],
+          'Unsure', 'Is this a PWD road or a colony road?');
+      }
       const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
       const clue = roadOwnerFromType(roadType);
       if (!owner && clue) return match('R07', 'unverified', [], 'The road type is a clue to who maintains it.', [clue]);
+      if (v2 && !owner) return match('R07', 'unverified', [], 'The road owner is unknown.', ['MCD', 'PWD'],
+        'Unsure', 'Is this a PWD road or a colony road?');
       return match('R07', 'medium', ['docs/ownership-research.md'],
         owner ? 'The fictional restoration setting identifies who rebuilds the road.' : 'Road width alone cannot identify who should rebuild it.',
         owner ? [owner] : ['MCD', 'PWD'], owner ? 'Likely' : 'Unsure', 'Is this a PWD road or a colony road?');
@@ -183,7 +212,8 @@ function typeMatch(input: ReportClues): Match {
     case 'garbage':
     case 'debris':
       return match('R08', 'weak', ['https://mcdonline.nic.in/portal/feedback'],
-        'MCD accepts sanitation reports. That does not confirm duty at this site.', ['MCD']);
+        v2 ? 'Report waste to MCD. Cleanup duty at this site is unconfirmed, including on PWD roads.'
+          : 'MCD accepts sanitation reports. That does not confirm duty at this site.', ['MCD']);
     default:
       return match('R11', 'unverified', [], 'The report has no matching supported problem type.', [],
         'Unsure', 'Which supported problem type best describes the issue?');
@@ -230,9 +260,11 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const wasteRoute = exact?.agencies[0] === 'MCD'
     ? { ...exact, evidence: { ...exact.evidence, reason: 'The fictional record points to MCD. Sanitation duty at this site is unconfirmed.' } }
     : baseline;
+  const fixedRoad = input.rulesVersion === 2 && clues.problem_type === 'road_dug';
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
     ?? (sanitation ? wasteRoute : undefined)
+    ?? (fixedRoad ? (baseline.agencies.length > 1 && exact?.agencies[0] !== 'DJB' ? exact ?? baseline : baseline) : undefined)
     ?? (knownType ? exact ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
     ?? unverifiedOwner
     ?? baseline;

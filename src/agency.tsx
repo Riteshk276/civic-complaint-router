@@ -122,6 +122,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       <PublicHistory events={entry.history} />
     </details>
     {entry.proof && <ProofView proof={entry.proof} />}
+    {entry.proof?.roadDug !== undefined && <p>Was the road dug up for this work? {entry.proof.roadDug ? 'Yes' : 'No'}</p>}
     <RemoteError error={action.error} />
     {editor ? <DeskEditor type={editor} seed={Boolean(entry.sample)} job={job} busy={action.busy}
       clear={action.clear} close={() => { action.clear(); setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
@@ -144,6 +145,8 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const [sign, setSign] = useState('');
   const [cleaner, setCleaner] = useState('');
   const [note, setNote] = useState('');
+  const [roadDug, setRoadDug] = useState<boolean>();
+  const [waterSource, setWaterSource] = useState('');
   const [check, setCheck] = useState(false);
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
@@ -151,9 +154,10 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const changedType = type === 'start' && correctedType !== job.problemType;
   const proof = type === 'submit' || type === 'record_site' || changedType;
   const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck);
+  const asksDigging = type === 'submit' && job.roadDigAnswerNeeded;
   const needsReason = type === 'fail';
   const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
-  const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType)
+  const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
     || (type === 'record_site' && correctedType === 'silt' && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
@@ -163,9 +167,9 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
     if (disabled) return;
     save({
       reason: reason || undefined,
-      correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign),
+      correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign), waterSource: waterSource || undefined,
       cleanedBy: type === 'record_site' && correctedType === 'silt' ? toAgency(cleaner) : undefined,
-      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox] } : undefined,
+      proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox], roadDug: asksDigging ? roadDug : undefined } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
     <h3>{actionLabels[type]}</h3>
@@ -178,7 +182,7 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
         </label>}
-      {(needsRoad || (type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(correctedType))) &&
+      {(needsRoad || (type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak', 'cover', 'waterlogging'].includes(correctedType))) &&
         <label>What kind of road is it?
           <select value={roadType ?? ''} required={needsRoad} onChange={event => setRoadType(toRoadType(event.target.value))}>
             <option value="">{needsRoad ? 'Choose the kind of road' : 'I’m not sure'}</option>
@@ -187,6 +191,15 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
           </select>
           <small>Road type is an unverified ownership clue.</small>
         </label>}
+      {type === 'record_site' && ['cover', 'waterlogging'].includes(correctedType) && <label>
+        {correctedType === 'cover' ? 'Is there sewage or rainwater under it?' : 'What is the water source?'}
+        <select value={waterSource} onChange={event => setWaterSource(event.target.value)}>
+          <option value="">I’m not sure</option>
+          <option value="rainwater">Rainwater</option>
+          <option value="sewage">Sewage</option>
+          <option value="pipe">Water from a pipe</option>
+        </select>
+      </label>}
       {type === 'record_site' && correctedType === 'silt' && <label>Agency shown as the cleaner on a sign or record (optional)
         <input value={cleaner} maxLength={40} onChange={event => setCleaner(event.target.value)} />
       </label>}
@@ -196,6 +209,14 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
         </label>
         {sign.trim() !== '' && !toAgency(sign) && <p>Enter MCD, DJB or PWD as shown on the sign or record.</p>}
       </>}
+      {asksDigging && <label>Was the road dug up for this work?
+        <select required value={roadDug === undefined ? '' : String(roadDug)}
+          onChange={event => setRoadDug(event.target.value === '' ? undefined : event.target.value === 'true')}>
+          <option value="">Choose Yes or No</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </select>
+      </label>}
       {proof && <>
         <label>Proof note<textarea required maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
         {!changedType && <label className="check"><input type="checkbox" checked={check} onChange={event => setCheck(event.target.checked)} />{checkbox}</label>}
