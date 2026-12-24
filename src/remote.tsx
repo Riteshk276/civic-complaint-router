@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDemo } from './frame';
 import { freshVisit } from './backend';
-import { command, DemoError, errorMessage } from './requests';
+import { command, DemoError, errorMessage, trackSave } from './requests';
 
 export function useResource<T>(key: string, load: () => Promise<T>) {
   const loader = useRef(load);
@@ -38,7 +38,7 @@ export function useCommand<T>() {
     setError(undefined);
     active.current ??= command(attempt);
     try {
-      const value = await active.current();
+      const value = await trackSave(active.current());
       active.current = null;
       await onSuccess(value);
     } catch (error) {

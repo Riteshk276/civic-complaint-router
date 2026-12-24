@@ -18,7 +18,7 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, seedDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; seedDelay?: number } = {}) {
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; seedDelay?: number; saveDelay?: number } = {}) {
   const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
   const projects = new Map<string, ProjectSource>(fixtures.map((fixture, index) => {
@@ -84,6 +84,7 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
     }
     if (url.pathname === '/functions/v1/project-action') {
       if (request.headers()['content-type']?.startsWith('multipart/form-data')) {
+        if (saveDelay) await new Promise(resolve => setTimeout(resolve, saveDelay));
         return send({ path: visitor + '/fictional-proof.jpg' });
       }
       const input = request.postDataJSON();
@@ -123,6 +124,9 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
           return send({ view: citizen(projects.get(id)!, input.day), nextStep: nextPublicStep(history, input.day) });
         }
         case 'action': {
+          const expectedSide: Record<string, string> = { citizen: 'citizen', inspector: 'inspector', 'agency-djb': 'djb', 'agency-mcd': 'mcd', 'agency-pwd': 'pwd' };
+          if (input.side !== expectedSide[input.role]) return send({ error: 'This action belongs to a different demo side.' }, 403);
+          if (saveDelay) await new Promise(resolve => setTimeout(resolve, saveDelay));
           const project = projects.get(input.projectId);
           if (!project) return missing();
           const action = { ...input.action, actor: actors[input.role] } as Action;
