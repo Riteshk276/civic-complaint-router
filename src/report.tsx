@@ -307,6 +307,7 @@ export function Report() {
           <PhotoPicker value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
         </fieldset>
         <RemoteError error={submit.error} />
+        <p className="small">The agency with the job sees your words, photo and pin.</p>
         <button type="button" disabled={processing || submit.busy} onClick={confirm}>{submit.busy ? 'Saving…' : 'Confirm report'}</button>
         <div className="actions">
           <button type="button" className="quiet" disabled={submit.busy || processing}

@@ -498,7 +498,7 @@ function recordSite(history: ProjectHistory, action: Action, job: JobState, stam
   }
   const roadType = toRoadType(action.roadType);
   const signAgency = toAgency(action.signAgency);
-  const cleanedBy = action.correctedType === 'silt' ? toAgency(action.cleanedBy) : undefined;
+  const cleanedBy = action.correctedType === 'silt' || action.parts?.includes('silt') ? toAgency(action.cleanedBy) : undefined;
   const v2 = state.details.rulesVersion === 2;
   const finding = { problemType: isProblemType(action.correctedType) ? action.correctedType : job.problemType, roadType, signAgency, cleanedBy,
     ...(v2 && action.waterSource ? { waterSource: action.waterSource } : {}), proof: copyProof(action.proof) };

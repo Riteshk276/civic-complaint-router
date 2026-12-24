@@ -147,12 +147,12 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   const djbProof = [djbPhoto, privateNote, privateChecklist];
   await check(await view('citizen'), []);
   await check(await view('citizen', { projectId }), citizen);
-  await check(await view('djb', { jobId: j1 }), [...djbStaff, ...djbProof, privatePin, reportPhoto]);
+  await check(await view('djb', { jobId: j1 }), [...djbStaff, ...djbProof, privatePin, reportPhoto, words, privateInspector]);
   const waiting = await check(await view('mcd'), []);
   deepEqual(waiting, []);
   equal((await view('mcd', { jobId: j2 })).status, 404);
   await check(await view('pwd'), []);
-  const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto, words]);
+  const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto, words, privateInspector]);
   deepEqual(checkView.actions, ['pass', 'fail']);
   const beforePublic = fixture.signed.length;
   await check(await fixture.shared(), []);
@@ -165,8 +165,12 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   deepEqual(await check(await fixture.request(pass), []), passReply);
   fixture.submit('MCD');
   await check(await view('djb'), [...djbStaff, ...djbProof]);
-  await check(await view('mcd'), [...mcdStaff, mcdPhoto, privateMcdNote, privatePin, reportPhoto]);
-  await check(await view('inspector'), [mcdPhoto, privateMcdNote, privatePin, reportPhoto, words]);
+  const inherited = [...djbProof, privateInspector, words];
+  const nextDesk = await check(await view('mcd'), [...mcdStaff, mcdPhoto, privateMcdNote, privatePin, reportPhoto, ...inherited]);
+  equal(nextDesk[0].earlier[0].stage, 'Sent back by Inspector');
+  equal(nextDesk[0].earlier[1].stage, 'Proof passed');
+  equal(nextDesk[0].earlier[1].photo.includes(djbPhoto), true);
+  await check(await view('inspector'), [mcdPhoto, privateMcdNote, privatePin, reportPhoto, ...inherited]);
   await check(await view('citizen', { projectId }), [...citizen, djbPhoto, privateChecklist]);
   await check(await fixture.shared(), []);
   const createReply = await check(await fixture.request({
@@ -180,10 +184,10 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   pwdFixture.act({ type: 'pass', wholeFixed: true, actor: 'Inspector', jobId: j1 });
   pwdFixture.submit('PWD');
   await check(await pwdFixture.request({ kind: 'view', side: 'pwd' }),
-    [...staffMarkers(pwd), pwdPhoto, privatePwdNote, privatePin, reportPhoto]);
+    [...staffMarkers(pwd), pwdPhoto, privatePwdNote, privatePin, reportPhoto, words, ...djbProof]);
   await check(await pwdFixture.request({ kind: 'view', side: 'mcd' }), []);
   await check(await pwdFixture.request({ kind: 'view', side: 'inspector' }),
-    [pwdPhoto, privatePwdNote, privatePin, reportPhoto, words]);
+    [pwdPhoto, privatePwdNote, privatePin, reportPhoto, words, ...djbProof]);
 });
 
 Deno.test('the Edge replies conceal another visitor and other desks behind the same 404', async () => {

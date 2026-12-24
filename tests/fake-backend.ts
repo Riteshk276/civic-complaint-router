@@ -48,7 +48,8 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
   }
   function desk(project: ProjectSource, when: string, side: 'mcd' | 'djb' | 'pwd' | 'inspector', id?: string) {
     return buildDeskViews(project, when, side, id).map(entry => ({
-      ...entry, reportPhoto: sign(entry.reportPhoto), proof: entry.proof && { ...entry.proof, photo: sign(entry.proof.photo) },
+      ...entry, earlier: entry.earlier?.map(finding => ({ ...finding, photo: sign(finding.photo) })),
+      reportPhoto: sign(entry.reportPhoto), proof: entry.proof && { ...entry.proof, photo: sign(entry.proof.photo) },
     }));
   }
 
