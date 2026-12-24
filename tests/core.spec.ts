@@ -31,6 +31,12 @@ async function work(page: Page, job: string) {
   await expect(card.getByText('Waiting for a check')).toBeVisible();
 }
 
+async function passWholeCheck(card: ReturnType<Page['locator']>) {
+  await card.getByRole('button', { name: 'Pass check', exact: true }).click();
+  await card.getByLabel('Is the whole problem in this report fixed?').selectOption('true');
+  await card.getByRole('button', { name: 'Confirm pass check' }).click();
+}
+
 test('reports at phone width when location permission is refused', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.addInitScript(() => {
@@ -80,12 +86,12 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
   }
   await work(page, 'sewer repair');
   await role(page, 'Inspector');
-  await sewer.getByRole('button', { name: 'Pass check' }).click();
+  await passWholeCheck(sewer);
   await expect(page.getByText('Check passed. Now offered: road rebuilding to MCD.')).toBeVisible();
   await role(page, 'MCD');
   await work(page, 'road rebuilding');
   await role(page, 'Inspector');
-  await demoJob(page, 'road rebuilding').getByRole('button', { name: 'Pass check' }).click();
+  await passWholeCheck(demoJob(page, 'road rebuilding'));
   await expect(page.getByText('Check passed. The citizen can now confirm the repair.')).toBeVisible();
   await role(page, 'Citizen');
   await page.getByRole('link', { name: 'My reports', exact: true }).click();
@@ -130,7 +136,7 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
     await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
     await card.getByRole('button', { name: 'Confirm submit proof' }).click();
     await role(page, 'Inspector');
-    await card.getByRole('button', { name: 'Pass check', exact: true }).click();
+    await passWholeCheck(card);
     await expect(page.getByText(agency === 'DJB' ? 'Check passed. Now offered: road rebuilding to MCD.'
       : 'Check passed. The citizen can now confirm the repair.')).toBeVisible();
   }

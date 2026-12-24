@@ -124,7 +124,7 @@ function CitizenCheck({ project, day, reload }: { project: CitizenView; day: str
     <CheckedProof project={project} />
     <RemoteError error={action.error} onFresh={reload} />
     {declining ? <form className="stack" onSubmit={event => { event.preventDefault(); if (reason.trim()) save('not_fixed'); }}>
-      <p>Your reason is shared with the agency that gets the job back and the Inspector. Please leave out names and phone numbers.</p>
+      <p>The Inspector and the agency doing the remaining work can see your reason. Please leave out names and phone numbers.</p>
       <label>Why is it still a problem?<textarea required maxLength={2000} value={reason} disabled={action.busy}
         onChange={event => { action.clear(); setReason(event.target.value); }} /></label>
       <div className="actions">
