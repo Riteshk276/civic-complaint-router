@@ -63,3 +63,54 @@ it.each([
   expect(state.jobs[1]?.agency).toBe(owner);
   expect(state.status).toBe(owner ? 'open' : 'awaiting_citizen');
 });
+
+it('uses the Inspector’s order for three linked parts and preserves them after a dispute', () => {
+  let history = createProject({ id: 'chain', road: 'Fictional Lane', ward: 'Demo Ward A',
+    report: { problem_type: 'sewer', road_type: 'pwd' } }, day);
+  const take = (action: Omit<Action, 'id' | 'jobId'>, jobId = 'chain-J1') => {
+    const result = applyAction(history, { ...action, id: String(history.length), jobId }, day);
+    if (!result.ok) throw new Error(result.reason);
+    history = result.history;
+  };
+  const proof = { note: 'Fictional joint defect', photo: 'sample-placeholder', checklist: ['Checked'] };
+  take({ type: 'accept', actor: 'DJB' });
+  take({ type: 'start', actor: 'DJB', parts: ['sewer', 'storm_drain', 'road_damage'], proof });
+  expect(projectState(history, day).jobs).toMatchObject([{ status: 'site_check', agency: null, inspectionAgencies: ['DJB', 'PWD'] }]);
+  const invalid = applyAction(history, { id: 'wrong-order', jobId: 'chain-J1', actor: 'Inspector', type: 'record_site',
+    parts: ['road_damage', 'sewer', 'storm_drain'], proof }, day);
+  expect(invalid).toMatchObject({ ok: false, reason: 'Put road rebuilding last.' });
+  const route = { id: 'inspector-order', jobId: 'chain-J1', actor: 'Inspector', type: 'record_site',
+    parts: ['storm_drain', 'sewer', 'road_damage'], proof } as const;
+  const saved = applyAction(history, route, day);
+  if (!saved.ok) throw new Error(saved.reason);
+  history = saved.history;
+  expect(applyAction(history, route, day).history).toBe(history);
+  expect(projectState(history, day).jobs).toMatchObject([
+    { problemType: 'storm_drain', agency: 'PWD', status: 'offered' },
+    { problemType: 'sewer', agency: 'DJB', status: 'waiting', dependsOn: ['chain-J1'] },
+    { problemType: 'road_damage', agency: 'PWD', status: 'waiting', dependsOn: ['chain-J2'], ownership: 'not_confirmed' },
+  ]);
+  take({ type: 'accept', actor: 'PWD' });
+  take({ type: 'start', actor: 'PWD', correctedType: 'cover', proof });
+  expect(projectState(history, day).jobs).toMatchObject([
+    { status: 'site_check' }, { problemType: 'sewer', status: 'waiting' }, { problemType: 'road_damage', status: 'waiting' },
+  ]);
+  take({ type: 'record_site', actor: 'Inspector', correctedType: 'storm_drain', proof });
+  take({ type: 'accept', actor: 'PWD' });
+  take({ type: 'start', actor: 'PWD', correctedType: 'storm_drain' });
+  take({ type: 'submit', actor: 'PWD', proof: { ...proof, roadDug: true } });
+  take({ type: 'fail', actor: 'Inspector', reason: 'Sample work incomplete' });
+  expect(projectState(history, day).jobs.map(job => job.status)).toEqual(['sent_back', 'waiting', 'waiting']);
+  take({ type: 'start', actor: 'PWD' });
+  take({ type: 'submit', actor: 'PWD', proof: { ...proof, roadDug: true } });
+  take({ type: 'pass', actor: 'Inspector' });
+  take({ type: 'accept', actor: 'DJB' }, 'chain-J2');
+  take({ type: 'start', actor: 'DJB', correctedType: 'sewer' }, 'chain-J2');
+  take({ type: 'submit', actor: 'DJB', proof: { ...proof, roadDug: false } }, 'chain-J2');
+  take({ type: 'fail', actor: 'Inspector', reason: 'Second sample check incomplete' }, 'chain-J2');
+  expect(projectState(history, day).jobs.map(job => job.status)).toEqual(['done', 'sent_back', 'waiting']);
+  take({ type: 'start', actor: 'DJB' }, 'chain-J2');
+  take({ type: 'submit', actor: 'DJB', proof: { ...proof, roadDug: false } }, 'chain-J2');
+  take({ type: 'pass', actor: 'Inspector' }, 'chain-J2');
+  expect(projectState(history, day).jobs.map(job => job.status)).toEqual(['done', 'done', 'offered']);
+});

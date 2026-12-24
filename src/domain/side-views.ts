@@ -175,6 +175,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
   const timeline = buildPublicView(project, day);
   const answers = project.report?.answers ?? { problem_type: state.problemType };
   return state.jobs.filter(job => (!jobId || job.id === jobId) && visible(job, desk)).map(job => {
+    const observation = [...project.history].reverse().find(event => event.type === 'site_check' && event.jobId === job.id);
     const locate = desk === 'inspector' || (job.status !== 'waiting' && job.status !== 'done');
     return {
       projectId: project.id, sample: project.seed_key, road: state.road,
@@ -193,6 +194,8 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
           : job.roadOwnerNeeded ? ['MCD', 'PWD'] : job.agency ? [job.agency] : [],
         roadOwnerNeeded: job.roadOwnerNeeded, roadDigAnswerNeeded: job.roadDigAnswerNeeded,
         roadTypeNeededAtCheck: job.roadTypeNeededAtCheck, firstJob: job.dependsOn.length === 0,
+        linked: state.linked, rulesVersion: state.rulesVersion,
+        proposedParts: desk === 'inspector' && observation?.type === 'site_check' ? observation.finding?.parts : undefined,
       },
       ...jobEvidence(project.history, job, desk),
       actions: allowedActions(project.history, job, day, desk),
