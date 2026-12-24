@@ -88,7 +88,7 @@ export function canAddressAction(history: ProjectHistory, day: string, side: Sid
   return side === 'citizen' || projectState(history, day).jobs.some(job => job.id === action.jobId && visible(job, side));
 }
 
-function allowedActions(history: ProjectHistory, job: Job, day: string, desk: Desk): DeskAction[] {
+function allowedActions(history: ProjectHistory, job: Job, day: string, desk: Desk, linked: boolean): DeskAction[] {
   const candidates: DeskAction[] = desk === 'inspector'
     ? ['pass', 'fail', 'record_site', 'record_road']
     : ['accept', 'start', 'submit'];
@@ -97,7 +97,7 @@ function allowedActions(history: ProjectHistory, job: Job, day: string, desk: De
   return candidates.filter(type => applyAction(history, {
     id, type, actor: deskActors[desk], jobId: job.id,
     roadType: type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck) ? 'colony' : undefined,
-    correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && !job.dependsOn.length)
+    correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && (!job.dependsOn.length || linked))
       ? job.problemType : undefined,
     wholeFixed: type === 'pass' && job.wholeCheckNeeded ? true : undefined,
     reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'], roadDug: job.roadDigAnswerNeeded ? false : undefined },
@@ -186,6 +186,41 @@ function routingReason(history: ProjectHistory, job: Job, answers: ReportClues) 
   return findAgency({ ...answers, rulesVersion: created?.type === 'created' ? created.details.rulesVersion : undefined }).reason;
 }
 
+function earlierFindings(history: ProjectHistory) {
+  type Entry = { agency: Action['actor'] | null; stage: string; day: string;
+    note: string; photo: string | null; checklist: string[]; order: number };
+  const entries: Entry[] = [];
+  const owners = new Map<string, Action['actor']>();
+  const submitted = new Map<string, Entry>();
+  history.forEach((event, order) => {
+    if (event.type === 'offered') owners.set(event.jobId, event.agency);
+    const agency = event.actor ?? ('jobId' in event ? owners.get(event.jobId) : undefined) ?? null;
+    const entry = (stage: string, note: string, photo: string | null, checklist: readonly string[]): Entry =>
+      ({ agency, stage, day: event.day, note: reportWords(note), photo,
+        checklist: checklist.map(reportWords).filter(Boolean), order });
+    if (event.type === 'site_check' || event.type === 'site_routed' || event.type === 'site_corrected') {
+      if (event.finding) entries.push(entry('Site finding', event.finding.proof.note, event.finding.proof.photo, event.finding.proof.checklist));
+    } else if (event.type === 'transferred' || event.type === 'inspection_resolved') {
+      if (event.proof) entries.push(entry('Site finding', event.proof.note, event.proof.photo, event.proof.checklist));
+    } else if (event.type === 'submitted') {
+      submitted.set(event.jobId, entry('Proof passed', event.proof.note, event.proof.photo, event.proof.checklist));
+    } else if (event.type === 'passed') {
+      const proof = submitted.get(event.jobId);
+      if (proof) entries.push(proof);
+      submitted.delete(event.jobId);
+      if (event.remaining) {
+        const { proof: finding } = event.remaining;
+        entries.push(entry('Site finding', finding.note, finding.photo, finding.checklist));
+      }
+    } else if (event.type === 'failed') {
+      submitted.delete(event.jobId);
+      entries.push({ ...entry('Sent back by Inspector', event.reason, null, []), agency: 'Inspector' });
+    }
+  });
+  return entries.sort((a, b) => a.order - b.order).map(({ agency, stage, day, note, photo, checklist }) =>
+    ({ agency, stage, day, note, photo, checklist }));
+}
+
 export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, jobId?: string) {
   const state = projectState(project.history, projectionDay(project.history, day));
   const timeline = buildPublicView(project, day);
@@ -196,10 +231,16 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
     }
     return event.type === 'passed' ? event.remaining?.parts ?? [] : [];
   }))];
+  let earlier: ReturnType<typeof earlierFindings> | undefined;
   return state.jobs.filter(job => (!jobId || job.id === jobId) && visible(job, desk)).map(job => {
     const observation = [...project.history].reverse().find(event => event.type === 'site_check' && event.jobId === job.id);
     const locate = desk === 'inspector' || (job.status !== 'waiting' && job.status !== 'done');
+    const canReadEarlier = desk === 'inspector' ? job.status !== 'waiting'
+      : ['offered', 'accepted', 'in_progress', 'sent_back', 'submitted'].includes(job.status);
+    if (canReadEarlier) earlier ??= earlierFindings(project.history);
     return {
+      earlier: canReadEarlier ? earlier : undefined,
+      reportWords: canReadEarlier ? reportWords(project.report?.private_text ?? '') : undefined,
       projectId: project.id, sample: project.seed_key, road: state.road,
       location: point(locate ? project.report?.exact_pin ?? project.public_location : project.public_location),
       exactLocation: Boolean(locate && project.report?.exact_pin),
@@ -223,7 +264,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
         proposedParts: desk === 'inspector' && observation?.type === 'site_check' ? observation.finding?.parts : undefined,
       },
       ...jobEvidence(project.history, job, desk),
-      actions: allowedActions(project.history, job, day, desk),
+      actions: allowedActions(project.history, job, day, desk, state.linked),
     };
   });
 }

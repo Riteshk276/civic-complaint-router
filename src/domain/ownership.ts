@@ -159,8 +159,8 @@ function typeMatch(input: ReportClues): Match {
         'DJB accepts sewer complaints. The exact line owner still needs confirmation.', ['DJB'], 'Likely');
     case 'storm_drain':
       if (roadType === 'pwd' || roadType === 'pwd road') {
-        if (v2) return match('R03', 'medium', [pwdDrainReport],
-          'The 16 July 2025 minutes in the DJB status report to the NGT describe a roadside storm drain under PWD.', ['PWD'], 'Likely');
+        if (v2) return match('R03', 'medium', [pwdDrainReport, 'https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
+          'PWD historically cleaned drains along its roads. The 16 July 2025 minutes in DJB’s status report to the NGT describe a roadside storm drain under PWD.', ['PWD'], 'Likely');
         return match('R03', 'medium', ['https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
           'PWD historically cleaned drains along its roads.', ['PWD'], 'Likely');
       }
@@ -200,7 +200,8 @@ function typeMatch(input: ReportClues): Match {
         return match('R07', 'unverified', [], 'The road owner is unknown.', ['MCD', 'PWD'],
           'Unsure', 'Is this a PWD road or a colony road?');
       }
-      const owner = toAgency(input.restoration === 'digging_agency' ? input.digging_agency : input.road_owner);
+      const namedOwner = toAgency(input.restoration === 'digging_agency' && !v2 ? input.digging_agency : input.road_owner);
+      const owner = v2 && namedOwner === 'DJB' ? undefined : namedOwner;
       const clue = roadOwnerFromType(roadType);
       if (!owner && clue) return match('R07', 'unverified', [], 'The road type is a clue to who maintains it.', [clue]);
       if (v2 && !owner) return match('R07', 'unverified', [], 'The road owner is unknown.', ['MCD', 'PWD'],
@@ -242,9 +243,11 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const unverifiedOwner = !record && claimedOwner && knownType
     ? match('R14', 'unverified', [], 'The reported agency has no matching fictional asset record.', [claimedOwner])
     : undefined;
-  const statedSign = toAgency(input.sign_agency);
+  const v2Road = input.rulesVersion === 2 && (clues.problem_type === 'road_damage' || clues.problem_type === 'road_dug');
+  const eligibleAgency = (agency: Agency | undefined) => v2Road && agency === 'DJB' ? undefined : agency;
+  const statedSign = eligibleAgency(toAgency(input.sign_agency));
   const baseline = typeMatch(clues);
-  const namedAgency = toAgency(input.follow_up?.agency) ?? (baseline.confidence === 'Unsure' ? statedSign : undefined);
+  const namedAgency = eligibleAgency(toAgency(input.follow_up?.agency)) ?? (baseline.confidence === 'Unsure' ? statedSign : undefined);
   const reportedAgency = namedAgency && knownType
     ? match('R14', 'unverified', [], 'The follow-up named an agency whose responsibility remains unconfirmed.', [namedAgency])
     : undefined;
@@ -255,18 +258,20 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
   const waterRoute = clues.problem_type === 'waterlogging' && refinedType
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;
   const sanitation = clues.problem_type === 'garbage' || clues.problem_type === 'debris';
-  const exact = knownType ? exactAsset(clues, record) : undefined;
+  const exact = knownType && eligibleAgency(record?.owner) ? exactAsset(clues, record) : undefined;
   // A fictional MCD record can support the desk choice without confirming sanitation duty.
   const wasteRoute = exact?.agencies[0] === 'MCD'
     ? { ...exact, evidence: { ...exact.evidence, reason: 'The fictional record points to MCD. Sanitation duty at this site is unconfirmed.' } }
     : baseline;
   const fixedRoad = input.rulesVersion === 2 && clues.problem_type === 'road_dug';
+  const conflict = districtOrConflict(clues);
+  const applicableConflict = v2Road && conflict?.agencies.includes('DJB') ? undefined : conflict;
   const selected = outsideCoverage(input) ?? outsideCoverage(clues)
     ?? unknownCoverage
     ?? (sanitation ? wasteRoute : undefined)
     ?? (fixedRoad ? (baseline.agencies.length > 1 && exact?.agencies[0] !== 'DJB' ? exact ?? baseline : baseline) : undefined)
-    ?? (knownType ? exact ?? waterRoute ?? reportedAgency ?? districtOrConflict(clues) : undefined)
-    ?? unverifiedOwner
+    ?? (knownType ? exact ?? waterRoute ?? reportedAgency ?? applicableConflict : undefined)
+    ?? (eligibleAgency(claimedOwner) ? unverifiedOwner : undefined)
     ?? baseline;
   const { agencies, evidence, confidence, question } = selected;
   let disposition: Disposition = 'offer';

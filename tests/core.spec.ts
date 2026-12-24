@@ -79,7 +79,7 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
   await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
   await role(page, 'DJB');
   const sewer = demoJob(page, 'sewer repair');
-  await expect(sewer.getByRole('button')).toHaveText(['Accept']);
+  await expect(sewer.getByRole('button')).toHaveText(['See earlier findings', 'Accept']);
   await expect(page.getByRole('button', { name: 'Not ours' })).toHaveCount(0);
   if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
     await sewer.screenshot({ path: 'evidence/screenshots/03b-2b-agency-desk.png' });
@@ -384,4 +384,87 @@ test('entry, citizen and both desk types fit a 360 px phone', async ({ page }) =
   await role(page, 'Inspector');
   await expect(page.getByRole('button', { name: 'Record site check' }).first()).toBeVisible();
   await capture('inspector');
+});
+
+test('a joined pipe and side drain report reaches Fixed on a 360 px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  const words = 'Sewage is overflowing through a broken pipe beside the fictional side drain.';
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill(words);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Colony road', exact: true }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await expect(page.getByText('The agency with the job sees your words, photo and pin.')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
+  const project = link!.split('/').at(-1);
+  const job = (number: number) =>
+    page.getByRole('article').filter({ has: page.locator(`a[href$="/jobs/${project}-J${number}"]`) });
+  const proof = async (card: ReturnType<Page['locator']>, note: string) => {
+    await card.getByLabel('Proof note').fill(note);
+    await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
+  };
+  const submit = async (number: number, agency: string) => {
+    await role(page, agency);
+    const card = job(number);
+    await card.getByRole('button', { name: 'Accept', exact: true }).click();
+    await card.getByRole('button', { name: 'Start work', exact: true }).click();
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
+    await proof(card, 'Sample work passed on the fictional lane.');
+    await card.getByLabel('Was the road dug up for this work?').selectOption('false');
+    await card.getByLabel('The work area and result were checked').check();
+    await card.getByRole('button', { name: 'Confirm submit proof' }).click();
+  };
+  await role(page, 'DJB');
+  await job(1).getByRole('button', { name: 'Accept', exact: true }).click();
+  await job(1).getByRole('button', { name: 'Start work', exact: true }).click();
+  await job(1).getByLabel('What did you find on site?').selectOption('multiple');
+  await job(1).locator('input[type=checkbox]').nth(0).check();
+  await job(1).locator('input[type=checkbox]').nth(2).check();
+  await proof(job(1), 'The sewer pipe and the side drain both need work.');
+  await job(1).getByRole('button', { name: 'Confirm start work' }).click();
+  await role(page, 'Inspector');
+  await job(1).getByRole('button', { name: 'Record site check' }).click();
+  await expect(job(1).getByText('Which must be done first?')).toBeVisible();
+  await proof(job(1), 'The sewer pipe must be repaired before clearing the sample side drain.');
+  await job(1).getByLabel('I inspected the asset on site').check();
+  if (process.env.CITYSETU_03E_SCREENSHOTS === '1') {
+    await job(1).getByText('Which must be done first?').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'evidence/screenshots/03e-linked-parts-phone.png' });
+  }
+  await job(1).getByRole('button', { name: 'Confirm record site check' }).click();
+  await role(page, 'MCD');
+  await expect(job(2).getByText('Waiting', { exact: true })).toBeVisible();
+  await expect(job(2).getByRole('button', { name: 'See earlier findings' })).toHaveCount(0);
+  await submit(1, 'DJB');
+  await role(page, 'Inspector');
+  await job(1).getByRole('button', { name: 'Pass check', exact: true }).click();
+  await role(page, 'MCD');
+  await job(2).getByRole('link', { name: 'Open job' }).click();
+  await expect(page).toHaveURL(new RegExp('/agency/mcd/jobs/' + project + '-J2$'));
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByRole('button', { name: 'See earlier findings' }).click();
+  await expect(page.getByRole('region', { name: 'From the citizen' })).toContainText(words);
+  await expect(page.getByRole('region', { name: 'From earlier agencies' })).toContainText('Proof passed');
+  await expect(page.getByRole('link', { name: 'Open map' })).toHaveAttribute('rel', 'noreferrer');
+  await submit(2, 'MCD');
+  await role(page, 'Inspector');
+  await job(2).getByRole('button', { name: 'Pass check', exact: true }).click();
+  await expect(job(2).getByText(words, { exact: true })).toBeVisible();
+  if (process.env.CITYSETU_03E_SCREENSHOTS === '1') {
+    await job(2).getByLabel('Is the whole problem in this report fixed?').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'evidence/screenshots/03e-whole-check-phone.png' });
+  }
+  await job(2).getByLabel('Is the whole problem in this report fixed?').selectOption('true');
+  await job(2).getByRole('button', { name: 'Confirm pass check' }).click();
+  await role(page, 'Citizen');
+  await page.goto(link!);
+  await page.getByRole('button', { name: 'Fixed', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed fixed' })).toBeVisible();
+  expect(server.actions.filter(action => action.type === 'pass').map(action => action.wholeFixed)).toEqual([undefined, true]);
 });

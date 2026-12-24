@@ -80,6 +80,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
   entry: DeskView; desk: DeskId; day: string; onSaved: (reply: Awaited<ReturnType<typeof backend.action>>) => void; detailed?: boolean;
 }) {
   const { job, actions, staff, escalation, facts } = entry;
+  const [showEarlier, setShowEarlier] = useState(false);
   const [editor, setEditor] = useState<DeskAction>();
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
@@ -116,11 +117,31 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
       {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
       {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
-      {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}</p>}
+      {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
+        {' '}<a href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
+          target="_blank" rel="noreferrer">Open map</a></p>}
       {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
       {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
       <PublicHistory events={entry.history} />
     </details>
+    {entry.earlier && <div className="stack">
+      <button type="button" className="quiet" aria-expanded={showEarlier}
+        onClick={() => setShowEarlier(value => !value)}>See earlier findings</button>
+      {showEarlier && <>
+        <section aria-label="From the citizen">
+          <h4>From the citizen</h4>
+          {entry.reportWords && <p>{entry.reportWords}</p>}
+          {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
+        </section>
+        <section aria-label="From earlier agencies">
+          <h4>From earlier agencies</h4>
+          {entry.earlier.map((finding, index) => <div className="card" key={index}>
+            <p>{[finding.agency, finding.stage, dateLabel(finding.day)].filter(Boolean).join(' · ')}</p>
+            <ProofView proof={finding} />
+          </div>)}
+        </section>
+      </>}
+    </div>}
     {entry.proof && <ProofView proof={entry.proof} />}
     {entry.proof?.roadDug !== undefined && <p>Was the road dug up for this work? {entry.proof.roadDug ? 'Yes' : 'No'}</p>}
     <RemoteError error={action.error} />

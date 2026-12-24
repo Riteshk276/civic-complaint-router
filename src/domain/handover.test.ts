@@ -22,7 +22,8 @@ const fixtureProject = (input: Parameters<typeof createProject>[0]) => createPro
 function legacyRoad(history: ProjectHistory, agency: 'DJB' | 'PWD' | null): ProjectHistory {
   const [created, ...events] = history;
   if (created.type !== 'created') throw new Error('Expected creation');
-  const { rulesVersion: _rulesVersion, ...details } = created.details;
+  const details = { ...created.details };
+  delete details.rulesVersion;
   return [{ ...created, details, jobs: [...created.jobs, { id: 'test-J2', problemType: 'road_damage',
     kind: 'road rebuilding', agency, dependsOn: ['test-J1'] }] }, ...events];
 }
