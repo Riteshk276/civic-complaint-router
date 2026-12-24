@@ -2,7 +2,7 @@ import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { backend } from './backend';
-import type { Action } from './domain/handover';
+import { suggestedPartOrder, type Action, type ProblemType } from './domain/handover';
 import type { Desk as DeskId, DeskView } from './domain/side-views';
 import { toAgency, toRoadType, type RoadType } from './domain/ownership';
 import samplePicture from './assets/sample-proof.png';
@@ -83,7 +83,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
   const [editor, setEditor] = useState<DeskAction>();
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
-  const firstStart = job.status === 'accepted' && job.firstJob;
+  const firstStart = job.status === 'accepted' && (job.firstJob || job.linked);
   const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck);
   const primary = actions[0];
 
@@ -124,7 +124,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
     {entry.proof && <ProofView proof={entry.proof} />}
     {entry.proof?.roadDug !== undefined && <p>Was the road dug up for this work? {entry.proof.roadDug ? 'Yes' : 'No'}</p>}
     <RemoteError error={action.error} />
-    {editor ? <DeskEditor type={editor} seed={Boolean(entry.sample)} job={job} busy={action.busy}
+    {editor ? <DeskEditor type={editor} seed={Boolean(entry.sample)} entry={entry} busy={action.busy}
       clear={action.clear} close={() => { action.clear(); setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
       : <div className="actions">{actions.map(type => <button type="button" key={type} disabled={action.busy}
         className={type === primary ? '' : 'quiet'} onClick={() => {
@@ -135,12 +135,38 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
 }
 
 type ActionFields = Omit<Action, 'id' | 'type' | 'actor' | 'jobId'>;
-function DeskEditor({ type, seed, job, busy, save, clear, close }: {
-  type: DeskAction; seed: boolean; job: Job; busy: boolean;
+function PartChoices({ parts, setParts, ordered }: {
+  parts: ProblemType[]; setParts: (parts: ProblemType[]) => void; ordered: boolean;
+}) {
+  return <>
+    <fieldset className="stack">
+      <legend>Parts that need work</legend>
+      {suggestedPartOrder.map(part => <label className="check" key={part}>
+        <input type="checkbox" checked={parts.includes(part)} disabled={parts.length === 3 && !parts.includes(part)}
+          onChange={event => setParts(event.target.checked ? suggestedPartOrder.filter(item => item === part || parts.includes(item))
+            : parts.filter(item => item !== part))} />{problemName(part)}
+      </label>)}
+    </fieldset>
+    {ordered && parts.length > 1 && <fieldset>
+      <legend>Which must be done first?</legend>
+      <ol>{parts.map((part, index) => <li key={part}>{problemName(part)} {index > 0 &&
+        <button type="button" className="quiet" aria-label={'Move ' + problemName(part) + ' earlier'} onClick={() => {
+          const next = [...parts];
+          [next[index - 1], next[index]] = [next[index], next[index - 1]];
+          setParts(next);
+        }}>Move earlier</button>}</li>)}</ol>
+    </fieldset>}
+  </>;
+}
+
+function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
+  type: DeskAction; seed: boolean; entry: DeskView; busy: boolean;
   save: (extra: ActionFields, photo?: Blob) => void; clear: () => void; close: () => void;
 }) {
+  const { job, facts } = entry;
   const [reason, setReason] = useState('');
-  const [correctedType, setCorrectedType] = useState<string>(job.problemType);
+  const [correctedType, setCorrectedType] = useState<string>(job.proposedParts?.length && type === 'record_site' ? 'multiple' : job.problemType);
+  const [parts, setParts] = useState<ProblemType[]>(() => suggestedPartOrder.filter(part => job.proposedParts?.includes(part)));
   const [roadType, setRoadType] = useState<RoadType>();
   const [sign, setSign] = useState('');
   const [cleaner, setCleaner] = useState('');
@@ -151,15 +177,28 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
+  const multiple = correctedType === 'multiple';
+  const siteParts = multiple && type === 'record_site';
+  const chosen = multiple ? parts : [correctedType];
+  const usesWater = chosen.some(part => part === 'cover' || part === 'waterlogging');
+  const usesCleaner = chosen.includes('silt');
+  const asksWater = type === 'record_site' && usesWater && (!siteParts || !facts.waterSource);
+  const asksCleaner = type === 'record_site' && usesCleaner && (!siteParts || !facts.cleaner);
+  const water = waterSource || (siteParts && usesWater ? facts.waterSource : undefined);
+  const cleanerAgency = toAgency(cleaner) ?? (siteParts && usesCleaner ? facts.cleaner : undefined);
+  const usesRoad = chosen.some(part => ['storm_drain', 'road_damage', 'road_dug'].includes(part)) || (usesWater && water === 'rainwater');
   const changedType = type === 'start' && correctedType !== job.problemType;
   const proof = type === 'submit' || type === 'record_site' || changedType;
-  const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck);
+  const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck)
+    || (siteParts && usesRoad && !facts.roadType);
   const asksDigging = type === 'submit' && job.roadDigAnswerNeeded;
   const needsReason = type === 'fail';
   const checkbox = type === 'record_site' ? 'I inspected the asset on site' : 'The work area and result were checked';
   const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
-    || (type === 'record_site' && correctedType === 'silt' && cleaner.trim() !== '' && !toAgency(cleaner))
+    || (multiple && parts.length < 2)
+    || (siteParts && ((usesWater && !water) || (usesCleaner && !cleanerAgency)))
+    || (asksCleaner && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
   return <form className="stack" onChange={clear} onSubmit={event => {
@@ -167,8 +206,10 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
     if (disabled) return;
     save({
       reason: reason || undefined,
-      correctedType: type === 'record_site' || type === 'start' ? correctedType : undefined, roadType, signAgency: toAgency(sign), waterSource: waterSource || undefined,
-      cleanedBy: type === 'record_site' && correctedType === 'silt' ? toAgency(cleaner) : undefined,
+      correctedType: !multiple && (type === 'record_site' || type === 'start') ? correctedType : undefined,
+      parts: multiple ? parts : undefined, roadType, signAgency: multiple ? undefined : toAgency(sign),
+      waterSource: type === 'record_site' && usesWater ? water : undefined,
+      cleanedBy: type === 'record_site' && usesCleaner ? cleanerAgency : undefined,
       proof: proof ? { note, photo: sample ? 'sample-placeholder' : '', checklist: changedType ? [] : [checkbox], roadDug: asksDigging ? roadDug : undefined } : undefined,
     }, sample ? undefined : photo ?? undefined);
   }}>
@@ -178,20 +219,22 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
       {needsReason && <label>Reason<textarea required maxLength={2000} value={reason}
         onChange={event => setReason(event.target.value)} /></label>}
       {(type === 'start' || type === 'record_site') && <label>What did you find on site?
-          <select value={correctedType} disabled={!job.firstJob} onChange={event => setCorrectedType(event.target.value)}>
+          <select value={correctedType} disabled={!job.firstJob && !job.linked} onChange={event => setCorrectedType(event.target.value)}>
+            {job.rulesVersion === 2 && <option value="multiple">More than one part is broken</option>}
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
         </label>}
-      {(needsRoad || (type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak', 'cover', 'waterlogging'].includes(correctedType))) &&
+      {multiple && <PartChoices parts={parts} setParts={setParts} ordered={siteParts} />}
+      {(needsRoad || (!multiple && type === 'record_site' && ['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak', 'cover', 'waterlogging'].includes(correctedType))) &&
         <label>What kind of road is it?
           <select value={roadType ?? ''} required={needsRoad} onChange={event => setRoadType(toRoadType(event.target.value))}>
             <option value="">{needsRoad ? 'Choose the kind of road' : 'I’m not sure'}</option>
             <option value="colony">Colony road</option>
             <option value="pwd">PWD road</option>
           </select>
-          <small>Road type is an unverified ownership clue.</small>
+          <small>Road type helps the demo match the road owner.</small>
         </label>}
-      {type === 'record_site' && ['cover', 'waterlogging'].includes(correctedType) && <label>
+      {asksWater && <label>
         {correctedType === 'cover' ? 'Is there sewage or rainwater under it?' : 'What is the water source?'}
         <select value={waterSource} onChange={event => setWaterSource(event.target.value)}>
           <option value="">I’m not sure</option>
@@ -200,10 +243,10 @@ function DeskEditor({ type, seed, job, busy, save, clear, close }: {
           <option value="pipe">Water from a pipe</option>
         </select>
       </label>}
-      {type === 'record_site' && correctedType === 'silt' && <label>Agency shown as the cleaner on a sign or record (optional)
+      {asksCleaner && <label>{siteParts ? 'Who cleaned the sewer or drain?' : 'Agency shown as the cleaner on a sign or record (optional)'}
         <input value={cleaner} maxLength={40} onChange={event => setCleaner(event.target.value)} />
       </label>}
-      {type === 'record_site' && <>
+      {type === 'record_site' && !multiple && <>
         <label>Agency shown on a sign or record (optional)
           <input value={sign} maxLength={40} onChange={event => setSign(event.target.value)} />
         </label>
