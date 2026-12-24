@@ -14,6 +14,7 @@ type Dependencies = {
   request?: typeof fetch;
   deadlineMs?: number;
   log?: (code: string) => void;
+  now?: () => number;
 };
 
 async function inputText(request: Request, signal: AbortSignal) {
@@ -51,7 +52,10 @@ export async function handleReportChat(request: Request, dependencies: Dependenc
   const providers = [...new Set((dependencies.providers ?? 'gemini,openrouter').split(',').map(value => value.trim())
     .filter((value): value is 'gemini' | 'openrouter' => value === 'gemini' || value === 'openrouter'))];
   const log = dependencies.log ?? console.warn;
-  const fallback = (code: string) => { log('sort ' + code); return json(null); };
+  const now = dependencies.now ?? (() => performance.now());
+  const started = now();
+  const elapsed = (start: number) => Math.max(0, Math.round(now() - start)) + 'ms';
+  const fallback = (code: string) => { log('sort ' + code + ' ' + elapsed(started)); return json(null); };
 
   try {
     const result = await beforeSortDeadline(signal, async () => {
@@ -61,7 +65,7 @@ export async function handleReportChat(request: Request, dependencies: Dependenc
       if (signal.aborted) return null;
       const available = providers.filter(provider => provider === 'gemini' ? Boolean(geminiKey) : Boolean(key) && isSortModel(model));
       if (!available.length) {
-        for (const provider of providers) log(provider + ' no_config');
+        for (const provider of providers) log(provider + ' no_config 0ms');
         return { code: 'no_provider' };
       }
       const status = await dependencies.reserve(visitor, signal);
@@ -70,19 +74,23 @@ export async function handleReportChat(request: Request, dependencies: Dependenc
       for (const provider of providers) {
         if (signal.aborted) return null;
         if (provider === 'gemini' && !geminiKey || provider === 'openrouter' && (!key || !isSortModel(model))) {
-          log(provider + ' no_config');
+          log(provider + ' no_config 0ms');
           continue;
         }
+        const providerStarted = now();
+        const providerSignal = provider === 'gemini'
+          ? AbortSignal.any([signal, AbortSignal.timeout(dependencies.geminiTimeoutMs ?? 7000)]) : signal;
         try {
-          const providerSignal = provider === 'gemini'
-            ? AbortSignal.any([signal, AbortSignal.timeout(dependencies.geminiTimeoutMs ?? 4000)]) : signal;
           const attempt = await beforeSortDeadline(providerSignal, () => provider === 'gemini'
             ? sortWithGemini(geminiKey!, input.text, providerSignal, dependencies.request)
             : sortWithOpenRouter(key!, model as import('./openrouter.ts').SortModel, input.text, providerSignal, dependencies.request));
-          if (attempt?.suggestion) return { suggestion: attempt.suggestion, provider };
-          log(provider + ' ' + (attempt?.code ?? 'timeout'));
+          if (attempt?.suggestion) {
+            log(provider + ' ok ' + elapsed(providerStarted));
+            return { suggestion: attempt.suggestion, provider };
+          }
+          log(provider + ' ' + (attempt?.code ?? 'timeout') + ' ' + elapsed(providerStarted));
         } catch {
-          log(provider + ' error');
+          log(provider + ' ' + (providerSignal.aborted ? 'timeout' : 'error') + ' ' + elapsed(providerStarted));
         }
       }
       return { code: 'providers_failed' };

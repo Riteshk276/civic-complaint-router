@@ -1,7 +1,7 @@
 import catalog from '../data/problem-types.json' with { type: 'json' };
 
 export const sortTypes = catalog.map(problem => problem.id);
-export const sortDeadlineMs = 8000;
+export const sortDeadlineMs = 11000;
 export const sortReasonCharacters = 120;
 
 export const factValues = {

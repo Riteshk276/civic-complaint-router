@@ -15,7 +15,6 @@ test('asks before sharing only the cleaned words and has the citizen choose the 
   await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text);
   await expect(page.getByText(/Google Gemini/)).toBeVisible();
-  await expect(page.getByText(/operator may disable either service/)).toBeVisible();
   expect(server.sorts).toEqual([]);
   if (process.env.CIVIC_AI_SCREENSHOTS === '1') {
     await page.screenshot({ path: 'evidence/screenshots/03b-2-ai-consent.png', fullPage: true });
@@ -74,7 +73,7 @@ test('slow sample setup does not consume the sorting deadline', async ({ page })
   await expect(page.getByText('Suggested by AI')).toBeVisible({ timeout: 12_000 });
 });
 
-test('an unsure reply offers a type question and the citizen supplies road facts', async ({ page }) => {
+test('an unsure reply offers a single type question and grounded road facts can be changed', async ({ page }) => {
   const server = await fakeBackend(page, {
     aiReply: { type: 'something_else', alternatives: ['sewer', 'storm_drain'], twoProblems: false, sure: false,
       reason: 'The kind of overflow is unclear.',
@@ -88,8 +87,7 @@ test('an unsure reply offers a type question and the citizen supplies road facts
   await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Something else', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Blocked stormwater drain', exact: true }).click();
-  await expect(page.getByText('What kind of road is it?', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Colony road' }).click();
+  await expect(page.getByText('What kind of road is it?', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
@@ -121,7 +119,6 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
-  await page.getByRole('button', { name: 'Colony road' }).click();
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
@@ -133,7 +130,7 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
   expect(server.submittedReports[0]).not.toHaveProperty('cleaned_by');
 });
 
-test('asks the citizen for road facts even when the suggestion contains them', async ({ page }) => {
+test('preserves facts quoted from cleaned report text', async ({ page }) => {
   await fakeBackend(page, { aiReply: { type: 'sewer', alternatives: [], reason: 'Sewage is overflowing.',
     twoProblems: false, sure: true, facts: [{ kind: 'road_type', value: 'colony', quote: 'colony road' }] } });
   await page.goto('/');
@@ -142,7 +139,7 @@ test('asks the citizen for road facts even when the suggestion contains them', a
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
-  await expect(page.getByText('What kind of road is it?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Place the pin myself' })).toBeVisible();
 });
 
 test('at 360px the unticked statement uses local matching without sending words', async ({ page }) => {

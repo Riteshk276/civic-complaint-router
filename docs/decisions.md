@@ -46,7 +46,7 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 
 - On 2026-12-24 Ritesh chose free Gemini 3.5 Flash-Lite first and OpenRouter Qwen as backup, accepting that Google may use the words to improve its products. If both fail, use word matching. The visitor chooses whether to ask and makes an unchecked statement that they are 18 or older and outside the EEA, Switzerland and the UK. Only cleaned words reach providers; no photo is read. AI suggests a type and fixed rules choose responsibility.
 - On 2026-12-23 the word backup started combining key terms across Hindi, English and common mixed spellings. Ties open a choice before any report can be sent.
-- The feature flag is off in default builds. Without a usable model or reply within eight seconds, the screen uses catalog matches. The public catalog listed all three models on 23 December 2026. The DeepSeek prices had risen to $0.300 prompt and $1.200 completion per million tokens. The request caps now match the checked per-model prices.
+- The feature flag is off in default builds. Without a usable model or reply within eleven seconds, the screen uses catalog matches. The public catalog listed all three models on 23 December 2026. The DeepSeek prices had risen to $0.300 prompt and $1.200 completion per million tokens. The request caps now match the checked per-model prices.
 - Reserve both quotas inside one Postgres transaction, with a row lock for each Kolkata day. The site total contains no visitor data. Reset cannot restore quota. Removing the anonymous user deletes the visitor counter through its foreign key.
 - The evaluator uses invented agent cases and leaves holdouts out. It reports coverage, Hindi scores, elapsed time and actual usage cost when authorised later. It has only been typechecked.
 
@@ -57,3 +57,5 @@ On 23 December 2026 the requester chose separate, tab-scoped Citizen and Agency 
 The same decision routes garbage and construction debris to MCD Sanitation with ownership unconfirmed, including when a report or a site check names another agency. Outside coverage stays outside.
 
 Release in this order after approval. Deploy the Edge Functions, merge and check the new site, then apply the read-revocation migration. The previous site still reads directly.
+
+- On 2026-12-24 Ritesh set Gemini’s deadline to seven seconds and the total server deadline to eleven seconds; the browser waits two seconds longer. Grounded facts from the citizen’s words again fill editable clues before fixed-rule routing.

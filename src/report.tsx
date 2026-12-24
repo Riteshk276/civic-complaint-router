@@ -149,7 +149,7 @@ export function Report() {
 
   function chooseType(next: string) {
     setType(next);
-    const understood: ReportClues = {};
+    const understood: ReportClues = Object.fromEntries(aiSuggestion?.facts.map(fact => [fact.kind, fact.value]) ?? []);
     setClues(understood);
     submit.clear();
     const nextQuestion = intakeQuestion(next);
@@ -202,7 +202,6 @@ export function Report() {
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
         {aiSortingEnabled && <>
-          <p>This notice describes the default. The operator may disable either service or send your words to OpenRouter first.</p>
           <p id="ai-notice">If you ask for an AI suggestion, we send up to 500 characters of your words to Google Gemini. If it does not answer, we send them to OpenRouter. Google may use them to improve its products, and people at Google may read them. We remove email addresses and phone numbers. Do not type names, addresses or other private details.</p>
           <label><input type="checkbox" checked={aiConsent} onChange={event => {
             setAiConsent(event.target.checked);
