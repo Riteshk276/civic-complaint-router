@@ -181,3 +181,41 @@ it.each([false, true])('sends Not fixed to the Inspector, then offers the parts 
   ] : [{ id: 'joined-J3', status: 'offered', agency: 'MCD' }]);
   expect(demo.state().roadReopened).toBe(false);
 });
+
+it.each([false, true])('rebuilds only for digging after the last road job (dug again %s)', dugAgain => {
+  const demo = sewerCase();
+  demo.submit(1, 'DJB', 'sewer', true);
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true });
+  demo.submit(2, 'MCD', 'road_damage');
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 2);
+  demo.take({ type: 'not_fixed', actor: 'Citizen', reason: 'Fictional sewer still blocked' });
+  demo.take({ type: 'record_site', actor: 'Inspector', correctedType: 'sewer', proof: demo.photo }, 3);
+  demo.submit(3, 'DJB', 'sewer', dugAgain);
+  demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 3);
+  if (dugAgain) {
+    expect(demo.state().jobs[3]).toMatchObject({ agency: 'MCD', kind: 'road rebuilding', status: 'offered' });
+    demo.submit(4, 'MCD', 'road_damage');
+    demo.take({ type: 'pass', actor: 'Inspector', wholeFixed: true }, 4);
+  } else expect(demo.state().jobs).toHaveLength(3);
+  expect(demo.state().status).toBe('awaiting_citizen');
+  demo.take({ type: 'fixed', actor: 'Citizen' });
+  expect(demo.state().status).toBe('confirmed_fixed');
+});
+
+it('assigns the linked silt job when a site check resolves its drain owner', () => {
+  let history = createProject({ id: 'silt', road: 'Fictional Lane', ward: 'Demo Ward A',
+    includeSiltRemoval: true, report: { problem_type: 'storm_drain', follow_up: {} } }, day);
+  const proof = { note: 'Fictional check', photo: 'sample-placeholder', checklist: ['Checked'] };
+  const result = applyAction(history, { id: 'site', type: 'record_site', actor: 'Inspector', jobId: 'silt-J1',
+    correctedType: 'storm_drain', roadType: 'colony', proof }, day);
+  if (!result.ok) throw new Error(result.reason);
+  history = result.history;
+  expect(projectState(history, day).jobs).toMatchObject([
+    { agency: 'MCD', status: 'offered' }, { agency: 'MCD', status: 'waiting', dependsOn: ['silt-J1'] },
+  ]);
+  const [created, ...events] = history;
+  if (created.type !== 'created') throw new Error('Expected creation');
+  const details = { ...created.details };
+  delete details.rulesVersion;
+  expect(projectState([{ ...created, details }, ...events], day).jobs[1].agency).toBe('MCD');
+});
