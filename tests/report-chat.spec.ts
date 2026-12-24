@@ -15,6 +15,7 @@ test('asks before sharing only the cleaned words and has the citizen choose the 
   await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text);
   await expect(page.getByText(/Google Gemini/)).toBeVisible();
+  await expect(page.getByText(/operator may disable either service/)).toBeVisible();
   expect(server.sorts).toEqual([]);
   if (process.env.CIVIC_AI_SCREENSHOTS === '1') {
     await page.screenshot({ path: 'evidence/screenshots/03b-2-ai-consent.png', fullPage: true });
