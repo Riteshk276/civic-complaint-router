@@ -74,6 +74,9 @@ function apiFixture(roadType: 'colony' | 'pwd' = 'colony') {
         }));
         return Response.json(request.headers.get('Accept') === 'application/vnd.pgrst.object+json' ? matches[0] ?? null : matches);
       }
+      if (url.pathname === '/storage/v1/object/list/civic-photos') return Response.json([]);
+      if (url.pathname.startsWith('/storage/v1/object/civic-photos/')) return Response.json({ Id: 'fictional-photo', id: 'fictional-photo' });
+      if (url.pathname.startsWith('/storage/v1/object/info/civic-photos/')) return Response.json({ id: 'fictional-photo' });
       const prefix = '/storage/v1/object/sign/civic-photos/';
       if (url.pathname.startsWith(prefix)) {
         const photo = url.pathname.slice(prefix.length);
@@ -116,6 +119,13 @@ function apiFixture(roadType: 'colony' | 'pwd' = 'colony') {
     request(input: Record<string, unknown>, token = 'fixture-owner') {
       return handleProjectAction(new Request('https://civic-test.example/functions/v1/project-action', {
         method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ day, ...input }),
+      }), () => db);
+    },
+    upload() {
+      const form = new FormData();
+      form.set('photo', new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/png' }), 'demo.png');
+      return handleProjectAction(new Request('https://civic-test.example/functions/v1/project-action?side=inspector', {
+        method: 'POST', headers: { Authorization: 'Bearer fixture-owner' }, body: form,
       }), () => db);
     },
     shared() {
@@ -221,4 +231,24 @@ Deno.test('the Edge replies conceal another visitor and other desks behind the s
   const otherWrite = await fixture.request({ kind: 'action', side: 'djb', role: 'agency-djb', projectId, action }, 'fixture-other');
   equal(otherWrite.status, 404);
   ok(fixture.signed.length === 0);
+});
+
+Deno.test('remaining work keeps the inspector photo and refuses a forged receipt', async () => {
+  const originalGet = Deno.env.get;
+  Deno.env.get = (name: string) => name === 'SUPABASE_SECRET_KEYS' ? JSON.stringify({ default: 'fictional-test-key' }) : originalGet(name);
+  const fixture = apiFixture();
+  fixture.submit('DJB');
+  const action = { kind: 'action', side: 'inspector', role: 'inspector', projectId,
+    action: { id: '30000000-0000-0000-0000-000000000004', jobId: j1, type: 'pass', wholeFixed: false,
+      parts: ['garbage'], proof: { note: 'Fictional remaining work', photo: 'forged', checklist: ['Checked'] } } };
+  const forged = await fixture.request(action);
+  equal(forged.status, 400);
+  const uploaded = await fixture.upload();
+  equal(uploaded.status, 200);
+  const receipt = await uploaded.json();
+  action.action.proof.photo = receipt.path;
+  equal((await fixture.request(action)).status, 200);
+  const desk = await (await fixture.request({ kind: 'view', side: 'mcd' })).json();
+  ok(desk[0].earlier.some((item: { photo?: string }) => item.photo?.includes('object/sign/civic-photos/')));
+  Deno.env.get = originalGet;
 });

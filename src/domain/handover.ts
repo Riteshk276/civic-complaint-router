@@ -322,7 +322,7 @@ function replay(history: ProjectHistory) {
         jobs = event.jobs.map(definition => {
           const previous = jobs.find(item => item.id === definition.id);
           if (previous && previous.id !== event.jobId && (details.rulesVersion === 2 || previous.status === 'done')) {
-            return { ...previous, dependsOn: definition.dependsOn };
+            return { ...previous, ...(details.rulesVersion === 2 ? { agency: definition.agency } : {}), dependsOn: definition.dependsOn };
           }
           if (previous?.status === 'done') return previous;
           const next = asWaiting(definition);
@@ -543,9 +543,10 @@ function recordSite(history: ProjectHistory, action: Action, job: JobState, stam
 }
 
 function needsRoadRebuilding(jobs: readonly Job[], passing: Job) {
-  return !jobs.some(job => job.kind === 'road rebuilding')
+  const lastRoad = jobs.reduce((index, job, current) => job.kind === 'road rebuilding' ? current : index, -1);
+  return !jobs.some(job => job.kind === 'road rebuilding' && job.status !== 'done')
     && jobs.every(job => job.id === passing.id || job.status === 'done')
-    && jobs.some(job => job.proof?.roadDug === true);
+    && jobs.slice(lastRoad + 1).some(job => job.proof?.roadDug === true);
 }
 
 function passWork(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {

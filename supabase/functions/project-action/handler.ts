@@ -57,7 +57,8 @@ async function advance(db: ServiceClient, visitor: string, side: Side, input: Re
 
     let command: Action = action;
     const image = action.proof?.photo;
-    if ((action.type === 'submit' || action.type === 'record_site' || action.type === 'start') && image
+    if ((action.type === 'submit' || action.type === 'record_site' || action.type === 'start'
+      || (action.type === 'pass' && action.wholeFixed === false)) && image
       && !(project.seed_key && image === 'sample-placeholder')) {
       const photo = await requirePhoto(db, visitor, image, side, await photoKey());
       command = { ...action, proof: { ...action.proof!, photo } };
