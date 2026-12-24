@@ -24,6 +24,7 @@ async function work(page: Page, job: string) {
   }
   await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
   await card.getByLabel('Proof note').fill('Fictional repair complete.');
+  if (job !== 'road rebuilding') await card.getByLabel('Was the road dug up for this work?').selectOption('true');
   await card.getByLabel('The work area and result were checked').check();
   await card.getByLabel('Use sample picture').check();
   await card.getByRole('button', { name: 'Confirm submit proof' }).click();
@@ -124,6 +125,7 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
     if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
     await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
     await card.getByLabel('Proof note').fill('Fictional repair completed and checked.');
+    if (agency === 'DJB') await card.getByLabel('Was the road dug up for this work?').selectOption('true');
     await card.getByLabel('The work area and result were checked').check();
     await card.getByLabel('Completion photo').setInputFiles('src/assets/sample-proof.png');
     await card.getByRole('button', { name: 'Confirm submit proof' }).click();

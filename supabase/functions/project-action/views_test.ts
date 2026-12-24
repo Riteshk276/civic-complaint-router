@@ -104,6 +104,7 @@ function apiFixture(roadType: 'colony' | 'pwd' = 'colony') {
       const photos = { DJB: '/02', MCD: '/03', PWD: '/04' };
       const notes = { DJB: privateNote, MCD: privateMcdNote, PWD: privatePwdNote };
       const proof = {
+        roadDug: actor === 'DJB' ? true : undefined,
         note: notes[actor],
         photo: visitor + photos[actor],
         checklist: [actor === 'DJB' ? privateChecklist : 'Road checked'],
@@ -137,7 +138,7 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   fixture.act({ type: 'fail', actor: 'Inspector', jobId: j1, reason: privateInspector });
   fixture.act({ type: 'start', actor: 'DJB', jobId: j1 });
   fixture.act({ type: 'submit', actor: 'DJB', jobId: j1,
-    proof: { note: privateNote, photo: visitor + '/02', checklist: [privateChecklist] } });
+    proof: { roadDug: true, note: privateNote, photo: visitor + '/02', checklist: [privateChecklist] } });
   const view = (side: string, address: Record<string, string> = {}) =>
     fixture.request({ kind: 'view', side, ...address });
   const citizen = [words, privateAnswer, privatePin, reportPhoto, share];
@@ -147,8 +148,9 @@ Deno.test('complete Edge replies allowlist all sides, including signed photos an
   await check(await view('citizen'), []);
   await check(await view('citizen', { projectId }), citizen);
   await check(await view('djb', { jobId: j1 }), [...djbStaff, ...djbProof, privatePin, reportPhoto]);
-  const waiting = await check(await view('mcd', { jobId: j2 }), []);
-  deepEqual(waiting.actions, []);
+  const waiting = await check(await view('mcd'), []);
+  deepEqual(waiting, []);
+  equal((await view('mcd', { jobId: j2 })).status, 404);
   await check(await view('pwd'), []);
   const checkView = await check(await view('inspector', { jobId: j1 }), [...djbProof, privatePin, reportPhoto]);
   deepEqual(checkView.actions, ['pass', 'fail']);
