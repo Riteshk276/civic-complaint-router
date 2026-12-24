@@ -158,22 +158,29 @@ Deno.test('the provider can use 500 tokens with a 120 character reason', async (
   deepStrictEqual(await response.json(), hindi);
 });
 
-Deno.test('fallback logs one fixed code without the complaint or visit', async () => {
-  for (const [code, config] of [
-    ['no_provider', { key: undefined }],
-    ['limit', { reserve: () => Promise.resolve('site_limit') }],
-    ['providers_failed', { request: () => Promise.resolve(new Response('private reply', { status: 404 })) }],
-    ['providers_failed', { request: () => Promise.resolve(completion({ private: 'reply' })) }],
-    ['timeout', { deadlineMs: 1, request: () => new Promise<Response>(() => {}) }],
+Deno.test('fallback logs exact service codes and durations without private data', async () => {
+  for (const [expected, config] of [
+    [['openrouter no_config 0ms', 'sort no_provider 0ms'], { key: undefined }],
+    [['sort limit 0ms'], { reserve: () => Promise.resolve('site_limit') }],
+    [['openrouter provider_404 0ms', 'sort providers_failed 0ms'], { request: () => Promise.resolve(new Response('private reply', { status: 404 })) }],
+    [['openrouter bad_answer 0ms', 'sort providers_failed 0ms'], { request: () => Promise.resolve(completion({ private: 'reply' })) }],
   ] as const) {
     const logs: string[] = [];
     const response = await handleReportChat(visit({ text: 'Private words' }), {
-      ...defaults, ...config, log: message => logs.push(message),
+      ...defaults, ...config, now: () => 100, log: message => logs.push(message),
     });
     equal(await response.json(), null);
-    ok(logs.includes('sort ' + code));
-    ok(logs.every(message => !message.includes('Private words') && !message.includes(visitor)));
+    deepStrictEqual(logs, expected);
   }
+  const logs: string[] = [];
+  const response = await handleReportChat(visit({ text: 'Private words' }), {
+    ...defaults, providers: 'gemini,openrouter', geminiKey: 'fake', now: () => 100,
+    log: message => logs.push(message),
+    request: url => Promise.resolve(String(url).includes('googleapis.com')
+      ? new Response('', { status: 429 }) : completion(english)),
+  });
+  deepStrictEqual(await response.json(), english);
+  deepStrictEqual(logs, ['gemini provider_429 0ms', 'openrouter ok 0ms']);
 });
 
 Deno.test('only grounded facts survive and a requested agency is not sign evidence', async () => {
