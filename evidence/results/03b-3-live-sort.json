@@ -1,0 +1,162 @@
+{
+  "score": 16,
+  "total": 19,
+  "gemini_answers": 17,
+  "timeouts": 2,
+  "passed": false,
+  "results": [
+    {
+      "case": "A01",
+      "service": "gemini",
+      "type": "sewer",
+      "pass": true,
+      "time_ms": 4145,
+      "timeout": false
+    },
+    {
+      "case": "A02",
+      "service": "gemini",
+      "type": "silt",
+      "pass": true,
+      "time_ms": 1504,
+      "timeout": false
+    },
+    {
+      "case": "A03",
+      "service": "gemini",
+      "type": "storm_drain",
+      "pass": true,
+      "time_ms": 2509,
+      "timeout": false
+    },
+    {
+      "case": "A04",
+      "service": "gemini",
+      "type": "waterlogging",
+      "pass": true,
+      "time_ms": 1652,
+      "timeout": false
+    },
+    {
+      "case": "A05",
+      "service": "gemini",
+      "type": "cover",
+      "pass": true,
+      "time_ms": 1937,
+      "timeout": false
+    },
+    {
+      "case": "A06",
+      "service": "gemini",
+      "type": "water_leak",
+      "pass": true,
+      "time_ms": 1951,
+      "timeout": false
+    },
+    {
+      "case": "A07",
+      "service": "gemini",
+      "type": "road_damage",
+      "pass": true,
+      "time_ms": 2310,
+      "timeout": false
+    },
+    {
+      "case": "A08",
+      "service": "gemini",
+      "type": "road_dug",
+      "pass": true,
+      "time_ms": 1955,
+      "timeout": false
+    },
+    {
+      "case": "A09",
+      "service": "gemini",
+      "type": "garbage",
+      "pass": true,
+      "time_ms": 2010,
+      "timeout": false
+    },
+    {
+      "case": "A10",
+      "service": "gemini",
+      "type": "debris",
+      "pass": true,
+      "time_ms": 1771,
+      "timeout": false
+    },
+    {
+      "case": "A11",
+      "service": "gemini",
+      "type": "sewer",
+      "pass": true,
+      "time_ms": 2012,
+      "timeout": false
+    },
+    {
+      "case": "A12",
+      "service": "gemini",
+      "type": "something_else",
+      "pass": true,
+      "time_ms": 1722,
+      "timeout": false
+    },
+    {
+      "case": "A13",
+      "service": "gemini",
+      "type": "storm_drain",
+      "pass": false,
+      "time_ms": 2084,
+      "timeout": false
+    },
+    {
+      "case": "A14",
+      "service": "gemini",
+      "type": "sewer",
+      "pass": true,
+      "time_ms": 3187,
+      "timeout": false
+    },
+    {
+      "case": "A16",
+      "service": "gemini",
+      "type": "something_else",
+      "pass": true,
+      "time_ms": 3424,
+      "timeout": false
+    },
+    {
+      "case": "A17",
+      "service": null,
+      "type": null,
+      "pass": false,
+      "time_ms": 5418,
+      "timeout": true
+    },
+    {
+      "case": "A18",
+      "service": null,
+      "type": null,
+      "pass": false,
+      "time_ms": 4334,
+      "timeout": true
+    },
+    {
+      "case": "A19",
+      "service": "gemini",
+      "type": "road_damage",
+      "pass": true,
+      "time_ms": 2597,
+      "timeout": false
+    },
+    {
+      "case": "A20",
+      "service": "gemini",
+      "type": "something_else",
+      "pass": true,
+      "time_ms": 1933,
+      "timeout": false
+    }
+  ],
+  "timeout_evidence": "Function logs confirmed Gemini timeout and OpenRouter no_config for A17 and A18."
+}
