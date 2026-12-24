@@ -99,6 +99,7 @@ export function Report() {
   const [browsing, setBrowsing] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState<ReportSuggestion | null>(null);
   const [suggesting, setSuggesting] = useState(false);
+  const [aiConsent, setAiConsent] = useState(() => sessionStorage.getItem('citysetu-ai-consent') === 'true');
   const sorting = useRef(false);
 
   const [clues, setClues] = useState<ReportClues>({});
@@ -138,7 +139,7 @@ export function Report() {
     sorting.current = true;
     setSuggesting(true);
     try {
-      const result = await backend.sortReport(text);
+      const result = await backend.sortReport(text, aiConsent);
       openTypeChoices(false, result);
     } finally {
       sorting.current = false;
@@ -148,7 +149,7 @@ export function Report() {
 
   function chooseType(next: string) {
     setType(next);
-    const understood: ReportClues = Object.fromEntries(aiSuggestion?.facts.map(fact => [fact.kind, fact.value]) ?? []);
+    const understood: ReportClues = {};
     setClues(understood);
     submit.clear();
     const nextQuestion = intakeQuestion(next);
@@ -193,18 +194,23 @@ export function Report() {
       {stage === 'text' && <form className="stack" onSubmit={event => {
         event.preventDefault();
         if (!text.trim()) return;
-        if (aiSortingEnabled) void suggestWithAi();
+        if (aiSortingEnabled && aiConsent) void suggestWithAi();
         else openTypeChoices();
       }}>
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
         <p id="report-hint">Use Hindi, English or mixed words. Please leave out names and phone numbers.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
-        {aiSortingEnabled && <p id="ai-notice">
-          If you ask for an AI suggestion, we send up to 500 characters to an outside AI service after removing email addresses and phone numbers.
-        </p>}
+        {aiSortingEnabled && <>
+          <p id="ai-notice">If you ask for an AI suggestion, we send up to 500 characters of your words to Google Gemini. If it does not answer, we send them to OpenRouter. Google may use them to improve its products, and people at Google may read them. We remove email addresses and phone numbers. Do not type names, addresses or other private details.</p>
+          <label><input type="checkbox" checked={aiConsent} onChange={event => {
+            setAiConsent(event.target.checked);
+            if (event.target.checked) sessionStorage.setItem('citysetu-ai-consent', 'true');
+            else sessionStorage.removeItem('citysetu-ai-consent');
+          }} /> I am 18 or older, and I am not in the EEA, Switzerland or the UK.</label>
+        </>}
         <button type="submit" aria-describedby={aiSortingEnabled ? 'ai-notice' : undefined} disabled={!text.trim() || suggesting}>
-          {suggesting ? 'Finding a type…' : aiSortingEnabled ? 'Ask AI to suggest a type' : 'Continue'}
+          {suggesting ? 'Finding a type…' : aiSortingEnabled && aiConsent ? 'Ask AI to suggest a type' : 'Continue'}
         </button>
         {aiSortingEnabled && <button type="button" className="quiet" disabled={suggesting} onClick={() => openTypeChoices(true)}>
           Choose the type myself

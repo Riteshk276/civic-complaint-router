@@ -5,6 +5,8 @@ Deno.serve(request => {
   let db: ServiceClient | undefined;
   const database = () => db ??= serviceClient();
   return handleReportChat(request, {
+    geminiKey: Deno.env.get('GEMINI_API_KEY'),
+    providers: Deno.env.get('AI_PROVIDERS'),
     key: Deno.env.get('OPENROUTER_API_KEY'),
     model: Deno.env.get('OPENROUTER_MODEL'),
     async verify(token) {
