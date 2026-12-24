@@ -1,79 +1,63 @@
-import catalog from '../data/problem-types.json';
+import knowledge from '../data/sorting-knowledge.json' with { type: 'json' };
 
-export const problemTypes = catalog;
-export const problemName = (id: string) => catalog.find(type => type.id === id)?.name_en ?? 'Something else';
+export const problemTypes = knowledge.types;
+const handled = new Map(problemTypes.map(type => [type.id, type]));
+const notHandled = new Map(Object.entries(knowledge.notHandled).map(([id, info]) => [id, { id, ...info }]));
 
-type Signals = {
-  words?: readonly string[];
-  together?: readonly (readonly string[])[];
-};
-
-const road = ['road', 'street', 'lane', 'sadak', 'सड़क', 'गली'];
-const drain = ['drain', 'drains', 'nala', 'naala', 'nali', 'naali', 'नाला', 'नाली', 'नाले'];
-const sewer = ['sewer', 'sewage', 'sewerage', 'सीवर', 'सीवेज'];
-const water = ['water', 'rainwater', 'paani', 'pani', 'पानी'];
-
-const signals: Record<string, Signals> = {
-  sewer: {
-    words: sewer,
-    together: [[...sewer, 'gutter', 'गटर'],
-      ['overflow', 'overflowing', 'overflows', 'coming up', 'aa raha', 'bah raha', 'उफान', 'बह रहा']],
-  },
-  silt: {
-    together: [[...drain, ...sewer], ['waste', 'kachra', 'कचरा', 'silt', 'sludge', 'गाद'],
-      ['left', 'leftover', 'pile', 'pada', 'padi', 'पड़ा', 'पड़ी', 'ढेर', 'सफाई']],
-  },
-  storm_drain: {
-    together: [drain, ['blocked', 'clogged', 'choked', 'choke', 'band', 'jam', 'jaam', 'jammed', 'बंद', 'जाम', 'चोक']],
-  },
-  waterlogging: {
-    words: ['standing water', 'waterlogging', 'paani bhara', 'pani bhara', 'paani jama', 'pani jama', 'पानी जमा', 'जल जमाव'],
-    together: [water, ['standing', 'pooled', 'pooling', 'ponding', 'flooded', 'bhara', 'jama', 'भरा', 'जमा']],
-  },
-  cover: {
-    words: ['manhole lid', 'missing lid', 'missing cover', 'broken cover'],
-  },
-  water_leak: {
-    together: [['pipe', 'pipes', 'pipeline', 'supply line', 'पाइप', 'पाइपलाइन'],
-      ['leak', 'leaking', 'burst', 'broken', 'phat', 'फट', 'फटी', 'टूटी', 'रिसाव', 'risav']],
-  },
-  road_damage: {
-    words: ['gadda', 'gadde', 'gaddha', 'gaddhe', 'gadha', 'गड्ढे', 'गड्ढों'],
-    together: [road, ['cracked', 'damaged', 'broken', 'टूटी', 'टूटा', 'tooti']],
-  },
-  road_dug: {
-    together: [road, ['dug up', 'excavated', 'trench', 'khod', 'khodkar', 'khodi', 'खोद', 'खोदकर', 'खुदी']],
-  },
-  garbage: {
-    words: ['trash', 'litter', 'kachra', 'kooda', 'kuda', 'कचरा'],
-  },
-  debris: {
-    words: ['malba', 'malbaa', 'rubble', 'broken bricks'],
-    together: [['construction', 'building', 'निर्माण', 'बिल्डिंग'],
-      ['waste', 'kachra', 'कचरा', 'rubble', 'मलबा', 'debris']],
-  },
-};
+export const problemName = (id: string) => (handled.get(id) ?? notHandled.get(id))?.name_en ?? 'Something else';
 
 function normalize(text: string) {
   return text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 }
 
-const generalWords = catalog.map(type => ({
-  type,
-  words: [...type.everyday_words, ...(signals[type.id]?.words ?? [])].filter(word =>
-    normalize(word).split(' ').length <= 3 && word !== 'cover' && word !== 'पानी बह रहा'),
-}));
+function wordIndex(text: string, phrase: string) {
+  return (' ' + text + ' ').indexOf(' ' + normalize(phrase) + ' ');
+}
 
-export function suggestTypes(text: string) {
-  const words = ' ' + normalize(text) + ' ';
-  const position = (keyword: string) => words.indexOf(' ' + normalize(keyword) + ' ');
-  const match = (options: readonly string[]) => options.find(word => position(word) >= 0);
-  return generalWords.flatMap(({ type, words: shortcuts }) => {
-    const grouped = signals[type.id]?.together?.map(match);
-    const compound = grouped?.every(Boolean) ? grouped[0] : undefined;
-    const matched = compound ?? match(shortcuts);
-    if (!matched) return [];
-    const score = grouped && compound ? grouped.length + (type.id === 'sewer' ? 2 : 1) : 2;
-    return [{ ...type, matched, score }];
-  }).sort((a, b) => b.score - a.score || position(a.matched) - position(b.matched)).slice(0, 3);
+export function reportsLowPressure(text: string) {
+  const words = normalize(text);
+  return knowledge.lowPressureWords.some(phrase => wordIndex(words, phrase) >= 0);
+}
+
+const contrast = new RegExp('(?<![\\p{L}\\p{M}])(?:' + knowledge.inactive.contrast.join('|') + ')(?![\\p{L}\\p{M}])', 'u');
+const inactive = [...knowledge.inactive.resolved, ...knowledge.inactive.past];
+
+function denied(clause: string, phrase: string, at: number) {
+  const before = clause.slice(0, at).split(' ').filter(Boolean).slice(-3).join(' ');
+  const after = clause.slice(at + normalize(phrase).length).trim();
+  return knowledge.inactive.negators.some(word => wordIndex(before, word) >= 0
+    || after === word || (word !== 'no' && after.startsWith(word + ' ')));
+}
+
+export function suggestTypes(text: string, clues: Partial<Record<keyof typeof knowledge.clues, unknown>> = {}) {
+  const clauses = text.normalize('NFKC').toLowerCase().split(/[.!?।,;\n]+/u)
+    .flatMap(clause => clause.split(contrast)).map(normalize).filter(Boolean);
+  const matches = knowledge.situations.flatMap(situation => {
+    if (situation.when && !Object.entries(situation.when).every(([key, value]) =>
+      clues[key as keyof typeof knowledge.clues] === value)) return [];
+    const type = handled.get(situation.type) ?? notHandled.get(situation.type);
+    if (!type) return [];
+    const hits = clauses.flatMap((clause, index) => {
+      if ([...situation.exclude, ...inactive].some(phrase => wordIndex(clause, phrase) >= 0)) return [];
+      const find = (choices: readonly string[]) => choices.flatMap(phrase => {
+        const at = wordIndex(clause, phrase);
+        return at >= 0 && !denied(clause, phrase, at) ? [{ phrase, at }] : [];
+      });
+      const words = find(situation.words).sort((a, b) => b.phrase.length - a.phrase.length || a.at - b.at);
+      const groups = situation.together.map(find);
+      const compound = groups.length > 0 && groups.every(group => group.length > 0) ? groups[0][0] : undefined;
+      const hit = compound ?? words[0];
+      if (!hit) return [];
+      const score = compound ? groups.length + 2 + (situation.compoundBonus ?? 0) : normalize(hit.phrase).includes(' ') ? 3 : 2;
+      return [{ ...type, matched: hit.phrase, score, index, at: hit.at }];
+    }).sort((a, b) => b.score - a.score);
+    return hits.slice(0, 1);
+  });
+  const ordered = matches.sort((a, b) => b.score - a.score || a.index - b.index || a.at - b.at);
+  const seen = new Set<string>();
+  return ordered.filter(match => {
+    if (seen.has(match.id)) return false;
+    seen.add(match.id);
+    return true;
+  }).slice(0, 3);
 }

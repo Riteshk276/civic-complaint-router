@@ -13,7 +13,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-101",
     "demo": true,
     "job_eligible": true,
@@ -33,7 +33,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-102",
     "demo": true,
     "job_eligible": true,
@@ -53,7 +53,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-103",
     "demo": true,
     "job_eligible": true,
@@ -73,7 +73,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-104",
     "demo": true,
     "job_eligible": true,
@@ -93,7 +93,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-105",
     "demo": true,
     "job_eligible": true,
@@ -113,7 +113,7 @@
       "garbage",
       "debris",
       "silt"
-    ],
+    , "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-106",
     "demo": true,
     "job_eligible": true,
@@ -140,7 +140,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-201",
     "demo": true,
     "job_eligible": true,
@@ -167,7 +167,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-202",
     "demo": true,
     "job_eligible": true,
@@ -194,7 +194,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-203",
     "demo": true,
     "job_eligible": true,
@@ -221,7 +221,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-204",
     "demo": true,
     "job_eligible": true,
@@ -241,7 +241,7 @@
       "sewer",
       "silt",
       "cover"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-301",
     "demo": true,
     "job_eligible": true,
@@ -260,7 +260,7 @@
     "reports_to": "DJ03",
     "problem_types": [
       "water_leak"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-302",
     "demo": true,
     "job_eligible": true,
@@ -288,7 +288,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-303",
     "demo": true,
     "job_eligible": true,
@@ -315,7 +315,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-304",
     "demo": true,
     "job_eligible": true,
@@ -342,7 +342,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-305",
     "demo": true,
     "job_eligible": true,
@@ -369,7 +369,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "dirty_tap_water", "no_water"],
     "demo_contact_code": "DEMO-306",
     "demo": true,
     "job_eligible": true,
@@ -393,7 +393,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-401",
     "demo": true,
     "job_eligible": true,
@@ -417,7 +417,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-402",
     "demo": true,
     "job_eligible": true,
@@ -441,7 +441,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-403",
     "demo": true,
     "job_eligible": true,
@@ -465,7 +465,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-404",
     "demo": true,
     "job_eligible": true,
@@ -489,7 +489,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-405",
     "demo": true,
     "job_eligible": true,
@@ -513,7 +513,7 @@
       "road_damage",
       "road_dug",
       "debris"
-    ],
+    , "footpath", "street_light"],
     "demo_contact_code": "DEMO-406",
     "demo": true,
     "job_eligible": true,
@@ -572,7 +572,7 @@
       "road_dug",
       "garbage",
       "debris"
-    ],
+    , "dirty_tap_water", "no_water", "footpath", "street_light", "dead_animal", "dirty_toilet"],
     "demo_contact_code": "DEMO-601",
     "demo": true,
     "job_eligible": true,

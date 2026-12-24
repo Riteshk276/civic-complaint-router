@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { test, expect, type Page } from '@playwright/test';
+import knowledge from '../data/sorting-knowledge.json' with { type: 'json' };
 import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
 
@@ -152,7 +153,7 @@ test('DEMO07 stays with the Inspector until the broken pipe is recorded with pro
   await page.goto('/');
   await role(page, 'Inspector');
   const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
-  await expect(card.getByText('Possible agencies · MCD and PWD')).toBeVisible();
+  await expect(card.getByText('Possible agencies · DJB and MCD and PWD')).toBeVisible();
   await card.getByRole('button', { name: 'Record site check' }).click();
   await card.getByLabel('What did you find on site?').selectOption('water_leak');
   await card.getByLabel('What kind of road is it?').selectOption('colony');
@@ -249,7 +250,7 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Use this type' }).click();
-  const cleaner = 'Who cleaned the sewer or drain?';
+  const cleaner = knowledge.questions.find(question => question.id === 'cleaner')!.prompt;
   await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'DJB', exact: true }).click();
   const requestedStreetTiles = page.waitForRequest(

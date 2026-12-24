@@ -34,3 +34,4 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3E three fixes and release](evidence/prompts/03e-2-fix-and-release.md)
 - [Stage 3E connector release continuation](evidence/prompts/03e-3-continue-release.md)
 - [Stage 3E desk-switch fix and release](evidence/prompts/03e-4-fix-switch-and-release.md)
+- [Stage 3F sorting knowledge and citizen intake](evidence/prompts/03f-sorting.md)

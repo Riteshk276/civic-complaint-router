@@ -124,3 +124,14 @@ The 360 px test produced [the Inspector’s linked order](evidence/screenshots/0
 | PR #28 merged | 2026-12-24 14:35:59 |
 | Cloudflare published the merge | 2026-12-24 14:37:16 |
 | Live entry, eight samples, DEMO02 question and reset checked | By 2026-12-24 14:38 |
+
+## Stage 3F sorting and citizen intake
+
+| Milestone | Time (IST) |
+| --- | --- |
+| Corrected main verified and author record committed | 2026-12-24 15:03:12 |
+| Step 1 routing regressions reproduced | 2026-12-24 15:03:31 |
+| Step 1 knowledge and routing checks completed | 2026-12-24 15:12:23 |
+| Step 2 grounded clue extraction | Pending |
+| Step 3 fixed questions and confirmed handovers | Pending |
+| Step 4 simpler report screen and demo reset | Pending |

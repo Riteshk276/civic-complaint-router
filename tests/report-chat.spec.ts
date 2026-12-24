@@ -98,7 +98,7 @@ test('an unsure reply offers a single type question and grounded road facts can 
   await expect(page.getByText('PWD · Engineering')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
   await expect(page.getByText('Sorted by AI, sent by fixed rules')).toBeVisible();
-  await expect(page.getByText('PWD historically cleaned drains along its roads.')).toBeVisible();
+  await expect(page.getByText('PWD has cleaned drains along its own roads.')).toBeVisible();
   expect(server.submittedReports[0]).toMatchObject({ problem_type: 'storm_drain', road_type: 'pwd' });
 });
 

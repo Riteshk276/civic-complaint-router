@@ -1,15 +1,18 @@
-import catalog from '../../data/problem-types.json' with { type: 'json' };
+import knowledge from '../../data/sorting-knowledge.json' with { type: 'json' };
 import roster from '../../data/demo-staff.json' with { type: 'json' };
 import seeds from '../../data/seed-projects.json' with { type: 'json' };
 
 export type Agency = 'MCD' | 'DJB' | 'PWD';
 export type Ward = 'Demo Ward A' | 'Demo Ward B';
 export type Confidence = 'Confident' | 'Likely' | 'Unsure';
-export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'site_check' | 'unresolved';
+export type Disposition = 'outside_coverage' | 'offer' | 'offer_unconfirmed' | 'ask' | 'site_check' | 'unresolved' | 'not_handled';
 type Strength = 'strong' | 'medium' | 'weak' | 'unverified';
 
 export interface ReportClues {
   rulesVersion?: 2;
+  legacyOwnership?: boolean;
+  under_cover?: unknown;
+  low_pressure?: unknown;
   problem_type?: unknown;
   area?: unknown;
   coverage?: unknown;
@@ -33,6 +36,7 @@ interface RuleEvidence {
   strength: Strength;
   sources: readonly string[];
   reason: string;
+  sourceDetails?: readonly { title: string; url: string; date: string | null }[];
 }
 
 export interface OwnershipResult {
@@ -79,7 +83,7 @@ export function roadOwnerFromType(input: unknown): Agency | undefined {
 }
 
 export function subDepartment(agency: Agency, type: unknown): string {
-  return agency === 'MCD' && (type === 'garbage' || type === 'debris') ? 'sanitation' : 'engineering';
+  return agency === 'MCD' ? knowledge.types.find(problem => problem.id === type)?.desk ?? 'engineering' : 'engineering';
 }
 
 const outsideEvidence: RuleEvidence = {
@@ -119,10 +123,10 @@ function exactAsset(input: ReportClues, record: DemoAssetRecord | undefined): Ma
   }
 }
 
-const djbGrievances = 'https://delhijalboard.delhi.gov.in/jalboard/grievance-redressal-mechanism';
-const localCourtOrder = 'https://delhihighcourt.nic.in/app/showFileJudgment/PMS28072025CW131902024_201344.pdf';
-const pwdDrainReport = 'https://www.greentribunal.gov.in/sites/default/files/news_updates/Status%20Report%20on%20behalf%20of%20DJB%20in%20OA%20No%201164%20of%202024%20(News%20Item%20titled%20How%20open%20drain%20snuffed%20out%20another%20young%20life%20appearing%20in%20the%20Times%20of%20India%20dated%2027.08.2024).pdf';
-const roadRestoration = 'https://dailypioneer.com/delhi/mcd-clears-dig-and-restore-provision-for-djb-to-lay-1000-km-pipelines';
+const djbGrievances = knowledge.sources.djb.url;
+const localCourtOrder = knowledge.sources.court.url;
+const pwdDrainReport = knowledge.sources.pwdDrains.url;
+const roadRestoration = knowledge.sources.roadRestoration.url;
 const coverQuestion = 'Is there sewage or rainwater under it?';
 const assetQuestion = 'Is there a sign or asset record showing who looks after it?';
 
@@ -141,7 +145,7 @@ function districtOrConflict(input: ReportClues): Match | undefined {
   }
   if (input.problem_type === 'waterlogging') {
     return match('R09', 'medium',
-      ['https://delhihighcourt.nic.in/app/showFileJudgment/PMS05112026CW131902024_180928.pdf'],
+      [knowledge.sources.waterlogging.url],
       'Water may be coming from a drain, sewer or pipe.', ['MCD', 'PWD'], 'Unsure',
       'Is it rainwater, sewage, or water from a pipe?');
   }
@@ -159,9 +163,9 @@ function typeMatch(input: ReportClues): Match {
         'DJB accepts sewer complaints. The exact line owner still needs confirmation.', ['DJB'], 'Likely');
     case 'storm_drain':
       if (roadType === 'pwd' || roadType === 'pwd road') {
-        if (v2) return match('R03', 'medium', [pwdDrainReport, 'https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
+        if (v2) return match('R03', 'medium', [pwdDrainReport, knowledge.sources.monsoon.url],
           'PWD historically cleaned drains along its roads. The 16 July 2025 minutes in DJB’s status report to the NGT describe a roadside storm drain under PWD.', ['PWD'], 'Likely');
-        return match('R03', 'medium', ['https://pwddelhi.gov.in/writeread/Road/MonsoonBook2017.pdf#page=6'],
+        return match('R03', 'medium', [knowledge.sources.monsoon.url],
           'PWD historically cleaned drains along its roads.', ['PWD'], 'Likely');
       }
       if (roadType === 'colony road' || roadType === 'colony') {
@@ -212,13 +216,92 @@ function typeMatch(input: ReportClues): Match {
     }
     case 'garbage':
     case 'debris':
-      return match('R08', 'weak', ['https://mcdonline.nic.in/portal/feedback'],
+      return match('R08', 'weak', [knowledge.sources.mcdFeedback.url],
         v2 ? 'Report waste to MCD. Cleanup duty at this site is unconfirmed, including on PWD roads.'
           : 'MCD accepts sanitation reports. That does not confirm duty at this site.', ['MCD']);
     default:
       return match('R11', 'unverified', [], 'The report has no matching supported problem type.', [],
         'Unsure', 'Which supported problem type best describes the issue?');
   }
+}
+
+type KnowledgeSource = keyof typeof knowledge.sources;
+type KnowledgeRule = (typeof knowledge.ownershipRules)[number];
+
+function sortingMatch(rule: KnowledgeRule): Match {
+  const sourceDetails = rule.sources.map(source => knowledge.sources[source as KnowledgeSource]);
+  const agencies = rule.agencies.flatMap(value => toAgency(value) ?? []);
+  return {
+    evidence: { id: rule.id, strength: rule.strength as Strength, sources: sourceDetails.map(source => source.url),
+      sourceDetails, reason: rule.reason },
+    agencies,
+    confidence: rule.strength === 'medium' && agencies.length === 1 ? 'Likely' : 'Unsure',
+    question: knowledge.questions.find(question => question.id === rule.question)?.prompt,
+  };
+}
+
+function sortingRule(input: ReportClues): Match {
+  const kind = label(input.road_type);
+  const inferredRoad = kind === 'main_road' ? 'pwd' : kind === 'inner_road' ? 'colony' : undefined;
+  const explicitRoad = toRoadType(kind);
+  const roadRecord = input.problem_type === 'road_dug' ? toAgency(input.road_owner) : undefined;
+  const road_type = explicitRoad ?? inferredRoad ?? (roadRecord === 'PWD' ? 'pwd' : roadRecord === 'MCD' ? 'colony' : undefined);
+  const facts = { road_type, water_source: label(input.water_source), cleaned_by: toAgency(input.cleaned_by), low_pressure: input.low_pressure === true };
+  const rule = knowledge.ownershipRules.find(candidate => candidate.type === input.problem_type
+    && Object.entries(candidate.when).every(([key, value]) => facts[key as keyof typeof facts] === value));
+  if (!rule) return typeMatch(input);
+  const result = sortingMatch(rule);
+  if (rule.when.road_type && inferredRoad) return { ...result, confidence: 'Unsure',
+    evidence: { ...result.evidence, strength: 'unverified', reason: 'The road description is a lead. Road ownership is unconfirmed.' } };
+  return result;
+}
+
+const sourceTypes = new Map([['sewage', 'sewer'], ['pipe water', 'water_leak'],
+  ['pipe', 'water_leak'], ['water from a pipe', 'water_leak'], ['rainwater', 'storm_drain']]);
+
+function sortingAgency(input: ReportClues, record: DemoAssetRecord | undefined): OwnershipResult {
+  const outside = outsideCoverage(input);
+  if (outside) return { agencies: [], confidence: null, rules: [outside.evidence],
+    reason: outside.evidence.reason, nextQuestion: null, disposition: 'outside_coverage' };
+  if (input.coverage === 'unknown') return { agencies: [], confidence: 'Unsure', rules: [],
+    reason: 'This pin has not been confirmed inside Delhi.', nextQuestion: input.follow_up ? null : 'Is the pin inside Delhi?',
+    disposition: input.follow_up ? 'unresolved' : 'ask' };
+  if (typeof input.problem_type === 'string' && Object.hasOwn(knowledge.notHandled, input.problem_type)) return {
+    agencies: [], confidence: null, rules: [], reason: knowledge.notHandledMessage,
+    nextQuestion: null, disposition: 'not_handled',
+  };
+
+  const source = label(input.follow_up?.water_source ?? input.under_cover ?? input.water_source);
+  const refinedType = input.problem_type === 'waterlogging' ? sourceTypes.get(source) : undefined;
+  const matchType = input.problem_type === 'cover' && source === 'rainwater' ? 'storm_drain' : refinedType ?? input.problem_type;
+  const baseline = sortingRule({ ...input, problem_type: matchType, water_source: source });
+  const allowed = baseline.agencies;
+  const sign = toAgency(input.sign_agency);
+  const followUpSign = toAgency(input.follow_up?.agency);
+  const signConflict = !!(sign && followUpSign && sign !== followUpSign);
+  const named = followUpSign ?? sign;
+  const sanitation = input.problem_type === 'garbage' || input.problem_type === 'debris';
+  const exact = allowed.length > 0 && record && allowed.includes(record.owner) ? exactAsset(input, record) : undefined;
+  const signDisagrees = signConflict || (named !== undefined
+    && (!allowed.includes(named) || (exact && named !== exact.agencies[0])));
+  let selected = exact ?? baseline;
+  if (named && !signDisagrees && !exact && allowed.length > 1) {
+    selected = match('R14', 'unverified', [], 'A sign points to one of the possible agencies. Ownership is unconfirmed.', [named]);
+  } else if (signDisagrees && allowed.length > 0) {
+    selected = { ...selected, confidence: 'Unsure', evidence: {
+      ...selected.evidence, reason: selected.evidence.reason + ' The sign disagrees with the routing facts.',
+    } };
+  }
+
+  const { agencies, evidence, confidence, question } = selected;
+  const disposition: Disposition = agencies.length === 1
+    ? (confidence === 'Unsure' || sanitation ? 'offer_unconfirmed' : 'offer')
+    : !input.follow_up ? 'ask' : agencies.length > 1 ? 'site_check' : 'unresolved';
+  return { problemType: refinedType, agencies: agencies.map(agency => ({
+    agency, subDepartment: subDepartment(agency, refinedType ?? input.problem_type),
+  })), confidence, rules: [evidence], reason: evidence.reason, disposition,
+  nextQuestion: disposition === 'ask' ? question ?? assetQuestion : null,
+  missingFact: disposition === 'site_check' ? question ?? assetQuestion : undefined };
 }
 
 export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[] = demoAssets): OwnershipResult {
@@ -230,12 +313,14 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
     ...input,
     coverage: input.coverage === 'unknown' && ['inside', 'outside'].includes(label(input.follow_up?.coverage))
       ? label(input.follow_up?.coverage) : input.coverage,
-    road_type: ['pwd', 'pwd road', 'colony', 'colony road'].includes(answeredRoadType) ? answeredRoadType : input.road_type,
+    road_type: (toRoadType(answeredRoadType) || (input.rulesVersion === 2 && !input.legacyOwnership
+      && ['main_road', 'inner_road'].includes(answeredRoadType))) ? answeredRoadType : input.road_type,
     cleaned_by: toAgency(input.follow_up?.cleaned_by) ?? input.cleaned_by,
     asset_owner: record?.owner ?? input.asset_owner,
     conflicting_owner: competingOwner ?? toAgency(input.conflicting_owner) ?? input.follow_up?.conflicting_owner,
   };
-  const knownType = catalog.some(problem => problem.id === clues.problem_type);
+  if (input.rulesVersion === 2 && !input.legacyOwnership) return sortingAgency(clues, record);
+  const knownType = knowledge.types.some(problem => problem.id === clues.problem_type);
   const unknownCoverage = clues.coverage === 'unknown'
     ? match('R13', 'unverified', [], 'This pin has not been confirmed inside Delhi.', [], 'Unsure',
       'Is the pin inside Delhi?')
@@ -252,8 +337,6 @@ export function findAgency(input: ReportClues, assets: readonly DemoAssetRecord[
     ? match('R14', 'unverified', [], 'The follow-up named an agency whose responsibility remains unconfirmed.', [namedAgency])
     : undefined;
   const waterSource = label(input.follow_up?.water_source ?? input.water_source);
-  const sourceTypes = new Map([['sewage', 'sewer'], ['pipe water', 'water_leak'],
-    ['pipe', 'water_leak'], ['water from a pipe', 'water_leak'], ['rainwater', 'storm_drain']]);
   const refinedType = sourceTypes.get(waterSource);
   const waterRoute = clues.problem_type === 'waterlogging' && refinedType
     ? typeMatch({ ...clues, problem_type: refinedType }) : undefined;

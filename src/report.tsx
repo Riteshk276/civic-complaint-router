@@ -1,3 +1,4 @@
+import knowledge from '../data/sorting-knowledge.json';
 import samples from '../data/seed-projects.json';
 import { departmentLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
@@ -10,7 +11,7 @@ import { delhiPin, LocationPicker } from './location-picker';
 import { PhotoPicker, usePhotoUpload } from './photos';
 import type { ReportSuggestion } from './report-sort';
 import { RemoteError, useCommand } from './remote';
-import { problemName, problemTypes, suggestTypes } from './suggest';
+import { problemName, problemTypes, reportsLowPressure, suggestTypes } from './suggest';
 
 const aiSortingEnabled = import.meta.env.VITE_REPORT_CHAT_ENABLED === 'true';
 
@@ -31,11 +32,14 @@ type Follow = NonNullable<ReportClues['follow_up']>;
 type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 'edit' | 'result';
 
 type Question = { key: 'road_type' | 'cleaned_by' | 'water_source'; prompt: string; options: Choice[] };
-const roadQuestion: Question = { key: 'road_type', prompt: 'What kind of road is it?', options: roads };
+function intakePrompt(id: string) {
+  return knowledge.questions.find(question => question.id === id)!.prompt;
+}
+const roadQuestion: Question = { key: 'road_type', prompt: intakePrompt('road'), options: roads };
 function intakeQuestion(type: string): Question | undefined {
-  if (['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(type)) return roadQuestion;
-  if (type === 'cover') return { key: 'water_source', prompt: 'Is there sewage or rainwater under it?', options: water };
-  if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
+  if (['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak', 'footpath', 'street_light'].includes(type)) return roadQuestion;
+  if (type === 'cover') return { key: 'water_source', prompt: intakePrompt('under_cover'), options: water };
+  if (type === 'silt') return { key: 'cleaned_by', prompt: intakePrompt('cleaner'), options: agencies };
 }
 
 function routingChoices(routing: OwnershipResult, clues: ReportClues): { key: keyof Follow; options: Choice[]; prompt?: string } {
@@ -77,6 +81,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
     {sortedByAi && <p className="small muted">{sent ? 'Sorted by AI, sent by fixed rules'
       : 'Sorted by AI. Fixed rules determine the next step.'}</p>}
     {routing.disposition === 'outside_coverage' ? <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>
+      : routing.disposition === 'not_handled' ? <p>{knowledge.notHandledMessage}</p>
       : routing.agencies.length === 0 ? <p>There isn’t enough information to assign an agency. Your report is saved.</p>
         : <>
           {!sent && <p>Possible agencies</p>}
@@ -85,10 +90,10 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
     {routing.disposition === 'site_check' && <p>The Inspector will check the site before an agency is assigned.</p>}
     {routing.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
     {routing.confidence && <p>Confidence · <strong>{routing.confidence}</strong></p>}
-    <p>{routing.reason}</p>
+    {routing.disposition !== 'not_handled' && <p>{routing.reason}</p>}
     <ul>{routing.rules.flatMap(rule => rule.sources.length ? rule.sources.map((source, index) =>
       <li key={rule.id + source}>{source.startsWith('https://')
-        ? <a href={source} target="_blank" rel="noreferrer">Source for {rule.id}{index ? ' (' + (index + 1) + ')' : ''}</a>
+        ? <a href={source} target="_blank" rel="noreferrer">{rule.sourceDetails?.[index]?.title ?? ('Source for ' + rule.id + (index ? ' (' + (index + 1) + ')' : ''))}</a>
         : source}{rule.strength === 'unverified' && ' · ownership unverified'}</li>)
       : [<li key={rule.id}>{rule.id} · ownership unverified</li>])}</ul>
   </div>;
@@ -154,6 +159,7 @@ export function Report() {
   function chooseType(next: string) {
     setType(next);
     const understood: ReportClues = Object.fromEntries(aiSuggestion?.facts.map(fact => [fact.kind, fact.value]) ?? []);
+    if (next === 'no_water') understood.low_pressure = reportsLowPressure(text);
     setClues(understood);
     submit.clear();
     const nextQuestion = intakeQuestion(next);
@@ -324,6 +330,7 @@ export function Report() {
           const value = values.get(field.key);
           return value || field.key === 'road_type' ? [[field.key, value || '']] : [];
         }));
+        if (next === 'no_water') updated.low_pressure = reportsLowPressure(text);
         if (clues.follow_up && next === type) updated.follow_up = {};
         setType(next);
         setClues(updated);
@@ -333,6 +340,8 @@ export function Report() {
         <h2>Change what we understood</h2>
         <label>Problem type<select name="problem_type" defaultValue={type}>
           {problemTypes.map(item => <option key={item.id} value={item.id}>{item.name_en}</option>)}
+          {Object.entries(knowledge.notHandled).map(([id, item]) =>
+            <option key={id} value={id}>{item.name_en}</option>)}
           <option value="something_else">Something else</option>
         </select></label>
         {factFields.map(field => <label key={field.key}>{field.label}
