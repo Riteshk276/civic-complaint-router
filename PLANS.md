@@ -115,3 +115,12 @@ The first evaluation failed 16/19 and was restored. The retry passed 18/19 with 
 | Step 4 committed, earlier findings, maps and photos | 13:27:27 |
 
 The 360 px test produced [the Inspector’s linked order](evidence/screenshots/03e-linked-parts-phone.png) and [the whole-report check](evidence/screenshots/03e-whole-check-phone.png). [PR #28](https://github.com/Riteshk276/civic-complaint-router/pull/28)
+
+| Stage 3E release milestone | Time (IST) |
+| --- | --- |
+| Three fixes committed | 2026-12-24 14:01:44 |
+| Failed production walkthrough recorded; functions restored | 2026-12-24 14:20 |
+| Desk-switch fix committed | 2026-12-24 14:29:49 |
+| PR #28 merged | 2026-12-24 14:35:59 |
+| Cloudflare published the merge | 2026-12-24 14:37:16 |
+| Live entry, eight samples, DEMO02 question and reset checked | By 2026-12-24 14:38 |
