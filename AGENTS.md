@@ -26,7 +26,7 @@ The core demo uses the deployed Mumbai Supabase backend. SQL and access rules li
 
 `docs/` holds research, spec and decisions; `data/` holds fictional fixtures; `evals/` holds cases; `EVIDENCE.md` logs sessions; `evidence/` holds prompts and checked artifacts. `PLANS.md` lists ordered work and cut order. Mark eight holdout cases and keep them out of development and tuning.
 
-Use a feature branch and small commits as pieces finish. Open a PR, require lint, typecheck, tests and build to pass, and do not merge without the user's explicit instruction. Use a GitHub noreply commit address. Check files and history for personal data and secrets before publishing. Every session adds an honest `EVIDENCE.md` row and a commit. Never invent sources or results. Never contact or submit to a real government service or map company; read public source documents for research only. Every ownership claim must have a source or an unverified label. Explain decisions in plain language.
+Use a feature branch and small commits as pieces finish. Open a PR, require lint, typecheck, tests and build to pass, and do not merge without the user's explicit instruction. Before the first commit of every session, verify the Git author is Riteshk276 <89644915+Riteshk276@users.noreply.github.com>. Check files and history for personal data and secrets before publishing. Every session adds an honest `EVIDENCE.md` row and a commit. Never invent sources or results. Never contact or submit to a real government service or map company; read public source documents for research only. Every ownership claim must have a source or an unverified label. Explain decisions in plain language.
 
 ## Code Review Rules
 
