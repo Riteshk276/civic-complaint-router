@@ -90,4 +90,4 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Local verification and phone review recorded | 2026-12-24 01:01:23 |
 | Review fixes checked | 2026-12-24 01:10:12 |
 
-The live cutover awaits approval. Deploy the functions, merge and verify the site, then apply the new migration.
+The sides cutover was approved and completed on 24 December 2026. The functions were deployed at 08:02 IST; PR #24 merged at 08:06:32 IST. Cloudflare published the merge and the live phone checks passed before the migration at 08:08 IST. The subsequent hosted run passed 14 checks with scheduled cleanup excluded.

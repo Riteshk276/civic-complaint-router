@@ -14,7 +14,7 @@ const store = join(directory, 'data');
 const migrations = new URL('../supabase/migrations/', import.meta.url);
 const base = new URL('20261223043543_civic_private_projects.sql', migrations);
 const quota = new URL('20261223183716_civic_report_sort_limits.sql', migrations);
-const views = new URL('20261224120000_civic_server_views.sql', migrations);
+const views = new URL('20261224023828_civic_server_views.sql', migrations);
 const databaseArgs = ['-h', directory, '-U', 'postgres', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1'];
 const psql = async (...args) => (await run(bin('psql'), [...databaseArgs, ...args])).stdout.trim();
 const sql = statement => psql('-c', statement);

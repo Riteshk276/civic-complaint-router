@@ -13,7 +13,7 @@ const { fetch, FormData, Blob } = globalThis;
 await Promise.all([
   access('supabase/functions/project-action/index.ts'),
   access('supabase/functions/public-data/index.ts'),
-  access('supabase/migrations/20261224120000_civic_server_views.sql'),
+  access('supabase/migrations/20261224023828_civic_server_views.sql'),
 ]);
 if (process.env.CIVIC_LIVE_DATABASE_TEST !== 'apply') throw new Error('Live database tests require explicit approval.');
 const url = 'https://kwqlvrvnsngevoluqqud.supabase.co';

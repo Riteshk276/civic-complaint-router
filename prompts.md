@@ -26,3 +26,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3B automatic routing release](evidence/prompts/03b-2d-release-routing.md)
 
 - [Stage 3B citizen and agency sides](evidence/prompts/03b-2c-citizen-and-agency-sides.md)
+
+- [Stage 3B sides release and continuation](evidence/prompts/03b-2e-release-sides.md)
