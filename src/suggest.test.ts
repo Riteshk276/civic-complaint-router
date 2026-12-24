@@ -1,3 +1,4 @@
+import knowledge from '../data/sorting-knowledge.json';
 import { describe, expect, it } from 'vitest';
 import { suggestTypes } from './suggest';
 
@@ -72,4 +73,37 @@ it.each([
 
 it.each(['naali band hai', 'nala choke ho gaya'])('recognises %s as a blocked drain', text => {
   expect(suggestTypes(text)[0]?.id).toBe('storm_drain');
+});
+
+
+describe('practice sorting', () => {
+  it.each(knowledge.types)('covers English, Hindi and Hinglish wording for $id', ({ id }) => {
+    const situation = knowledge.situations.find(item => item.type === id && !item.when);
+    expect(new Set(situation?.words).size).toBeGreaterThanOrEqual(15);
+    expect(situation?.words.some(word => /\p{Script=Devanagari}/u.test(word))).toBe(true);
+  });
+
+  it.each([
+    ['The sewer is fine but garbage is not collected.', 'garbage'],
+    ['Sewer theek hai lekin yahaan kooda nahi uthaya.', 'garbage'],
+    ['Pehle potholes the lekin ab naali band hai.', 'storm_drain'],
+    ['There is no sewage here, but the pavement has a broken footpath.', 'footpath'],
+    ['Dirty water from the tap next to the stairs.', 'dirty_tap_water'],
+    ['Nal me paani nahi aur nal sukh gaya.', 'no_water'],
+    ['सार्वजनिक शौचालय गंदा है।', 'dirty_toilet'],
+    ['Gali ki light band near the bend.', 'street_light'],
+    ['A dead cat is lying by the doorway.', 'dead_animal'],
+    ['Garbage beside a drain that works.', 'garbage'],
+    ['Rain drain is blocked by garbage at the bend.', 'storm_drain'],
+    ['The road was dug up by DJB and left open.', 'road_dug'],
+    ['An electric wire is hanging. There is a power cut.', 'electricity'],
+  ])('matches %s', (words, type) => {
+    expect(suggestTypes(words)[0]?.id).toBe(type);
+  });
+
+  it('uses a matching clue with the citizen’s words', () => {
+    expect(suggestTypes('The water stinks.')).toEqual([]);
+    expect(suggestTypes('The water stinks, it is smelly.', { water_place: 'tap', water_source: 'sewage' })[0]?.id)
+      .toBe('dirty_tap_water');
+  });
 });

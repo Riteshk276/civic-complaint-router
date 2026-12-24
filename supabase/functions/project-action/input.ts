@@ -1,10 +1,11 @@
-import catalog from '../../../data/problem-types.json' with { type: 'json' };
+import knowledge from '../../../data/sorting-knowledge.json' with { type: 'json' };
 import { toAgency, toRoadType, type ReportClues } from '../../../src/domain/ownership.ts';
 import { isProblemType, type Action } from '../../../src/domain/handover.ts';
 import { record, RequestError, uuid } from '../_shared/http.ts';
 import { locate, parsePin } from '../_shared/location.ts';
+import { reportsLowPressure } from '../../../src/suggest.ts';
 
-const reportTypes = new Set(catalog.map(problem => problem.id).concat('something_else'));
+const reportTypes = new Set([...knowledge.types.map(problem => problem.id), ...Object.keys(knowledge.notHandled), 'something_else']);
 const demoActors = new Map<string, Action['actor']>([
   ['agency-mcd', 'MCD'], ['agency-djb', 'DJB'], ['agency-pwd', 'PWD'], ['inspector', 'Inspector'], ['citizen', 'Citizen'],
 ]);
@@ -33,8 +34,10 @@ export function confirmedReport(raw: unknown) {
   if (input.pin != null && !pin) throw new RequestError(400, 'Use a valid latitude and longitude.');
   const location = locate(pin, input.pinConfirmed === true);
   const reply = record(input.follow_up);
+  const text = textField(input.text, 4000) ?? '';
   const clues: ReportClues = {
     problem_type: problemType,
+    ...(problemType === 'no_water' && reportsLowPressure(text) ? { low_pressure: true } : {}),
     coverage: location.coverage,
     area: textField(input.area, 100),
     road_type: textField(input.road_type, 40),
@@ -49,7 +52,7 @@ export function confirmedReport(raw: unknown) {
     } : undefined,
   };
   return { ...location, pin, problemType, clues,
-    text: textField(input.text, 4000) ?? '', photoPath: textField(input.photoPath, 256) ?? null };
+    text, photoPath: textField(input.photoPath, 256) ?? null };
 }
 
 export function decodeAction(raw: unknown, role: unknown): Action {

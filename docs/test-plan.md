@@ -21,3 +21,9 @@ For the side split, check the complete Edge Function replies with distinct priva
 - Run the Delhi routing table for supported types, unconfirmed ownership, unsupported areas, unknown location and digging. Keep the earlier version’s restoration and reopening checks as replay cases.
 - Exercise linked jobs, Inspector order changes, road-last validation, individual failed checks, one-time offers, retries and crew disputes with jobs waiting. Exercise a forgotten side drain with and without digging, required whole-report answers, and a multi-job Not fixed with one or two remaining parts.
 - Check that active desks get the cleaned earlier findings and signed proof, waiting and completed jobs lack that view, and shared output omits it. Run the fictional joined-pipe Playwright case at 360 px with the fake backend.
+
+## Stage 3F
+
+- Step 1 tests the sourced rule table, all supported and out-of-scope types, staff for both fictional wards, Hindi and mixed wording, negation, three-candidate site checks and pre-change routing behavior.
+- Steps 2–4 will exercise exact-quote validation, AI and word disagreement, provider-off and slow fallback, each question and answer, the three-question cap, two separate problems and two rejected summaries.
+- At 360 px, confirm the two-covers report opens linked jobs in order only after both parts and an explicit road type are confirmed. An unsure road answer goes to the Inspector. Verify a fresh visit shows a late sample job on the real date. Keep the sealed exam out of development and tuning.

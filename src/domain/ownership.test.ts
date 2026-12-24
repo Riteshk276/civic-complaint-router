@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../evals/cases.json';
-import catalog from '../../data/problem-types.json';
-import { findAgency, pickStaff, toAgency, wardForPin, type ReportClues } from './ownership';
+import knowledge from '../../data/sorting-knowledge.json';
+import { findAgency, pickStaff, subDepartment, toAgency, wardForPin, type ReportClues } from './ownership';
 
 const developmentCases = cases.filter(entry => !entry.holdout && entry.kind === 'ownership');
 const wards = ['Demo Ward A', 'Demo Ward B'] as const;
@@ -115,10 +115,11 @@ describe('ownership rule boundaries', () => {
 });
 
 describe('staff coverage', () => {
-  it.each(catalog.flatMap(type => type.possible_agencies.map(agency => ({
-    type: type.id, agency,
-    desk: agency === 'MCD' && ['garbage', 'debris'].includes(type.id) ? 'sanitation' : 'engineering',
-  }))))('$agency can handle $type in both fictional wards', ({ type, agency, desk }) => {
+  const supportedAssignments = new Map(knowledge.ownershipRules.flatMap(rule => rule.agencies.map(value => {
+    const agency = toAgency(value)!;
+    return [rule.type + ':' + agency, { type: rule.type, agency, desk: subDepartment(agency, rule.type) }] as const;
+  })));
+  it.each([...supportedAssignments.values()])('$agency can handle $type in both fictional wards', ({ type, agency, desk }) => {
     for (const ward of wards) expect(pickStaff(agency, desk, type, ward)?.id).toBeTruthy();
   });
 

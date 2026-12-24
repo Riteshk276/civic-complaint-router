@@ -1,6 +1,6 @@
-import catalog from '../data/problem-types.json' with { type: 'json' };
+import knowledge from '../data/sorting-knowledge.json' with { type: 'json' };
 
-export const sortTypes = catalog.map(problem => problem.id);
+export const sortTypes = knowledge.types.map(problem => problem.id);
 export const sortDeadlineMs = 11000;
 export const sortReasonCharacters = 120;
 
