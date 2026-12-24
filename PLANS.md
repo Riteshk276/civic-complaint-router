@@ -91,3 +91,15 @@ Part D apply started 2026-12-23 10:01:38 IST and completed hosted verification a
 | Review fixes checked | 2026-12-24 01:10:12 |
 
 The sides cutover was approved and completed on 24 December 2026. The functions were deployed at 08:02 IST; PR #24 merged at 08:06:32 IST. Cloudflare published the merge and the live phone checks passed before the migration at 08:08 IST. The subsequent hosted run passed 14 checks with scheduled cleanup excluded.
+
+| Gemini-first release milestone | Time (IST) |
+| --- | --- |
+| Retry work started | 2026-12-24 09:17:29 |
+| Updated report-chat deployed | 2026-12-24 09:22:08 |
+| Second live evaluation, first and last provider logs | 2026-12-24 09:22:32–09:24:49 |
+| PR #26 merged | 2026-12-24 09:27:42 |
+| Cloudflare production build completed | 2026-12-24 09:29:00 |
+| English and Hindi phone screenshots captured | 2026-12-24 09:31:15 and 09:32:02 |
+| Test visit reset and visitors deleted | By 2026-12-24 09:32:43 |
+
+The first evaluation failed 16/19 and was restored. The retry passed 18/19 with A17 and A18 correct, 18 Gemini answers and zero timeouts. The live site checks and cleanup are recorded in [the release check](evidence/results/03b-3-live-site.md); OpenRouter was not tested live.
