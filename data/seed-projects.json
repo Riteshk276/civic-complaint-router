@@ -52,7 +52,7 @@
         "job_id": "DEMO01-J1"
       }
     ],
-    "story": "DJB receives the sewer job. Once the Inspector passes the sewer repair, MCD automatically gets road rebuilding. The Inspector checks the road, then the citizen confirms.",
+    "story": "DJB receives the sewer job. The sewer line had to be dug up. Once the Inspector passes that repair, MCD gets road rebuilding. The Inspector checks the road, then the citizen confirms.",
     "closure": null,
     "planned_underground_overlap": null,
     "road_type": "colony road",
@@ -140,11 +140,12 @@
           "photo": "sample-placeholder",
           "checklist": [
             "site checked"
-          ]
+          ],
+          "roadDug": true
         }
       }
     ],
-    "story": "DJB submitted sewer repair proof after the due date. The inspector can pass it to offer road rebuilding to PWD.",
+    "story": "DJB submitted proof after digging up the sewer line and repairing it. The Inspector can pass the proof to offer road rebuilding to PWD.",
     "closure": null,
     "planned_underground_overlap": null,
     "road_owner": "PWD",
@@ -164,7 +165,7 @@
     "initial_agency": "PWD",
     "confidence": "Confident",
     "asset_owner": "PWD",
-    "restoration": "digging_agency",
+    "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO03-J1",
@@ -302,7 +303,7 @@
     "initial_agency": "DJB",
     "confidence": "Confident",
     "asset_owner": "DJB",
-    "restoration": "digging_agency",
+    "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO05-J1",
@@ -431,7 +432,8 @@
           "photo": "sample-placeholder",
           "checklist": [
             "site checked"
-          ]
+          ],
+          "roadDug": false
         }
       },
       {
@@ -468,7 +470,7 @@
     "problem_type": "waterlogging",
     "initial_agency": null,
     "confidence": "Unsure",
-    "restoration": "digging_agency",
+    "restoration": "road_owner",
     "jobs": [
       {
         "id": "DEMO07-J1",

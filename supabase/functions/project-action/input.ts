@@ -1,6 +1,6 @@
 import catalog from '../../../data/problem-types.json' with { type: 'json' };
 import { toAgency, toRoadType, type ReportClues } from '../../../src/domain/ownership.ts';
-import type { Action } from '../../../src/domain/handover.ts';
+import { isProblemType, type Action } from '../../../src/domain/handover.ts';
 import { record, RequestError, uuid } from '../_shared/http.ts';
 import { locate, parsePin } from '../_shared/location.ts';
 
@@ -58,12 +58,18 @@ export function decodeAction(raw: unknown, role: unknown): Action {
   if (!actor || !uuid(input.id) || typeof input.type !== 'string' || !actions.has(input.type)) {
     throw new RequestError(400, 'Choose a demo role and supply a supported action with a request UUID.');
   }
-  if (input.target != null || (input.type === 'start' && (input.signAgency || input.roadType || input.cleanedBy))) {
+  if (input.target != null || (input.type === 'start' && (input.signAgency || input.roadType || input.cleanedBy || input.waterSource))) {
     throw new RequestError(400, 'Record only the problem observed on site.');
   }
   const signAgency = toAgency(input.signAgency);
   if (input.type === 'record_site' && input.signAgency && !signAgency) {
     throw new RequestError(400, 'Enter MCD, DJB or PWD only if the name appears on a sign or record.');
+  }
+  const parts = input.parts;
+  if (parts !== undefined && (!['start', 'record_site', 'pass'].includes(input.type)
+    || !Array.isArray(parts) || parts.length < (input.type === 'pass' ? 1 : 2) || parts.length > 3
+    || new Set(parts).size !== parts.length || !parts.every(isProblemType))) {
+    throw new RequestError(400, 'Choose two or three different supported parts.');
   }
   const source = record(input.proof);
   const checklist = Array.isArray(source.checklist) ? source.checklist.slice(0, 30).flatMap(item =>
@@ -74,10 +80,14 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     roadType: toRoadType(input.roadType),
     signAgency,
     cleanedBy: toAgency(input.cleanedBy),
+    waterSource: ['rainwater', 'sewage', 'pipe'].find(value => value === input.waterSource),
     reason: textField(input.reason, 2000),
     reasonCode: textField(input.reasonCode, 40) as Action['reasonCode'],
+    parts: parts as Action['parts'],
+    wholeFixed: typeof input.wholeFixed === 'boolean' ? input.wholeFixed : undefined,
     correctedType: textField(input.correctedType, 40),
     proof: input.proof ? { note: textField(source.note, 2000) ?? '',
-      photo: textField(source.photo, 256) ?? '', checklist } : undefined,
+      photo: textField(source.photo, 256) ?? '', checklist,
+      ...(typeof source.roadDug === 'boolean' ? { roadDug: source.roadDug } : {}) } : undefined,
   };
 }

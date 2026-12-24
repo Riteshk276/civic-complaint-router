@@ -59,3 +59,11 @@ The same decision routes garbage and construction debris to MCD Sanitation with 
 Release in this order after approval. Deploy the Edge Functions, merge and check the new site, then apply the read-revocation migration. The previous site still reads directly.
 
 - On 2026-12-24 Ritesh set Gemini’s deadline to seven seconds and the total server deadline to eleven seconds; the browser waits two seconds longer. Grounded facts from the citizen’s words again fill editable clues before fixed-rule routing.
+
+## Stage 3E Delhi routing and handovers
+
+- The requester reported that a live test of a real case exposed gaps in routing, handovers and site evidence. This change uses fictional reproductions.
+- Version 2 routes cover reports by the water below and asks for worksite digging before offering the road owner rebuilding. Stored histories retain the prior rules.
+- Only the Inspector opens linked jobs. Sewer first is a suggested project order. It carries no official authority. The Inspector can change the order and puts road rebuilding last.
+- The Inspector confirms the whole problem before citizen confirmation. Multi-job Not fixed returns to the Inspector as a fresh site check with completed proof intact.
+- Active desks and open Inspector checks get cleaned earlier findings and signed photos. Opening the map is optional and uses the displayed pin.

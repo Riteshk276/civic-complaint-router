@@ -54,7 +54,9 @@ function PrivateTimeline({ id }: { id: string }) {
     {project.report && <details className="card">
       <summary>Original report</summary>
       {project.report.text && <p>{project.report.text}</p>}
-      {project.report.pin && <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}</p>}
+      {project.report.pin && <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}
+        {' '}<a href={`https://www.openstreetmap.org/?mlat=${project.report.pin.lat}&mlon=${project.report.pin.lon}#map=18/${project.report.pin.lat}/${project.report.pin.lon}`}
+          target="_blank" rel="noreferrer">Open map</a></p>}
       {project.report.photo && <img className="photo" src={project.report.photo} alt="Photo attached to the original report" />}
       {project.report.answers && <ReportAnswers answers={project.report.answers} />}
       {project.routing && <Routing routing={project.routing} />}
@@ -124,7 +126,7 @@ function CitizenCheck({ project, day, reload }: { project: CitizenView; day: str
     <CheckedProof project={project} />
     <RemoteError error={action.error} onFresh={reload} />
     {declining ? <form className="stack" onSubmit={event => { event.preventDefault(); if (reason.trim()) save('not_fixed'); }}>
-      <p>Your reason is shared with the agency that gets the job back and the Inspector. Please leave out names and phone numbers.</p>
+      <p>The Inspector and the agency doing the remaining work can see your reason. Please leave out names and phone numbers.</p>
       <label>Why is it still a problem?<textarea required maxLength={2000} value={reason} disabled={action.busy}
         onChange={event => { action.clear(); setReason(event.target.value); }} /></label>
       <div className="actions">

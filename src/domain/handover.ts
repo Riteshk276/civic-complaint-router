@@ -16,7 +16,7 @@ const workNames = {
   debris: 'debris removal',
 };
 
-type ProblemType = keyof typeof workNames;
+export type ProblemType = keyof typeof workNames;
 type Actor = Agency | 'Inspector' | 'Citizen';
 type Restoration = 'road_owner' | 'digging_agency';
 type JobStatus = 'waiting' | 'offered' | 'accepted' | 'in_progress' | 'submitted' | 'sent_back' | 'done' | 'joint_inspection' | 'site_check';
@@ -33,6 +33,7 @@ interface ProjectInput {
 }
 
 interface ProjectDetails {
+  rulesVersion?: 2;
   id: string;
   roadType?: RoadType;
   siteFindingRequired?: boolean;
@@ -51,12 +52,14 @@ interface JobDefinition {
   agency: Agency | null;
   dependsOn: readonly string[];
   roadOwnerClue?: boolean;
+  unconfirmedRoute?: boolean;
 }
 
 interface Proof {
   readonly note: string;
   readonly photo: string;
   readonly checklist: readonly string[];
+  readonly roadDug?: boolean;
 }
 
 interface Job extends JobDefinition {
@@ -68,7 +71,6 @@ interface Job extends JobDefinition {
   refusals: number;
   inspectionAgencies: readonly Agency[];
   missingFact: string | null;
-  unconfirmedRoute?: boolean;
 }
 
 interface Stamp {
@@ -83,9 +85,11 @@ type ProjectEvent = Stamp & (
   | { type: 'created'; details: ProjectDetails; problemType: string; confidence: Confidence | null; jobs: readonly JobDefinition[] }
   | { type: 'offered'; jobId: string; agency: Agency; staffId: string | null; dueDay: string; unconfirmed: boolean }
   | { type: 'accepted' | 'started'; jobId: string }
-  | { type: 'passed'; jobId: string; roadType?: RoadType }
+  | { type: 'passed'; jobId: string; roadType?: RoadType; roadJob?: JobDefinition;
+      wholeFixed?: boolean; remaining?: SiteFinding; addedJobs?: readonly JobDefinition[]; deferredRoadId?: string }
   | { type: 'submitted'; jobId: string; proof: Proof }
-  | { type: 'failed' | 'reopened'; jobId: string; reason: string }
+  | { type: 'failed'; jobId: string; reason: string }
+  | { type: 'reopened'; jobId: string; reason: string; newJob?: JobDefinition }
   | { type: 'transferred' | 'inspection_resolved'; jobId: string; fromAgency: Agency | null; jobs: readonly JobDefinition[]; correctedType?: ProblemType; reason: string; proof?: Proof }
   | { type: 'joint_inspection'; jobId: string; agencies: readonly Agency[]; reason: string }
   | { type: 'site_check'; jobId: string; agencies: readonly Agency[]; missingFact: string; finding?: SiteFinding }
@@ -106,16 +110,21 @@ export interface Action {
   readonly reason?: string;
   readonly reasonCode?: ReasonCode;
   readonly correctedType?: string;
+  readonly parts?: readonly ProblemType[];
+  readonly wholeFixed?: boolean;
   readonly roadType?: RoadType;
   readonly signAgency?: Agency;
   readonly cleanedBy?: Agency;
+  readonly waterSource?: string;
 }
 
 interface SiteFinding {
+  parts?: readonly ProblemType[];
   problemType: ProblemType;
   roadType?: RoadType;
   signAgency?: Agency;
   cleanedBy?: Agency;
+  waterSource?: string;
   proof: Proof;
 }
 
@@ -153,12 +162,17 @@ function dueAfter(day: string): string {
   return new Date((dayNumber(day) + 2) * dayMs).toISOString().slice(0, 10);
 }
 
-function isProblemType(type: unknown): type is ProblemType {
+export function isProblemType(type: unknown): type is ProblemType {
   return typeof type === 'string' && Object.hasOwn(workNames, type);
 }
 
-function template(details: ProjectDetails, type: ProblemType, agency: Agency | null): JobDefinition[] {
-  const firstId = details.id + '-J1';
+const roadParts = new Set<ProblemType>(['road_damage', 'road_dug']);
+export const suggestedPartOrder: readonly ProblemType[] = [
+  'sewer', 'water_leak', 'storm_drain', 'cover', 'waterlogging', 'silt', 'garbage', 'debris', 'road_damage', 'road_dug',
+];
+
+function template(details: ProjectDetails, type: ProblemType, agency: Agency | null, firstNumber = 1): JobDefinition[] {
+  const firstId = details.id + '-J' + firstNumber;
   const roadClue = roadOwnerFromType(details.roadType);
   const repairAgency = details.restoration === 'digging_agency'
     ? details.diggingAgency ?? agency : details.roadOwner ?? roadClue ?? null;
@@ -166,15 +180,15 @@ function template(details: ProjectDetails, type: ProblemType, agency: Agency | n
     id: firstId, kind: workNames[type], problemType: type,
     agency, dependsOn: [],
   }];
-  if (type === 'sewer' || type === 'water_leak') {
+  if (details.rulesVersion !== 2 && (type === 'sewer' || type === 'water_leak')) {
     jobs.push({
-      id: details.id + '-J2', kind: 'road rebuilding', problemType: 'road_damage',
+      id: details.id + '-J' + (firstNumber + 1), kind: 'road rebuilding', problemType: 'road_damage',
       agency: repairAgency, dependsOn: [firstId],
       roadOwnerClue: details.restoration !== 'digging_agency' && !details.roadOwner && !!roadClue,
     });
   } else if (type === 'storm_drain' && details.includeSiltRemoval) {
     jobs.push({
-      id: details.id + '-J2', kind: 'silt removal', problemType: 'silt', agency, dependsOn: [firstId],
+      id: details.id + '-J' + (firstNumber + 1), kind: 'silt removal', problemType: 'silt', agency, dependsOn: [firstId],
     });
   }
   return jobs;
@@ -182,7 +196,7 @@ function template(details: ProjectDetails, type: ProblemType, agency: Agency | n
 
 function asWaiting(job: JobDefinition, refusals = 0): Job {
   return {
-    ...job, status: 'waiting', ownership: 'routed', staffId: null, dueDay: null,
+    ...job, status: 'waiting', ownership: job.unconfirmedRoute ? 'not_confirmed' : 'routed', staffId: null, dueDay: null,
     proof: null, refusals, inspectionAgencies: [], missingFact: null,
   };
 }
@@ -196,10 +210,10 @@ function offer(job: JobDefinition, ward: Ward | null, day: string, unconfirmed =
 export function createProject(input: ProjectInput, day: string, assets?: readonly DemoAssetRecord[]): ProjectHistory {
   if (!Number.isFinite(dayNumber(day))) throw new Error('Invalid project day');
   const { report, ...settings } = input;
-  const details = { ...settings, siteFindingRequired: true,
+  const details = { ...settings, rulesVersion: 2 as const, siteFindingRequired: true,
     roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
   const reading = findAgency({
-    ...report, road_owner: settings.roadOwner ?? report.road_owner,
+    ...report, rulesVersion: details.rulesVersion, road_owner: settings.roadOwner ?? report.road_owner,
     digging_agency: settings.diggingAgency ?? report.digging_agency, restoration: settings.restoration ?? report.restoration,
   }, assets);
   const agency = reading.agencies[0]?.agency;
@@ -248,6 +262,11 @@ function replay(history: ProjectHistory) {
       case 'submitted': job.status = 'submitted'; job.proof = event.proof; break;
       case 'failed':
       case 'reopened':
+        if (event.type === 'reopened' && event.newJob) {
+          jobs.push({ ...asWaiting(event.newJob), status: 'site_check',
+            dueDay: dueAfter(event.day), missingFact: 'What is still left to fix?' });
+          break;
+        }
         job.status = 'sent_back';
         job.proof = null;
         job.dueDay = dueAfter(event.day);
@@ -255,6 +274,14 @@ function replay(history: ProjectHistory) {
       case 'passed':
         job.status = 'done';
         lastCheckDay = event.day;
+        if (event.roadJob) jobs.push(asWaiting(event.roadJob));
+        if (event.addedJobs?.length) {
+          const road = jobs.find(item => item.id === event.deferredRoadId);
+          if (road) {
+            road.dependsOn = [...new Set([...road.dependsOn, event.addedJobs.at(-1)!.id])];
+            jobs.splice(jobs.indexOf(road), 0, ...event.addedJobs.map(item => asWaiting(item)));
+          } else jobs.push(...event.addedJobs.map(item => asWaiting(item)));
+        }
         if (event.roadType) {
           details = { ...details, roadType: event.roadType };
           for (const downstream of jobs.filter(item => item.kind === 'road rebuilding' && item.status === 'waiting'
@@ -293,8 +320,11 @@ function replay(history: ProjectHistory) {
           confidence = event.confidence;
         }
         jobs = event.jobs.map(definition => {
-          const finished = jobs.find(previous => previous.id === definition.id && previous.status === 'done');
-          if (finished) return finished;
+          const previous = jobs.find(item => item.id === definition.id);
+          if (previous && previous.id !== event.jobId && (details.rulesVersion === 2 || previous.status === 'done')) {
+            return { ...previous, ...(details.rulesVersion === 2 ? { agency: definition.agency } : {}), dependsOn: definition.dependsOn };
+          }
+          if (previous?.status === 'done') return previous;
           const next = asWaiting(definition);
           if (definition.id !== event.jobId) return next;
           if (!event.continues) return { ...next, unconfirmedRoute: event.unconfirmed };
@@ -328,14 +358,20 @@ export function projectState(history: ProjectHistory, day: string) {
     status = dayNumber(day) - dayNumber(lastCheckDay) >= 7 ? 'closed_unconfirmed' : 'awaiting_citizen';
   }
   return {
-    id: details.id, road: details.road, status, problemType, confidence,
-    roadReopened: jobs.some(job => job.kind === 'road rebuilding' && job.status === 'done'),
+    id: details.id, road: details.road, status, problemType, confidence, rulesVersion: details.rulesVersion,
+    linked: details.rulesVersion === 2 && hasLinkedWork(history),
+    roadReopened: (details.rulesVersion !== 2 || status !== 'open')
+      && jobs.some(job => job.kind === 'road rebuilding' && job.status === 'done'),
     jobs: jobs.map(job => {
       const late = Boolean(job.dueDay && day > job.dueDay && job.status !== 'done' && job.status !== 'waiting');
       return {
         ...job, late,
-        roadTypeNeededAtCheck: job.status === 'submitted' && jobs.some(item => item.kind === 'road rebuilding'
-          && item.status === 'waiting' && !item.agency && item.dependsOn.includes(job.id)),
+        roadDigAnswerNeeded: details.rulesVersion === 2 && ['sewer', 'water_leak', 'storm_drain', 'cover'].includes(job.problemType),
+        wholeCheckNeeded: details.rulesVersion === 2 && job.status === 'submitted'
+          && jobs.every(item => item.id === job.id || item.status === 'done' || (item.status === 'waiting' && roadParts.has(item.problemType))),
+        roadTypeNeededAtCheck: job.status === 'submitted' && ((details.rulesVersion === 2 && !details.roadType
+          && needsRoadRebuilding(jobs, job)) || jobs.some(item => item.kind === 'road rebuilding'
+          && item.status === 'waiting' && !item.agency && item.dependsOn.includes(job.id))),
         roadOwnerNeeded: job.kind === 'road rebuilding' && job.status === 'waiting' && !job.agency
           && job.dependsOn.every(id => jobs.some(dependency => dependency.id === id && dependency.status === 'done')),
         escalatedTo: late ? staffById(job.staffId)?.reports_to ?? null : null,
@@ -353,7 +389,8 @@ function completeProof(proof: Proof | undefined): proof is Proof {
 }
 
 function copyProof(proof: Proof): Proof {
-  return { note: proof.note, photo: proof.photo, checklist: [...proof.checklist] };
+  return { note: proof.note, photo: proof.photo, checklist: [...proof.checklist],
+    ...(proof.roadDug === undefined ? {} : { roadDug: proof.roadDug }) };
 }
 
 function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
@@ -365,12 +402,62 @@ function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
 
 type JobState = ReturnType<typeof projectState>['jobs'][number];
 
+function hasLinkedWork(history: ProjectHistory) {
+  return history.some(event => (event.type === 'site_routed' && event.finding.parts?.length)
+    || (event.type === 'passed' && event.remaining) || (event.type === 'reopened' && event.newJob));
+}
+
+function nextJobNumber(history: ProjectHistory) {
+  return 1 + Math.max(0, ...history.flatMap(event => {
+    if ('jobs' in event) return event.jobs.map(job => Number(job.id.split('-J').at(-1)) || 0);
+    if (event.type === 'passed') return [...(event.roadJob ? [event.roadJob] : []), ...event.addedJobs ?? []]
+      .map(job => Number(job.id.split('-J').at(-1)) || 0);
+    if (event.type === 'reopened' && event.newJob) return [Number(event.newJob.id.split('-J').at(-1)) || 0];
+    return [];
+  }));
+}
+
+function partRoute(type: ProblemType, details: ProjectDetails, action: Action) {
+  return findAgency({
+    rulesVersion: 2, problem_type: type, road_type: action.roadType ?? details.roadType,
+    water_source: action.waterSource, cleaned_by: action.cleanedBy, follow_up: {},
+  });
+}
+
+function linkedDefinitions(history: ProjectHistory, details: ProjectDetails, parts: readonly ProblemType[], action: Action,
+  replacing?: JobState, initialDependencies: readonly string[] = []): JobDefinition[] | string {
+  if (parts.slice(0, -1).some(type => roadParts.has(type))) return 'Put road rebuilding last.';
+  let number = nextJobNumber(history);
+  let dependsOn = replacing?.dependsOn ?? initialDependencies;
+  const definitions: JobDefinition[] = [];
+  for (const type of parts) {
+    const route = partRoute(type, details, action);
+    if (route.agencies.length !== 1) return workNames[type] + ': ' + (route.missingFact ?? 'Record the missing site facts.');
+    const refined = route.problemType;
+    const problemType = isProblemType(refined) ? refined : type;
+    if (definitions.some(job => job.problemType === problemType)) return 'Choose different parts of the problem.';
+    const [definition] = template(details, problemType, route.agencies[0].agency, number);
+    const id = replacing && definitions.length === 0 ? replacing.id : definition.id;
+    definitions.push({ ...definition, id, dependsOn, unconfirmedRoute: route.disposition === 'offer_unconfirmed' });
+    if (id === definition.id) number++;
+    dependsOn = [id];
+  }
+  return definitions;
+}
+
 function startWork(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
   const event = { ...stamp, jobId: job.id };
   const { details } = replay(history);
-  const firstStart = job.status === 'accepted' && job.dependsOn.length === 0;
-  if (action.signAgency || action.roadType || action.cleanedBy) return 'Record the problem observed on site.';
-  if (!firstStart && action.correctedType) return 'Only the first job can record a different problem.';
+  const linked = details.rulesVersion === 2 && hasLinkedWork(history);
+  const firstStart = job.status === 'accepted' && (job.dependsOn.length === 0 || linked);
+  if (action.signAgency || action.roadType || action.cleanedBy || action.waterSource) return 'Record the problem observed on site.';
+  if (!firstStart && (action.correctedType || action.parts)) return 'Only the first start can record a different problem.';
+  if (action.parts) {
+    if (!action.proof?.note.trim() || !action.proof.photo.trim()) return 'Add a note and photo of the parts.';
+    const agencies = [...new Set(action.parts.flatMap(type => partRoute(type, details, action).agencies.map(item => item.agency)))];
+    return { ...event, type: 'site_check', agencies, missingFact: 'The Inspector needs to confirm the parts and their order.',
+      finding: { problemType: job.problemType, parts: [...action.parts], proof: copyProof(action.proof) } };
+  }
   if (!firstStart || action.correctedType === job.problemType
     || (!details.siteFindingRequired && action.correctedType === undefined)) return { ...event, type: 'started' };
   if (!isProblemType(action.correctedType)) return 'Confirm what you found on site.';
@@ -379,16 +466,16 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
   const finding = { problemType: action.correctedType, roadType: details.roadType, proof: copyProof(action.proof) };
   const clues = { problem_type: finding.problemType, road_type: finding.roadType,
     road_owner: details.roadOwner, digging_agency: details.diggingAgency, restoration: details.restoration };
-  const route = findAgency({ ...clues, follow_up: {} });
+  const route = findAgency({ ...clues, rulesVersion: details.rulesVersion, follow_up: {} });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   const priorCorrection = history.some(previous => previous.type === 'site_corrected' || previous.type === 'transferred'
     || (previous.type === 'site_check' && toAgency(previous.actor)));
-  if (!agency || priorCorrection) {
+  if (!agency || priorCorrection || linked) {
     const agencies = route.agencies.map(item => item.agency);
     if (priorCorrection && job.agency && !agencies.includes(job.agency)) agencies.unshift(job.agency);
     return {
       ...event, type: 'site_check', agencies, finding,
-      missingFact: priorCorrection ? 'The Inspector needs to confirm the problem found on site.'
+      missingFact: priorCorrection || linked ? 'The Inspector needs to confirm the problem found on site.'
         : route.missingFact ?? 'What problem is present at the site?',
     };
   }
@@ -403,30 +490,89 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
 
 function recordSite(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
   if (job.status !== 'site_check' && job.status !== 'joint_inspection') return 'This job has no open site check.';
-  if (!isProblemType(action.correctedType) || (job.dependsOn.length > 0 && action.correctedType !== job.problemType)
-    || !completeProof(action.proof)) {
+  const state = replay(history);
+  const linked = state.details.rulesVersion === 2 && hasLinkedWork(history);
+  if ((!action.parts && (!isProblemType(action.correctedType)
+    || (!linked && job.dependsOn.length > 0 && action.correctedType !== job.problemType))) || !completeProof(action.proof)) {
     return 'Record the observed problem, note, photo and checklist.';
   }
   const roadType = toRoadType(action.roadType);
   const signAgency = toAgency(action.signAgency);
-  const cleanedBy = action.correctedType === 'silt' ? toAgency(action.cleanedBy) : undefined;
-  const finding = { problemType: action.correctedType, roadType, signAgency, cleanedBy, proof: copyProof(action.proof) };
-  const clues = { problem_type: finding.problemType, road_type: roadType, cleaned_by: cleanedBy };
+  const cleanedBy = action.correctedType === 'silt' || action.parts?.includes('silt') ? toAgency(action.cleanedBy) : undefined;
+  const v2 = state.details.rulesVersion === 2;
+  const finding = { problemType: isProblemType(action.correctedType) ? action.correctedType : job.problemType, roadType, signAgency, cleanedBy,
+    ...(v2 && action.waterSource ? { waterSource: action.waterSource } : {}), proof: copyProof(action.proof) };
+  if (action.parts) {
+    if (action.signAgency) return 'Record the site facts for the parts.';
+    const definitions = linkedDefinitions(history, state.details, action.parts, action, job);
+    if (typeof definitions === 'string') return definitions;
+    const existing = state.jobs.filter(item => item.id !== job.id);
+    if (definitions.some(part => roadParts.has(part.problemType)) && existing.some(item => item.status === 'waiting'
+      && !roadParts.has(item.problemType))) return 'Put road rebuilding after the jobs still waiting.';
+    if (existing.some(item => item.status !== 'done' && definitions.some(part => part.problemType === item.problemType
+      || (roadParts.has(part.problemType) && roadParts.has(item.problemType))))) return 'A selected part already has a job waiting.';
+    const lastId = definitions.at(-1)!.id;
+    const jobs = state.jobs.flatMap(item => item.id === job.id ? definitions
+      : [{ ...item, dependsOn: item.dependsOn.map(id => id === job.id ? lastId : id) }]);
+    return { ...stamp, type: 'site_routed', jobId: job.id, jobs, confidence: 'Unsure', unconfirmed: !!definitions[0].unconfirmedRoute,
+      finding: { ...finding, problemType: definitions[0].problemType, parts: [...action.parts], cleanedBy: action.cleanedBy } };
+  }
+  const clues = { problem_type: finding.problemType, road_type: roadType ?? (v2 ? state.details.roadType : undefined),
+    cleaned_by: cleanedBy, water_source: finding.waterSource, rulesVersion: state.details.rulesVersion };
   const route = findAgency({ ...clues, follow_up: { agency: signAgency } });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
+  if (v2 && isProblemType(route.problemType)) finding.problemType = route.problemType;
+  if (linked && state.jobs.some(item => item.id !== job.id && item.status === 'waiting'
+    && (item.problemType === finding.problemType || (roadParts.has(finding.problemType) && !roadParts.has(item.problemType))))) {
+    return 'Keep earlier jobs in order and record only the part still needing work.';
+  }
   if (!agency) return {
     ...stamp, type: 'site_check', jobId: job.id, agencies: route.agencies.map(item => item.agency), finding,
     missingFact: route.missingFact ?? 'What problem is present at the site?',
   };
-  const state = replay(history);
   return {
     ...stamp, type: 'site_routed', jobId: job.id, finding, confidence: route.confidence,
     unconfirmed: route.disposition === 'offer_unconfirmed',
-    jobs: job.dependsOn.length === 0
-      ? template({ ...state.details, roadType: roadType ?? state.details.roadType }, finding.problemType, agency)
-      : state.jobs.map(({ id, kind, problemType, agency: owner, dependsOn }) =>
-        ({ id, kind, problemType, agency: id === job.id ? agency : owner, dependsOn })),
+    jobs: linked
+      ? state.jobs.map(item => item.id === job.id ? { ...item, agency, kind: workNames[finding.problemType], problemType: finding.problemType } : item)
+      : job.dependsOn.length === 0
+        ? template({ ...state.details, roadType: roadType ?? state.details.roadType }, finding.problemType, agency)
+        : state.jobs.map(({ id, kind, problemType, agency: owner, dependsOn }) =>
+          ({ id, kind, problemType, agency: id === job.id ? agency : owner, dependsOn })),
   };
+}
+
+function needsRoadRebuilding(jobs: readonly Job[], passing: Job) {
+  const lastRoad = jobs.reduce((index, job, current) => job.kind === 'road rebuilding' ? current : index, -1);
+  return !jobs.some(job => job.kind === 'road rebuilding' && job.status !== 'done')
+    && jobs.every(job => job.id === passing.id || job.status === 'done')
+    && jobs.slice(lastRoad + 1).some(job => job.proof?.roadDug === true);
+}
+
+function passWork(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
+  const { details, jobs } = replay(history);
+  const event = { ...stamp, type: 'passed' as const, jobId: job.id };
+  if (job.wholeCheckNeeded && typeof action.wholeFixed !== 'boolean') return 'Answer whether the whole problem is fixed.';
+  const roadType = toRoadType(action.roadType);
+  if (job.wholeCheckNeeded && action.wholeFixed === false) {
+    if (!action.parts?.length || !completeProof(action.proof)) return 'Record the remaining parts, note, photo and checklist.';
+    const waitingRoad = jobs.find(item => item.status === 'waiting' && roadParts.has(item.problemType));
+    if (action.parts.slice(0, -1).some(type => roadParts.has(type))) return 'Put road rebuilding last.';
+    const parts = waitingRoad ? action.parts.filter(type => !roadParts.has(type)) : action.parts;
+    const addedJobs = linkedDefinitions(history, details, parts, action, undefined, [job.id]);
+    if (typeof addedJobs === 'string') return addedJobs;
+    return { ...event, wholeFixed: false, roadType, addedJobs, deferredRoadId: waitingRoad?.id,
+      remaining: { problemType: action.parts[0], parts: [...action.parts], roadType, cleanedBy: action.cleanedBy,
+        waterSource: action.waterSource, proof: copyProof(action.proof) } };
+  }
+  if (job.roadTypeNeededAtCheck && !roadType) return 'Record what kind of road it is to pass the repair check.';
+  const owner = roadOwnerFromType(roadType ?? details.roadType);
+  const roadJob = details.rulesVersion === 2 && owner && needsRoadRebuilding(jobs, job) ? {
+    id: details.id + '-J' + nextJobNumber(history), kind: workNames.road_damage, problemType: 'road_damage' as const,
+    agency: owner, dependsOn: [...new Set([job.id, ...jobs.filter(item => item.proof?.roadDug).map(item => item.id)])], roadOwnerClue: true,
+  } : undefined;
+  return { ...event, roadType: job.roadTypeNeededAtCheck ? roadType : undefined,
+    ...(job.wholeCheckNeeded ? { wholeFixed: true } : {}), ...(roadJob ? { roadJob } : {}) };
 }
 
 function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, stamp: Stamp): ProjectEvent | string {
@@ -445,15 +591,16 @@ function nextJobEvent(history: ProjectHistory, action: Action, job: JobState, st
       break;
     case 'submit':
       if (job.status === 'in_progress' && completeProof(action.proof)) {
+        if (job.roadDigAnswerNeeded && typeof action.proof.roadDug !== 'boolean') return 'Record whether the road was dug up.';
+        if (!job.roadDigAnswerNeeded && action.proof.roadDug !== undefined) {
+          const { note, photo, checklist } = action.proof;
+          return { ...event, type: 'submitted', proof: copyProof({ note, photo, checklist }) };
+        }
         return { ...event, type: 'submitted', proof: copyProof(action.proof) };
       }
       return 'Start the job and supply a note, sample photo and checklist.';
     case 'pass':
-      if (job.status === 'submitted' && completeProof(job.proof ?? undefined)) {
-        const roadType = job.roadTypeNeededAtCheck ? toRoadType(action.roadType) : undefined;
-        if (job.roadTypeNeededAtCheck && !roadType) return 'Record what kind of road it is to pass the repair check.';
-        return { ...event, type: 'passed', roadType };
-      }
+      if (job.status === 'submitted' && completeProof(job.proof ?? undefined)) return passWork(history, action, job, stamp);
       break;
     case 'fail':
       if (job.status === 'submitted' && action.reason?.trim()) return { ...event, type: 'failed', reason: action.reason };
@@ -483,6 +630,12 @@ export function applyAction(history: ProjectHistory, action: Action, day: string
   if (!Number.isFinite(dayNumber(day)) || (previousDay && day < previousDay)) return reject('Use a valid demo day at or after the latest event.');
   const state = projectState(history, day);
   const job = state.jobs.find(item => item.id === action.jobId);
+  if (action.parts !== undefined && (state.rulesVersion !== 2 || !['start', 'record_site', 'pass'].includes(action.type)
+    || (action.type === 'pass' && (!job?.wholeCheckNeeded || action.wholeFixed !== false || action.signAgency))
+    || !Array.isArray(action.parts) || action.parts.length < (action.type === 'pass' ? 1 : 2) || action.parts.length > 3
+    || new Set(action.parts).size !== action.parts.length || !action.parts.every(isProblemType))) {
+    return reject(action.type === 'pass' ? 'Choose one to three different remaining parts.' : 'Choose two or three different supported parts.');
+  }
   const codedAction = action.type === 'fail' || action.type === 'not_fixed';
   const reasonCode = codedAction ? action.reasonCode ?? (action.reason?.trim() ? 'other' : undefined) : undefined;
   if (codedAction && (!reasonCode || !reasonsByAction[action.type].includes(reasonCode))) {
@@ -503,7 +656,12 @@ export function applyAction(history: ProjectHistory, action: Action, day: string
     if (action.type === 'fixed') return { ok: true, history: freezeHistory([...history, { ...stamp, type: 'fixed' }]) };
     if (!validatedAction.reason?.trim()) return reject('Give a short reason for reopening the job.');
     const job = state.jobs.at(-1)!;
-    return { ok: true, history: freezeHistory([...history, { ...stamp, type: 'reopened', jobId: job.id, reason: validatedAction.reason }]) };
+    const newJob: JobDefinition | undefined = state.rulesVersion === 2 && state.jobs.length > 1 ? {
+      id: state.id + '-J' + nextJobNumber(history), kind: 'site check', problemType: job.problemType, agency: null,
+      dependsOn: state.jobs.map(item => item.id),
+    } : undefined;
+    return { ok: true, history: freezeHistory([...history, { ...stamp, type: 'reopened', jobId: job.id,
+      reason: validatedAction.reason, ...(newJob ? { newJob } : {}) }]) };
   }
 
   if (state.status !== 'open') return reject('This project has no open agency work.');
@@ -563,7 +721,9 @@ export function publicProject(history: ProjectHistory, day: string) {
           ? 'Problem corrected and work started' : publicEventLabels[event.type], jobId: 'jobId' in event ? event.jobId : null,
         agency: staff?.agency ?? (event.type === 'offered' ? event.agency : toAgency(event.actor) ?? null),
         subDepartment: staff?.subDepartment ?? null, post: staff?.post ?? (event.actor === 'Citizen' ? 'Citizen' : event.type === 'site_check' || event.actor === 'Inspector' ? 'Inspector' : null),
-        reason: event.type === 'site_corrected' ? 'The site visit found a different problem'
+        reason: ((event.type === 'site_routed' || event.type === 'site_check') && event.finding?.parts)
+          || (event.type === 'passed' && event.remaining?.parts && event.remaining.parts.length > 1)
+          ? 'More than one part needs work' : event.type === 'site_corrected' ? 'The site visit found a different problem'
           : event.reasonCode ? publicReasons[event.reasonCode] : null,
       };
     }),

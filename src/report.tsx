@@ -26,19 +26,23 @@ const unsure: Choice = ['', 'I’m not sure'];
 const roads: Choice[] = [['colony', 'Colony road'], ['pwd', 'PWD road']];
 const agencies: Choice[] = [['MCD', 'MCD'], ['DJB', 'DJB'], ['PWD', 'PWD']];
 const water: Choice[] = [['rainwater', 'Rainwater'], ['sewage', 'Sewage'], ['pipe', 'Water from a pipe']];
-const areas: Choice[] = [['NDMC', 'NDMC'], ['Delhi Cantonment Board', 'Delhi Cantonment Board'], ['DDA', 'DDA'], ['I&FC', 'I&FC']];
+const areas: Choice[] = [['NDMC', 'NDMC'], ['Delhi Cantonment Board', 'Delhi Cantonment Board'], ['DDA', 'DDA'], ['I&FC', 'I&FC (large open drains)'], ['NHAI', 'NHAI'], ['DSIIDC', 'DSIIDC'], ['DUSIB', 'DUSIB']];
 type Follow = NonNullable<ReportClues['follow_up']>;
 type Stage = 'text' | 'type' | 'question' | 'location' | 'follow' | 'summary' | 'edit' | 'result';
 
-type Question = { key: 'road_type' | 'cleaned_by'; prompt: string; options: Choice[] };
+type Question = { key: 'road_type' | 'cleaned_by' | 'water_source'; prompt: string; options: Choice[] };
 const roadQuestion: Question = { key: 'road_type', prompt: 'What kind of road is it?', options: roads };
 function intakeQuestion(type: string): Question | undefined {
   if (['storm_drain', 'road_damage', 'road_dug', 'sewer', 'water_leak'].includes(type)) return roadQuestion;
+  if (type === 'cover') return { key: 'water_source', prompt: 'Is there sewage or rainwater under it?', options: water };
   if (type === 'silt') return { key: 'cleaned_by', prompt: 'Who cleaned the sewer or drain?', options: agencies };
 }
 
 function routingChoices(routing: OwnershipResult, clues: ReportClues): { key: keyof Follow; options: Choice[]; prompt?: string } {
   switch (routing.rules[0]?.id) {
+    case 'R05':
+      return !clues.road_type ? { key: 'road_type', options: roads, prompt: roadQuestion.prompt }
+        : { key: 'water_source', options: water };
     case 'R09': return { key: 'water_source', options: water };
     case 'R06':
       return { key: 'agency', options: agencies, prompt: 'Does a sign name who looks after this drain?' };
@@ -120,7 +124,7 @@ export function Report() {
   const suggestions = suggestTypes(text);
   const wordTie = !aiSuggestion && suggestions.length > 1 && suggestions[0].score === suggestions[1].score;
   const question = intakeQuestion(type);
-  const preliminary = findAgency({ ...clues, problem_type: type, area, coverage: locate(pin, true).coverage });
+  const preliminary = findAgency({ ...clues, rulesVersion: 2, problem_type: type, area, coverage: locate(pin, true).coverage });
   const choices = routingChoices(preliminary, clues);
   const askAiType = aiSuggestion && (!aiSuggestion.sure || aiSuggestion.twoProblems || aiSuggestion.type === 'something_else');
   const aiTypes = aiSuggestion ? [aiSuggestion.type, ...aiSuggestion.alternatives].filter(id => id !== 'something_else') : [];
@@ -153,14 +157,14 @@ export function Report() {
     setClues(understood);
     submit.clear();
     const nextQuestion = intakeQuestion(next);
-    setStage(nextQuestion && !understood[nextQuestion.key] ? 'question' : 'location');
+    setStage(nextQuestion && (next === 'cover' || !understood[nextQuestion.key]) ? 'question' : 'location');
   }
 
   function locateReport(next: Pin | null) {
     setPin(next);
     setClues({ ...clues, follow_up: undefined });
     submit.clear();
-    const routing = findAgency({ ...clues, follow_up: undefined, problem_type: type, area, coverage: locate(next, true).coverage });
+    const routing = findAgency({ ...clues, rulesVersion: 2, follow_up: undefined, problem_type: type, area, coverage: locate(next, true).coverage });
     setStage(routing.nextQuestion ? 'follow' : 'summary');
   }
 
@@ -303,6 +307,7 @@ export function Report() {
           <PhotoPicker value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
         </fieldset>
         <RemoteError error={submit.error} />
+        <p className="small">The agency with the job sees your words, photo and pin.</p>
         <button type="button" disabled={processing || submit.busy} onClick={confirm}>{submit.busy ? 'Saving…' : 'Confirm report'}</button>
         <div className="actions">
           <button type="button" className="quiet" disabled={submit.busy || processing}
@@ -322,7 +327,7 @@ export function Report() {
         if (clues.follow_up && next === type) updated.follow_up = {};
         setType(next);
         setClues(updated);
-        const routing = findAgency({ ...updated, problem_type: next, area, coverage: locate(pin, true).coverage });
+        const routing = findAgency({ ...updated, rulesVersion: 2, problem_type: next, area, coverage: locate(pin, true).coverage });
         setStage(routing.nextQuestion ? 'follow' : 'summary');
       }}>
         <h2>Change what we understood</h2>

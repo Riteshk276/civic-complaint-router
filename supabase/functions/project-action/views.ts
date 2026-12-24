@@ -20,6 +20,9 @@ export async function signDeskView(view: DeskView, sign: SignPhoto) {
   return {
     ...view,
     reportPhoto: await sign(view.reportPhoto),
+    earlier: view.earlier && await Promise.all(view.earlier.map(async finding => ({
+      ...finding, photo: await sign(finding.photo),
+    }))),
     proof: view.proof && { ...view.proof, photo: await sign(view.proof.photo) },
   };
 }

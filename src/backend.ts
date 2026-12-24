@@ -5,7 +5,7 @@ import { readSide } from './demo-side';
 import type { CitizenSummary, CitizenView, Desk, DeskView, PublicView } from './domain/side-views';
 import type { ReportClues } from './domain/ownership';
 import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
-import { DemoError, responseData } from './requests';
+import { DemoError, responseData, waitForSaves } from './requests';
 
 export type PublicProject = PublicView;
 type MutationReply<T> = { view: T; nextStep: string };
@@ -104,8 +104,8 @@ export async function freshVisit() {
   if (readSide()) await prepareVisit();
 }
 
-async function mutate<T>(input: object) {
-  const side = readSide();
+async function mutate<T>(input: object, selectedSide = readSide()) {
+  const side = selectedSide;
   if (!side) throw new DemoError(403, 'Choose a side to use the demo.');
   await prepareVisit();
   return send<T>('project-action', await visit(false), { ...input, side });
@@ -113,6 +113,7 @@ async function mutate<T>(input: object) {
 
 async function view<T>(day: string, address: { projectId?: string; jobId?: string } = {}) {
   try {
+    await waitForSaves();
     return await mutate<T>({ kind: 'view', day, ...address });
   } catch (error) {
     if (error instanceof DemoError && error.status === 404) return null;
@@ -139,9 +140,9 @@ export const backend = {
     }
   },
   create: (requestId: string, day: string, report: ConfirmedReport) =>
-    mutate<MutationReply<CitizenView>>({ kind: 'create', requestId, day, report, confirmed: true }),
+    mutate<MutationReply<CitizenView>>({ kind: 'create', requestId, day, report, confirmed: true }, 'citizen'),
   action: (projectId: string, day: string, action: Action) =>
-    mutate<MutationReply<CitizenView | DeskView | null>>({ kind: 'action', projectId, day, role: roles[action.actor], action }),
+    mutate<MutationReply<CitizenView | DeskView | null>>({ kind: 'action', projectId, day, role: roles[action.actor], action }, action.actor.toLowerCase() as ReturnType<typeof readSide>),
   share: (projectId: string) => mutate<{ token: string }>({ kind: 'share', projectId }),
   shared: (token: string) => send<PublicProject>('public-data/' + token),
   async upload(photo: Blob) {
