@@ -79,7 +79,13 @@ export function reportIntake(text: string, suggestion: ReportSuggestion | null, 
   const safeText = reportWords(text);
   const pair = rejected ? undefined : pairFromWords(safeText, answers);
   const underCover = !rejected && localReportFacts(safeText).find(fact => fact.kind === 'under_cover');
-  const separate = rejected || pair || hasConnectedParts(safeText) || underCover ? [] : separateDescriptions(safeText);
+  const descriptions = separateDescriptions(safeText);
+  const beneath = /\b(?:under|below|beneath|neeche|niche)\b|नीचे/iu;
+  const separate = rejected || pair || hasConnectedParts(safeText) ? [] : underCover
+    ? descriptions.filter(item => item.type === 'cover' || !beneath.test(item.words))
+      .map(item => item.type === 'cover' ? { ...item, words: [item.words, ...descriptions
+        .filter(other => other.type !== 'cover' && beneath.test(other.words)).map(other => other.words)].join(', ') } : item)
+    : descriptions;
   const twoProblems = separate.length > 1;
   const selection = twoProblems && answers.first !== '' && answers.first !== undefined ? separate[Number(answers.first)] : undefined;
   const words = selection?.words ?? safeText;
@@ -102,7 +108,7 @@ export function reportIntake(text: string, suggestion: ReportSuggestion | null, 
   const [best, other] = suggestTypes(words, facts);
   const modelChose = !!(model?.sure && !model.twoProblems && model.type !== 'something_else');
   const wordChose = best && best.score !== other?.score;
-  let type = (underCover ? 'cover' : selection?.type) ?? (modelChose ? model!.type : !model && !rejected && wordChose ? best.id : undefined);
+  let type = (selection?.type ?? (underCover && !twoProblems ? 'cover' : undefined)) ?? (modelChose ? model!.type : !model && !rejected && wordChose ? best.id : undefined);
   if (pair && !selection && !rejected) type = pair[0];
   if (!type && !model && !rejected && facts.water_place === 'road'
     && /\b(?:water|paani|pani)\b|पानी/iu.test(words)) type = 'waterlogging';

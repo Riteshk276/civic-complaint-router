@@ -145,3 +145,8 @@ it.each([
 it('still asks which separate cover and road problem comes first', () => {
   expect(nextReportQuestion(reportIntake('The manhole cover is broken and the road has a pothole', null, {}))?.id).toBe('first');
 });
+
+it('preserves a separate road problem when the cover has an identified asset beneath it', () => {
+  const intake = reportIntake('The manhole cover is missing, sewage under it and the road has a pothole.', null, {});
+  expect(nextReportQuestion(intake)?.id).toBe('first');
+});
