@@ -39,3 +39,4 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3F three fixes and release](evidence/prompts/03f-3-fix-and-release.md)
 - [Stage 3F wrapper release continuation](evidence/prompts/03f-4-continue-release.md)
 - [Stage 3F corrected walkthrough and release](evidence/prompts/03f-5-continue-release.md)
+- [Stage 3C CitySetu design and mockup review](evidence/prompts/03c-ui-design.md)

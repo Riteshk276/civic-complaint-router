@@ -145,3 +145,7 @@ The 360 px test produced [the Inspector’s linked order](evidence/screenshots/0
 | Live entry, samples, cover question and reset checked | By 2026-12-27 02:13 |
 
 Done: Stage 3F is live. The first release attempt stopped because the script incorrectly expected a server call for Confirm pin; the app was right. The sealed evaluation remains separate.
+
+## Stage 3C design
+
+The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) are ready for approval. After approval, build the shared header, navigation and components first. Follow with citizen intake, report and desk views, then job history, Closures and the shared view. Recheck the fake-backend flows and both viewport sizes before proposing release.
