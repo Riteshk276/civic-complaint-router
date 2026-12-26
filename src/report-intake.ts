@@ -77,8 +77,9 @@ function pairFromWords(text: string, answers: IntakeAnswers): readonly [string, 
 
 export function reportIntake(text: string, suggestion: ReportSuggestion | null, answers: IntakeAnswers, rejected = 0) {
   const safeText = reportWords(text);
-  const pair = pairFromWords(safeText, answers);
-  const separate = pair || hasConnectedParts(safeText) ? [] : separateDescriptions(safeText);
+  const pair = rejected ? undefined : pairFromWords(safeText, answers);
+  const underCover = !rejected && localReportFacts(safeText).find(fact => fact.kind === 'under_cover');
+  const separate = rejected || pair || hasConnectedParts(safeText) || underCover ? [] : separateDescriptions(safeText);
   const twoProblems = separate.length > 1;
   const selection = twoProblems && answers.first !== '' && answers.first !== undefined ? separate[Number(answers.first)] : undefined;
   const words = selection?.words ?? safeText;
@@ -101,7 +102,7 @@ export function reportIntake(text: string, suggestion: ReportSuggestion | null, 
   const [best, other] = suggestTypes(words, facts);
   const modelChose = !!(model?.sure && !model.twoProblems && model.type !== 'something_else');
   const wordChose = best && best.score !== other?.score;
-  let type = selection?.type ?? (modelChose ? model!.type : !model && !rejected && wordChose ? best.id : undefined);
+  let type = (underCover ? 'cover' : selection?.type) ?? (modelChose ? model!.type : !model && !rejected && wordChose ? best.id : undefined);
   if (pair && !selection && !rejected) type = pair[0];
   if (!type && !model && !rejected && facts.water_place === 'road'
     && /\b(?:water|paani|pani)\b|पानी/iu.test(words)) type = 'waterlogging';
@@ -121,7 +122,7 @@ export function reportIntake(text: string, suggestion: ReportSuggestion | null, 
     type, facts, words, answers, rejected, separate, twoProblems,
     suggestedByAi: modelChose && type === model?.type && !pair && answers.see === undefined,
     pair: selection ? undefined : pair,
-    connected: !selection && (!!pair || hasConnectedParts(words) || facts.connected_parts === 'yes'
+    connected: !rejected && !selection && (!!pair || hasConnectedParts(words) || facts.connected_parts === 'yes'
       || facts.outlet === 'both' || !!model?.twoProblems && !twoProblems),
   };
 }

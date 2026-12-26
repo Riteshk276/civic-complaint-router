@@ -59,7 +59,7 @@ const factWords: Partial<Record<FactKind, Record<string, RegExp>>> = {
   },
   under_cover: {
     sewage: waterSourceWords.sewage,
-    rainwater: /\b(?:rain|rainwater|dry drain|baarish|barish)\b|बारिश|बरसात|सूखी नाली/iu,
+    rainwater: /\b(?:rain|rainwater|dry drain|baarish|barish)\b|बारिश|बरसात|बरसाती|सूखी नाली/iu,
   },
   cover_shape: { square: /\b(?:square|chaukor|chokor)\b|चौकोर/iu, round: /\b(?:round|circular|gol)\b|गोल/iu },
   road_type: {
@@ -152,7 +152,7 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
 
 export function localReportFacts(text: string): ReportFact[] {
   const facts: ReportFact[] = [];
-  const quotes = text.split(/[.!?।;\n,]/u).map(quote => quote.trim()).filter(Boolean);
+  const quotes = text.split(/[.!?।;\n]/u).map(quote => quote.trim()).filter(Boolean);
   for (const [kind, values] of Object.entries(factValues) as [FactKind, string[]][]) {
     if (kind === 'connected_parts' || kind === 'still_there') continue;
     const choices = values.flatMap(value => {

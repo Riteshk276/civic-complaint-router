@@ -119,3 +119,29 @@ it.each([
   expect(findAgency({ ...draft.facts, problem_type: draft.type, rulesVersion: 2, follow_up: {} }))
     .toMatchObject({ disposition: 'offer_unconfirmed', agencies: [{ agency }] });
 });
+
+it('does not restore rejected linked work from the original words', () => {
+  const text = 'Water pipe is leaking and the road above it has sunk';
+  const answers = { see: 'waste', waste: 'household', road: 'pwd' };
+  const intake = reportIntake(text, null, answers, 1);
+  expect(intake.type).toBe('garbage');
+  expect(intake.pair).toBeUndefined();
+  expect(decideReportIntake(intake, { answers, rejected: 1, summaryConfirmed: true }).kind).not.toBe('linked');
+  expect(prepareReportIntake(text, { coverage: 'inside', problem_type: 'garbage' }, { answers, rejected: 1, summaryConfirmed: true }, true, true).decision?.kind).not.toBe('linked');
+});
+
+it.each([
+  ['Manhole cover is missing, sewage under it', 'sewage', undefined],
+  ['Manhole cover is missing, rain drain under it', 'rainwater', 'road'],
+  ['मैनहोल का ढक्कन गायब है, नीचे सीवर है', 'sewage', undefined],
+  ['Manhole ka dhakkan gayab hai, neeche sewer hai', 'sewage', undefined],
+])('treats the asset beneath a cover as a clue: %s', (text, under, question) => {
+  const intake = reportIntake(text, null, {});
+  expect(intake.type).toBe('cover');
+  expect(intake.facts.under_cover).toBe(under);
+  expect(nextReportQuestion(intake)?.id).toBe(question);
+});
+
+it('still asks which separate cover and road problem comes first', () => {
+  expect(nextReportQuestion(reportIntake('The manhole cover is broken and the road has a pothole', null, {}))?.id).toBe('first');
+});

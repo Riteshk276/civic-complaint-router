@@ -140,3 +140,10 @@ it.each(Object.entries(practice).flatMap(([type, sentences]) => sentences.map(wo
 it.each(['road', 'water', 'light', 'pipe', 'traffic', 'सड़क', 'पानी', 'paip'])('practice broad word %s stays unclear', words => {
   expect(suggestTypes(words)).toEqual([]);
 });
+
+it.each([
+  ['A broken street light', 'street_light'],
+  ['The road next to the park is badly broken', 'road_damage'],
+])('does not match a partial name in %s', (text, type) => {
+  expect(suggestTypes(text).map(item => item.id)).toEqual([type]);
+});
