@@ -240,6 +240,11 @@ function sortingMatch(rule: KnowledgeRule): Match {
   };
 }
 
+function ruleSpecificity(rule: KnowledgeRule) {
+  const conditions = Object.keys(rule.when);
+  return conditions.length * 2 - Number(conditions.includes('road_type'));
+}
+
 function sortingRule(input: ReportClues): Match {
   const kind = label(input.road_type);
   const inferredRoad = kind === 'main_road' ? 'pwd' : kind === 'inner_road' ? 'colony' : undefined;
@@ -247,8 +252,10 @@ function sortingRule(input: ReportClues): Match {
   const roadRecord = input.problem_type === 'road_dug' ? toAgency(input.road_owner) : undefined;
   const road_type = explicitRoad ?? inferredRoad ?? (roadRecord === 'PWD' ? 'pwd' : roadRecord === 'MCD' ? 'colony' : undefined);
   const facts = { road_type, water_source: label(input.water_source), cleaned_by: toAgency(input.cleaned_by), low_pressure: input.low_pressure === true };
-  const rule = knowledge.ownershipRules.find(candidate => candidate.type === input.problem_type
-    && Object.entries(candidate.when).every(([key, value]) => facts[key as keyof typeof facts] === value));
+  // An observed asset fact is more specific than a clue about the road around it.
+  const rule = knowledge.ownershipRules.filter(candidate => candidate.type === input.problem_type
+    && Object.entries(candidate.when).every(([key, value]) => facts[key as keyof typeof facts] === value))
+    .sort((left, right) => ruleSpecificity(right) - ruleSpecificity(left))[0];
   if (!rule) return typeMatch(input);
   const result = sortingMatch(rule);
   if (rule.when.road_type && inferredRoad) return { ...result, confidence: 'Unsure',

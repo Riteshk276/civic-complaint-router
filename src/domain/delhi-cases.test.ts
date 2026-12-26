@@ -261,3 +261,46 @@ it('keeps old-version routing after replay', () => {
   expect(findAgency({ rulesVersion: 2, legacyOwnership: true, problem_type: 'waterlogging', follow_up: {} }))
     .toMatchObject({ disposition: 'site_check', agencies: [{ agency: 'MCD' }, { agency: 'PWD' }] });
 });
+
+const practiceRoads = ['pwd', 'colony', 'main_road', 'inner_road', undefined];
+const practiceAssetFacts = [
+  { type: 'cover', owner: 'DJB', facts: { water_source: 'sewage' }, site: { waterSource: 'sewage' } },
+  ...(['DJB', 'MCD', 'PWD'] as const).map(owner => ({
+    type: 'silt', owner, facts: { cleaned_by: owner }, site: { cleanedBy: owner },
+  })),
+] as const;
+
+it.each(practiceAssetFacts.flatMap(asset => practiceRoads.map(road => ({ ...asset, road }))))(
+  'practice $type on $road uses asset facts for $owner', ({ type, owner, facts, road, site }) => {
+    const report = { problem_type: type, road_type: road, coverage: 'inside', follow_up: {} };
+    expect(findAgency({ ...report, ...facts, rulesVersion: 2 }).agencies.map(item => item.agency)).toEqual([owner]);
+    const history = createProject({ id: 'practice', road: 'Fictional Lane', ward: 'Demo Ward A', report }, day);
+    const result = applyAction(history, {
+      type: 'record_site', actor: 'Inspector', id: 'practice-finding', jobId: 'practice-J1',
+      correctedType: type, roadType: road === 'pwd' || road === 'colony' ? road : undefined, ...site,
+      proof: { note: 'Fictional site findings', photo: 'sample-placeholder', checklist: ['Observed'] },
+    }, day);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(projectState(result.history, day).jobs).toMatchObject([{ agency: owner, status: 'offered' }]);
+  },
+);
+
+
+it('practice compatible ownership rules always select the most exact condition', () => {
+  for (const rule of knowledge.ownershipRules) {
+    for (const other of knowledge.ownershipRules.filter(candidate => candidate.type === rule.type)) {
+      const keys = Object.keys(rule.when);
+      const otherFacts: Record<string, unknown> = other.when;
+      if (Object.entries(rule.when).some(([key, value]) => key in otherFacts && otherFacts[key] !== value)) continue;
+      const facts = { ...rule.when, ...other.when };
+      const matches = knowledge.ownershipRules.filter(candidate => candidate.type === rule.type
+        && Object.entries(candidate.when).every(([key, value]) => facts[key as keyof typeof facts] === value));
+      const mostConditions = Math.max(keys.length, ...matches.map(candidate => Object.keys(candidate.when).length));
+      const finalists = matches.filter(candidate => Object.keys(candidate.when).length === mostConditions);
+      const expected = finalists.find(candidate => !candidate.when.road_type) ?? finalists[0];
+      const result = findAgency({ problem_type: rule.type, rulesVersion: 2, follow_up: {}, ...facts });
+      expect(result.rules[0].reason).toBe(expected.reason);
+      expect(result.agencies.map(item => item.agency)).toEqual(expected.agencies);
+    }
+  }
+});
