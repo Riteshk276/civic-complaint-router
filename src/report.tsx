@@ -9,6 +9,7 @@ import { findAgency, type OwnershipResult, type ReportClues } from './domain/own
 import { useDemo } from './frame';
 import { delhiPin, LocationPicker } from './location-picker';
 import { PhotoPicker, usePhotoUpload } from './photos';
+import { reconcileReportSuggestion } from './report-intake';
 import type { ReportSuggestion } from './report-sort';
 import { RemoteError, useCommand } from './remote';
 import { problemName, problemTypes, reportsLowPressure, suggestTypes } from './suggest';
@@ -149,7 +150,7 @@ export function Report() {
     setSuggesting(true);
     try {
       const result = await backend.sortReport(text, aiConsent);
-      openTypeChoices(false, result);
+      openTypeChoices(false, reconcileReportSuggestion(text, result));
     } finally {
       sorting.current = false;
       setSuggesting(false);
