@@ -16,7 +16,10 @@ function wordIndex(text: string, phrase: string) {
 
 export function reportsLowPressure(text: string) {
   const words = normalize(text);
-  return knowledge.lowPressureWords.some(phrase => wordIndex(words, phrase) >= 0);
+  return knowledge.lowPressureWords.some(phrase => wordIndex(words, phrase) >= 0)
+    || knowledge.situations.some(situation => situation.type === 'no_water' && situation.words.length === 0
+      && situation.together.every(group => group.some(phrase => wordIndex(words, phrase) >= 0))
+      && !situation.exclude.some(phrase => wordIndex(words, phrase) >= 0));
 }
 
 function boundaries(phrases: readonly string[]) {

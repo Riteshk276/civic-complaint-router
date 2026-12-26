@@ -1,3 +1,4 @@
+import practice from './suggest.practice.json';
 import knowledge from '../data/sorting-knowledge.json';
 import { describe, expect, it } from 'vitest';
 import { suggestTypes } from './suggest';
@@ -124,4 +125,16 @@ it.each([
   ['Pehle gadda tha, ab theek hai', undefined],
 ])('practice: %s', (words, type) => {
   expect(suggestTypes(words).map(item => item.id)).toEqual(type ? [type] : []);
+});
+
+
+it.each(Object.entries(practice).flatMap(([type, sentences]) => sentences.map(words => [type, words])))(
+  'practice varied wording for %s: %s', (type, words) => {
+    const matches = suggestTypes(words);
+    expect(matches.filter(item => item.score === matches[0].score).map(item => item.id)).toContain(type);
+  },
+);
+
+it.each(['road', 'water', 'light', 'pipe', 'traffic', 'सड़क', 'पानी', 'paip'])('practice broad word %s stays unclear', words => {
+  expect(suggestTypes(words)).toEqual([]);
 });
