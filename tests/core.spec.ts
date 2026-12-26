@@ -266,29 +266,36 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB' });
 });
 
+const futureDate = '2090-01-01';
+const savedDate = (page: Page) => page.evaluate(() => localStorage.getItem('civic-demo-day'));
+async function setSavedDate(page: Page) {
+  await page.evaluate(day => localStorage.setItem('civic-demo-day', day), futureDate);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Switch side' })).toBeVisible();
+}
+
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
   await fakeBackend(page, { expiredFirstVisit: true });
   await page.goto('/');
   await role(page, 'DJB');
   await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
-  await page.getByText('Demo settings', { exact: true }).click();
-  const date = page.getByLabel('Demo date');
-  const future = '2090-01-01';
-  await date.fill(future);
+  await expect(page.getByText('Demo settings', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Demo date')).toHaveCount(0);
+  await setSavedDate(page);
+  expect(await savedDate(page)).toBe(futureDate);
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await dialog.getByRole('button', { name: 'Start a fresh visit' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(date).toHaveValue(todayInDelhi());
-  await date.fill(future);
+  expect(await savedDate(page)).toBe(todayInDelhi());
+  await setSavedDate(page);
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(date).toHaveValue(todayInDelhi());
+  expect(await savedDate(page)).toBe(todayInDelhi());
   await page.reload();
-  await page.getByText('Demo settings', { exact: true }).click();
-  await expect(date).toHaveValue(todayInDelhi());
+  expect(await savedDate(page)).toBe(todayInDelhi());
 });
 
 test('word matching asks the citizen to choose when two problems fit equally well', async ({ page }) => {
@@ -334,35 +341,43 @@ test('wrong side addresses return to entry before requesting any private data', 
 test('switching keeps the demo date and reset works from both sides', async ({ page }) => {
   await fakeBackend(page);
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Reset demo', exact: true })).toBeVisible();
   await role(page, 'Citizen');
-  await page.getByText('Demo settings', { exact: true }).click();
-  await page.getByLabel('Demo date').fill('2090-01-01');
+  await setSavedDate(page);
   for (const side of ['DJB', 'Citizen']) {
     await role(page, side);
-    const settings = page.locator('details.demo-settings');
-    if (!(await settings.evaluate(element => (element as HTMLDetailsElement).open))) {
-      await page.getByText('Demo settings', { exact: true }).click();
-    }
-    await expect(page.getByLabel('Demo date')).toHaveValue('2090-01-01');
+    expect(await savedDate(page)).toBe(futureDate);
     const sewer = demoJob(page, 'sewer repair');
     if (side === 'DJB') {
       await expect(sewer.getByText(/ · Late$/)).toBeVisible();
       await expect(sewer.getByText(/^Escalates to/)).toBeVisible();
       await sewer.getByRole('button', { name: 'Accept', exact: true }).click();
       await expect(sewer.getByRole('button', { name: 'Start work' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('button', { name: 'Reset demo', exact: true })).toHaveCount(0);
+      await page.getByRole('link', { name: 'My reports', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByLabel('Demo date')).toHaveValue(todayInDelhi());
+    expect(await savedDate(page)).toBe(todayInDelhi());
     if (side === 'DJB') {
       await expect(sewer.getByRole('button', { name: 'Accept', exact: true })).toBeVisible();
       await expect(sewer.getByText(/^Escalation contact/)).toBeVisible();
       await expect(sewer.getByText(/^Escalates to/)).toHaveCount(0);
     }
-    await page.getByLabel('Demo date').fill('2090-01-01');
+    await setSavedDate(page);
   }
+});
+
+test('practice a new visit shows a late sample on today’s real Delhi date', async ({ page }) => {
+  await fakeBackend(page, { historicalSeedDates: true });
+  await page.goto('/');
+  expect(await savedDate(page)).toBeNull();
+  await role(page, 'DJB');
+  await expect(demoJob(page, 'sewer repair').getByText(/ · Late$/)).toBeVisible();
+  expect(await savedDate(page)).toBeNull();
 });
 
 test('entry, citizen and both desk types fit a 360 px phone', async ({ page }) => {

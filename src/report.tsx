@@ -58,7 +58,6 @@ export function Report() {
   const [rejected, setRejected] = useState(0);
   const [summaryConfirmed, setSummaryConfirmed] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
-  const [aiConsent, setAiConsent] = useState(() => sessionStorage.getItem('citysetu-ai-consent') === 'true');
   const sorting = useRef(false);
   const [pin, setPin] = useState<Pin | null>(null);
   const [area, setArea] = useState('');
@@ -107,11 +106,11 @@ export function Report() {
 
   async function continueReport() {
     if (sorting.current || !text.trim()) return;
-    if (!aiSortingEnabled || !aiConsent) { begin(null); return; }
+    if (!aiSortingEnabled || navigator.onLine === false) { begin(null); return; }
     sorting.current = true;
     setSuggesting(true);
     try {
-      begin(await backend.sortReport(text, aiConsent));
+      begin(await backend.sortReport(text));
     } finally {
       sorting.current = false;
       setSuggesting(false);
@@ -182,19 +181,11 @@ export function Report() {
         void continueReport();
       }}>
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
-        <p id="report-hint">Use Hindi, English or mixed words. Please leave out names and phone numbers.</p>
+        <p id="report-hint">Use simple words to explain your problem.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
-        {aiSortingEnabled && <>
-          <p id="ai-notice">If you ask for an AI suggestion, we send up to 500 characters of your words to Google Gemini. If it does not answer, we send them to OpenRouter. Google may use them to improve its products, and people at Google may read them. We remove email addresses and phone numbers. Do not type names, addresses or other private details.</p>
-          <label><input type="checkbox" checked={aiConsent} onChange={event => {
-            setAiConsent(event.target.checked);
-            if (event.target.checked) sessionStorage.setItem('citysetu-ai-consent', 'true');
-            else sessionStorage.removeItem('citysetu-ai-consent');
-          }} /> I am 18 or older, and I am not in the EEA, Switzerland or the UK.</label>
-        </>}
-        <button type="submit" aria-describedby={aiSortingEnabled ? 'ai-notice' : undefined} disabled={!text.trim() || suggesting}>
-          {suggesting ? 'Finding a type…' : aiSortingEnabled && aiConsent ? 'Ask AI to suggest a type' : 'Continue'}
+        <button type="submit" disabled={!text.trim() || suggesting}>
+          {suggesting ? 'Reading your report…' : 'Continue'}
         </button>
         <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
       </form>}

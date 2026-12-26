@@ -1,6 +1,7 @@
 import { applyAction, createProject, projectState } from '../../../src/domain/handover.ts';
 import { deepStrictEqual, equal, throws } from 'node:assert/strict';
-import { confirmedReport, decodeAction } from './input.ts';
+import { confirmedReport, decodeAction, demoDay } from './input.ts';
+import { demoProjects } from './seeds.ts';
 import { RequestError } from '../_shared/http.ts';
 
 Deno.test('project actions reject an agency trying to refuse a job', () => {
@@ -75,4 +76,12 @@ Deno.test('practice unresolved report opens an unassigned check the Inspector ca
   equal(next.problemType, 'sewer');
   equal(next.jobs[0].agency, 'DJB');
   equal(next.jobs[0].status, 'offered');
+});
+
+
+Deno.test('practice production seeds include a late sample on the real Delhi date', () => {
+  const today = demoDay();
+  const sample = demoProjects(today).find(project => project.seedKey === 'DEMO01');
+  if (!sample) throw new Error('Missing fictional sample DEMO01');
+  equal(projectState(sample.history, today).jobs[0].late, true);
 });

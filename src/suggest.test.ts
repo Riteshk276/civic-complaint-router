@@ -122,6 +122,8 @@ it.each([
   ['The sewer is fine but garbage is not collected', 'garbage'],
   ['The drain is not blocked', undefined],
   ['Kachra nahi hai, naali band hai', 'storm_drain'],
+  ['No sewage now garbage is lying there', 'garbage'],
+  ['Kachra nahi hai ab naali band padi hai', 'storm_drain'],
   ['Pehle gadda tha, ab theek hai', undefined],
 ])('practice: %s', (words, type) => {
   expect(suggestTypes(words).map(item => item.id)).toEqual(type ? [type] : []);

@@ -63,10 +63,13 @@ function separateDescriptions(text: string) {
 
 function pairFromWords(text: string, answers: IntakeAnswers): readonly [string, string] | undefined {
   if (deniedLink.test(text)) return;
-  const twoOutlets = sideWord.test(text) && middleWord.test(text);
-  const dirty = sewerWord.test(text) || answers.water === 'sewage' || answers.see === 'dirty_water';
-  if (dirty && coverWord.test(text) && twoOutlets && (answers.outlet === 'both' || hasConnectedParts(text)
-    || /\b(?:and|aur)\b|और/iu.test(text))) return ['sewer', 'storm_drain'];
+  const bothOutlets = text.split(/[.!?।;\n]/u).find(clause =>
+    coverWord.test(clause) && sideWord.test(clause) && middleWord.test(clause));
+  if (bothOutlets) {
+    const dirty = sewerWord.test(bothOutlets) || answers.water === 'sewage' || answers.see === 'dirty_water';
+    if (dirty && (answers.outlet === 'both' || hasConnectedParts(bothOutlets)
+      || /\b(?:and|aur)\b|और/iu.test(bothOutlets))) return ['sewer', 'storm_drain'];
+  }
   if (!roadWord.test(text) || !damageWord.test(text) || !aboveWord.test(text)) return;
   if (pipeWord.test(text) && leakWord.test(text) && !sewerWord.test(text)) return ['water_leak', 'road_damage'];
   if (sewerWord.test(text) && overflowWord.test(text) && !pipeWord.test(text)) return ['sewer', 'road_damage'];
@@ -166,6 +169,8 @@ export function decideReportIntake(clues: Intake, confirmation: IntakeConfirmati
   const explicitRoad = toRoadType(facts.road_type);
   if (!pair || !explicitRoad || (answers.outlet !== 'both' && !confirmation.summaryConfirmed)
     || (answers.outlet && answers.outlet !== 'both' && pair[1] === 'storm_drain')) return { kind: 'inspect' };
+  const compatible = new Set([...pair, 'waterlogging', ...(pair[1] === 'storm_drain' ? ['cover'] : [])]);
+  if (suggestTypes(clues.words).some(candidate => !compatible.has(candidate.id))) return { kind: 'inspect' };
   const parts = pair.flatMap(type => {
     const result = routeIntake(type, { road_type: explicitRoad });
     return result.disposition === 'offer' && result.agencies.length === 1 ? [{ type, agency: result.agencies[0].agency }] : [];

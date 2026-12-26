@@ -9,7 +9,7 @@ const visitor = '10000000-0000-0000-0000-000000000099';
 const visit = (body: object, token = 'fixture-token') => new Request('http://local.test/report-chat', {
   method: 'POST',
   headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ aiConsent: true, ...body }),
+  body: JSON.stringify(body),
 });
 const completion = (result: unknown) => Response.json({
   choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(result) } }],
@@ -219,7 +219,7 @@ Deno.test('Gemini first and OpenRouter backup use one reservation and identical 
   for (const failure of ['ok', 'error', '429', 'timeout', 'blocked', 'bad', 'missing'] as const) {
     const sent: string[] = [];
     let reservations = 0;
-    const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+    const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
       ...defaults, providers: undefined, geminiKey: failure === 'missing' ? undefined : 'fake', geminiTimeoutMs: 15,
       reserve: () => { reservations++; return Promise.resolve('reserved'); },
       request: (url, init) => {
@@ -245,20 +245,25 @@ Deno.test('Gemini first and OpenRouter backup use one reservation and identical 
   }
 });
 
-Deno.test('visitor statement is mandatory before reserving or calling either provider', async () => {
+Deno.test('clean report words work without a statement and empty words reserve nothing', async () => {
+  let reservations = 0;
   let calls = 0;
-  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: false }), {
-    ...defaults, geminiKey: 'fake', reserve: () => { calls++; return Promise.resolve('reserved'); },
+  const provider = {
+    ...defaults, providers: 'gemini', geminiKey: 'fake', reserve: () => { reservations++; return Promise.resolve('reserved'); },
     request: () => { calls++; return Promise.resolve(geminiReply(english)); },
-  });
-  equal(await response.json(), null);
-  equal(calls, 0);
+  };
+  const response = await handleReportChat(visit({ text: 'sewer overflow' }), provider);
+  deepStrictEqual(await response.json(), english);
+  const empty = await handleReportChat(visit({ text: ' ' }), provider);
+  equal(await empty.json(), null);
+  equal(reservations, 1);
+  equal(calls, 1);
 });
 
 Deno.test('provider order can be configured and failure logs contain no words', async () => {
   const logs: string[] = [];
   let calls = 0;
-  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+  const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
     ...defaults, geminiKey: 'fake', providers: 'openrouter', log: code => logs.push(code),
     request: (url) => { calls++; ok(String(url).includes('openrouter')); return Promise.resolve(new Response('', { status: 500 })); },
   });

@@ -24,8 +24,10 @@ Install Node.js 22 and run `npm ci`, then `npm run dev`. Use `.env.example` as a
 Playwright uses a fake backend. The [specification](docs/spec.md), [build plan](PLANS.md) and [evidence log](EVIDENCE.md) track the implementation and verification.
 
 
-## AI sorting branch
+## AI sorting
 
-The optional AI flow is disabled in standard builds. When enabled, Gemini 3.5 Flash-Lite is first, OpenRouter is the backup, and word matching is the final fallback. The visitor must tick the age and location statement before any words are sent. The statement is the visitor’s own and is not checked. Playwright tests the consent flow and fallback with a fake provider. Use `PG_BIN=/path/to/postgres/bin node scripts/test-report-sort-db.mjs` to check quotas, private table permissions and photo access in a disposable local Postgres instance.
+The live demo sends the words you enter to Google’s free Gemini service after removing email addresses, phone numbers and long runs of digits. People at Google may read those words. If Gemini fails, OpenRouter can receive the same cleaned words. The app falls back to local word matching when AI is unavailable. The app is meant for adults in India and shows no notice about AI data sharing on screen. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
-The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before making calls and needs `--run` to send any fixture to OpenRouter. It requires its own authorisation and an OpenRouter key before a live run.
+AI helps identify the problem and extract clues. The app uses fixed questions and rules to route the confirmed report. It sends no pin or photo to the sorting providers. Playwright checks sorting and fallback with a fake provider.
+
+The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before sending anything and needs `--run` to send fixtures to OpenRouter. A live run requires separate authorisation and an OpenRouter key.

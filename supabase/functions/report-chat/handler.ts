@@ -19,7 +19,7 @@ type Dependencies = {
 
 async function inputText(request: Request, signal: AbortSignal) {
   const reader = request.body?.getReader();
-  if (!reader) return { text: '', consent: false };
+  if (!reader) return { text: '' };
   let size = 0;
   let raw = '';
   const decoder = new TextDecoder();
@@ -30,13 +30,13 @@ async function inputText(request: Request, signal: AbortSignal) {
       const chunk = await reader.read();
       if (chunk.done) {
         const body = record(JSON.parse(raw + decoder.decode()));
-        return { text: reportWords(body.text), consent: body.aiConsent === true };
+        return { text: reportWords(body.text) };
       }
       size += chunk.value.byteLength;
-      if (size > 4096) { stop(); return { text: '', consent: false }; }
+      if (size > 4096) { stop(); return { text: '' }; }
       raw += decoder.decode(chunk.value, { stream: true });
     }
-    return { text: '', consent: false };
+    return { text: '' };
   } finally {
     signal.removeEventListener('abort', stop);
   }
@@ -61,7 +61,7 @@ export async function handleReportChat(request: Request, dependencies: Dependenc
     const result = await beforeSortDeadline(signal, async () => {
       const visitor = await dependencies.verify(token);
       const input = await inputText(request, signal);
-      if (!input.consent || !input.text) return { code: 'bad_input' };
+      if (!input.text) return { code: 'bad_input' };
       if (signal.aborted) return null;
       const available = providers.filter(provider => provider === 'gemini' ? Boolean(geminiKey) : Boolean(key) && isSortModel(model));
       if (!available.length) {

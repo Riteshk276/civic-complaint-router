@@ -132,6 +132,9 @@ The 360 px test produced [the Inspector’s linked order](evidence/screenshots/0
 | Corrected main verified and author record committed | 2026-12-24 15:03:12 |
 | Step 1 routing regressions reproduced | 2026-12-24 15:03:31 |
 | Step 1 knowledge and routing checks completed | 2026-12-24 15:12:23 |
-| Step 2 grounded clue extraction | Pending |
-| Step 3 fixed questions and confirmed handovers | Pending |
-| Step 4 simpler report screen and demo reset | Pending |
+| Step 2 grounded clue extraction | 2026-12-27 01:04:26 |
+| Step 3 fixed questions and confirmed handovers | 2026-12-27 01:13:20 |
+| Step 4 simpler report screen, demo reset and local checks | 2026-12-27 01:19:16 |
+
+Done: fixes 1–4 and Steps 2–4 are complete on the Stage 3F branch.
+Next: review draft PR #30 and wait for separate instructions for the sealed evaluation.

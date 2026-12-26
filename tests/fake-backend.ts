@@ -19,9 +19,11 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; seedDelay?: number; saveDelay?: number } = {}) {
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, aiDelay = 0, historicalSeedDates = false, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; aiDelay?: number; historicalSeedDates?: boolean; seedDelay?: number; saveDelay?: number } = {}) {
   const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
+  const newestSeedDay = fixtures.flatMap(fixture => fixture.events.map(event => event.day)).sort().at(-1)!;
+  const offset = Date.parse(day) - Date.parse(newestSeedDay);
   const projects = new Map<string, ProjectSource>(fixtures.map((fixture, index) => {
     const id = firstProject.slice(0, -1) + (index + 1);
     const { coverage, ward } = locate(fixture.location, true);
@@ -29,7 +31,10 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
       problem_type: fixture.problem_type, coverage, road_type: fixture.road_type, asset_id: fixture.id,
       follow_up: fixture.problem_type === 'waterlogging' ? {} : undefined,
     };
-    const history = createProject({ id, road: fixture.road, ward, report: answers, roadOwner: toAgency(fixture.road_owner) }, day);
+    const opening = fixture.events.find(event => event.type === 'job_offered' || event.type === 'site_check_requested')
+      ?? fixture.events[0];
+    const firstDay = historicalSeedDates ? new Date(Date.parse(opening.day) + offset).toISOString().slice(0, 10) : day;
+    const history = createProject({ id, road: fixture.road, ward, report: answers, roadOwner: toAgency(fixture.road_owner) }, firstDay);
     return [id, {
       id, seed_key: fixture.id, public_location: roundPin(fixture.location),
       share_token: index === 0 ? shareToken : null, history,
@@ -78,7 +83,9 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
     }
     if (url.pathname === '/functions/v1/report-chat') {
       server.sorts.push(request.postDataJSON());
-      return send(aiReply);
+      if (aiDelay) await new Promise(resolve => setTimeout(resolve, aiDelay));
+      return send(aiReply).catch(() => {});
+
     }
     if (url.pathname.startsWith('/storage/v1/object/sign/civic-photos/')) {
       return route.fulfill({ path: 'src/assets/sample-proof.png', contentType: 'image/png' });

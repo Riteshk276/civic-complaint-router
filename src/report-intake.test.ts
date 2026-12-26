@@ -102,3 +102,20 @@ it('practice validates the inspector gate and rejects unsupported answer keys', 
   expect(decodeIntakeAnswers({ road: 'DJB' })).toBeUndefined();
   expect(decodeIntakeAnswers({ arbitrary: 'sewer' })).toBeUndefined();
 });
+
+
+it('practice a third fault blocks direct linked jobs', () => {
+  const intake = reportIntake(practiceCovers + ' The rubbish bins are also overflowing.', null, { outlet: 'both' });
+  expect(decideReportIntake(intake, { answers: { outlet: 'both' }, rejected: 0, summaryConfirmed: true }))
+    .toEqual({ kind: 'inspect' });
+});
+
+it.each([
+  ['The pothole is on a big main road.', 'PWD'],
+  ['The same pothole is on a small road inside a colony.', 'MCD'],
+])('practice road descriptions %s leave ownership unconfirmed', (words, agency) => {
+  const draft = reportIntake(words, null, {});
+  expect(nextReportQuestion(draft)).toBeUndefined();
+  expect(findAgency({ ...draft.facts, problem_type: draft.type, rulesVersion: 2, follow_up: {} }))
+    .toMatchObject({ disposition: 'offer_unconfirmed', agencies: [{ agency }] });
+});

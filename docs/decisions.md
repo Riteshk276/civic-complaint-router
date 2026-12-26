@@ -72,4 +72,6 @@ Release in this order after approval. Deploy the Edge Functions, merge and check
 
 - Step 1 centralizes the catalog, practice wording, questions and source references in the sorting knowledge file. Existing histories preserve their earlier routing behavior. New projects can open an unassigned site check with three candidate agencies.
 - A board can narrow the eligible agencies. A board that conflicts with the rule remains a recorded fact, and the offer shows ownership unconfirmed when the fixed rule leaves one candidate.
-- The later intake flow will ask up to three fixed questions, then ask the citizen to confirm. Fixed rules will decide whether a confirmed pair can open linked jobs directly. The Inspector will handle other connected problems and unresolved types.
+- The intake asks up to three fixed questions, then asks the citizen to confirm a summary. The server reconstructs the three eligible pairs from the words and answers before opening linked jobs. Other connected reports and unclassified faults go to the Inspector when the pin, photo and words are present.
+
+- Exact facts about the cover or the cleaning crew take precedence over the road clue. Citizen and desk views replay the ownership decision version stored when the project was created.

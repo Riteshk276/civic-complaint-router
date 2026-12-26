@@ -25,5 +25,5 @@ For the side split, check the complete Edge Function replies with distinct priva
 ## Stage 3F
 
 - Step 1 tests the sourced rule table, all supported and out-of-scope types, staff for both fictional wards, Hindi and mixed wording, negation, three-candidate site checks and pre-change routing behavior.
-- Steps 2–4 will exercise exact-quote validation, AI and word disagreement, provider-off and slow fallback, each question and answer, the three-question cap, two separate problems and two rejected summaries.
-- At 360 px, confirm the two-covers report opens linked jobs in order only after both parts and an explicit road type are confirmed. An unsure road answer goes to the Inspector. Verify a fresh visit shows a late sample job on the real date. Keep the sealed exam out of development and tuning.
+- Steps 2–4 exercise exact-quote validation, AI and word disagreement, provider-off and slow fallback, each question and answer, the three-question cap, two separate problems and two rejected summaries.
+- At 360 px, confirm the two-covers report opens linked jobs in order only after both parts and an explicit road type are confirmed. An unsure road answer goes to the Inspector. Verify a fresh visit shows a late sample job on the real date. The sealed exam is a separate evaluation and stays out of development and tuning.

@@ -49,15 +49,24 @@ function denied(clause: string, phrase: string, at: number) {
   return false;
 }
 
+function clauseTopics(words: string) {
+  return new Set(knowledge.situations.filter(situation =>
+    situation.words.some(phrase => wordIndex(words, phrase) >= 0)
+    || (situation.together.length > 0 && situation.together.every(group => group.some(phrase => wordIndex(words, phrase) >= 0))))
+    .map(situation => situation.type));
+}
+
 function reportClauses(text: string) {
   return text.normalize('NFKC').toLowerCase().split(/[.!?।,;\n]+/u)
     .flatMap(clause => clause.split(contrast))
     .flatMap(clause => {
       const transition = change.exec(clause);
       if (!transition) return [clause];
-      const earlier = clause.slice(0, transition.index);
-      return inactive.some(phrase => wordIndex(normalize(earlier), phrase) >= 0)
-        ? [earlier, clause.slice(transition.index + transition[0].length)] : [clause];
+      const earlier = normalize(clause.slice(0, transition.index));
+      const later = normalize(clause.slice(transition.index + transition[0].length));
+      const earlierTopics = clauseTopics(earlier);
+      const newTopic = earlierTopics.size > 0 && [...clauseTopics(later)].some(type => !earlierTopics.has(type));
+      return newTopic || inactive.some(phrase => wordIndex(earlier, phrase) >= 0) ? [earlier, later] : [clause];
     }).map(normalize).filter(Boolean);
 }
 

@@ -150,10 +150,6 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
   return [...facts.values()].filter(fact => !disputed.has(fact.kind));
 }
 
-export function readReportFacts(raw: unknown[], text: string): ReportFact[] {
-  return groundedFacts(raw.slice(0, sortFactLimit), text);
-}
-
 export function localReportFacts(text: string): ReportFact[] {
   const facts: ReportFact[] = [];
   const quotes = text.split(/[.!?।;\n,]/u).map(quote => quote.trim()).filter(Boolean);
