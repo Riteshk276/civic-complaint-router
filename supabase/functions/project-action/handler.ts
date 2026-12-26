@@ -24,7 +24,7 @@ async function createReport(db: ServiceClient, visitor: string, input: Record<st
   const photoPath = report.photoPath ? await requirePhoto(db, visitor, report.photoPath, 'citizen', await photoKey()) : null;
   const id = crypto.randomUUID();
   const road = report.ward ?? 'Demo report location';
-  const history = createProject({ id, road, ward: report.ward, report: report.clues }, day);
+  const history = createProject({ id, road, ward: report.ward, report: report.clues, intake: report.intake }, day);
   const [storedId] = await storeProjects(db, visitor, [{
     id, road, requestId: input.requestId,
     location: roundPin(report.pin), pin: report.pin, problemType: report.problemType,

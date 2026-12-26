@@ -1,3 +1,4 @@
+import type { IntakeDecision } from '../report-intake.ts';
 import knowledge from '../../data/sorting-knowledge.json' with { type: 'json' };
 import {
   findAgency, pickStaff, staffById, subDepartment, toAgency, toRoadType, roadOwnerFromType,
@@ -17,6 +18,7 @@ interface ProjectInput {
   road: string;
   ward: Ward | null;
   report: ReportClues;
+  intake?: IntakeDecision;
   roadOwner?: Agency;
   diggingAgency?: Agency;
   restoration?: Restoration;
@@ -26,6 +28,7 @@ interface ProjectInput {
 interface ProjectDetails {
   rulesVersion?: 2;
   sortingKnowledge?: true;
+  intakeMode?: IntakeDecision['kind'];
   reportedSign?: Agency;
   id: string;
   roadType?: RoadType;
@@ -161,7 +164,8 @@ export function isProblemType(type: unknown): type is ProblemType {
 
 const roadParts = new Set<ProblemType>(['road_damage', 'road_dug']);
 export const suggestedPartOrder: readonly ProblemType[] = [
-  'sewer', 'water_leak', 'storm_drain', 'cover', 'waterlogging', 'silt', 'garbage', 'debris', 'road_damage', 'road_dug',
+  'sewer', 'water_leak', 'storm_drain', 'cover', 'waterlogging', 'silt', 'garbage', 'debris',
+  'dirty_tap_water', 'no_water', 'footpath', 'street_light', 'dead_animal', 'dirty_toilet', 'road_damage', 'road_dug',
 ];
 
 function template(details: ProjectDetails, type: ProblemType, agency: Agency | null, firstNumber = 1): JobDefinition[] {
@@ -202,10 +206,11 @@ function offer(job: JobDefinition, ward: Ward | null, day: string, unconfirmed =
 
 export function createProject(input: ProjectInput, day: string, assets?: readonly DemoAssetRecord[]): ProjectHistory {
   if (!Number.isFinite(dayNumber(day))) throw new Error('Invalid project day');
-  const { report, ...settings } = input;
+  const { report, intake, ...settings } = input;
   const reportedSign = toAgency(report.sign_agency) ?? toAgency(report.follow_up?.agency);
   const details = { ...settings, rulesVersion: 2 as const, sortingKnowledge: true as const, siteFindingRequired: true,
     ...(reportedSign ? { reportedSign } : {}),
+    ...(intake && intake.kind !== 'ordinary' ? { intakeMode: intake.kind } : {}),
     roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
   const reading = findAgency({
     ...report, rulesVersion: details.rulesVersion, road_owner: settings.roadOwner ?? report.road_owner,
@@ -214,6 +219,23 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
   const agency = reading.agencies[0]?.agency;
   const type = reading.problemType ?? report.problem_type;
   const problemType = isProblemType(type) || reading.disposition === 'not_handled' ? String(type) : 'something_else';
+  if (report.coverage === 'inside' && reading.disposition !== 'outside_coverage' && intake?.kind === 'inspect') {
+    const job = { id: details.id + '-J1', kind: 'site check', problemType: 'something_else', agency: null, dependsOn: [] };
+    return freezeHistory([
+      { type: 'created', day, details, problemType: 'something_else', confidence: 'Unsure', jobs: [job] },
+      { type: 'site_check', day, jobId: job.id, agencies: [], missingFact: 'What problem is present at the site?' },
+    ]);
+  }
+  if (report.coverage === 'inside' && reading.disposition !== 'outside_coverage' && intake?.kind === 'linked') {
+    const jobs = intake.parts.map(({ type, agency }, index) => {
+      const [job] = template(details, type, agency, index + 1);
+      return { ...job, dependsOn: index === 0 ? [] : [details.id + '-J' + index] };
+    });
+    return freezeHistory([
+      { type: 'created', day, details, problemType: jobs[0].problemType, confidence: 'Likely', jobs },
+      offer(jobs[0], details.ward, day),
+    ]);
+  }
   const canOpen = reading.disposition === 'offer' || reading.disposition === 'offer_unconfirmed';
   const canInspect = reading.disposition === 'site_check';
   const jobs = agency && isProblemType(type) && (canOpen || canInspect) ? template(details, type, canInspect ? null : agency) : [];
@@ -398,7 +420,8 @@ function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
 type JobState = ReturnType<typeof projectState>['jobs'][number];
 
 function hasLinkedWork(history: ProjectHistory) {
-  return history.some(event => (event.type === 'site_routed' && event.finding.parts?.length)
+  return history.some(event => (event.type === 'created' && event.details.intakeMode === 'linked')
+    || (event.type === 'site_routed' && event.finding.parts?.length)
     || (event.type === 'passed' && event.remaining) || (event.type === 'reopened' && event.newJob));
 }
 

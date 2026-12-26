@@ -3,6 +3,7 @@ import { toAgency, toRoadType, type ReportClues } from '../../../src/domain/owne
 import { isProblemType, type Action } from '../../../src/domain/handover.ts';
 import { record, RequestError, uuid } from '../_shared/http.ts';
 import { locate, parsePin } from '../_shared/location.ts';
+import { decodeIntakeAnswers, prepareReportIntake, type IntakeDecision } from '../../../src/report-intake.ts';
 import { reportsLowPressure } from '../../../src/suggest.ts';
 
 const reportTypes = new Set([...knowledge.types.map(problem => problem.id), ...Object.keys(knowledge.notHandled), 'something_else']);
@@ -28,13 +29,14 @@ export function demoDay(input?: unknown, now = new Date()): string {
 
 export function confirmedReport(raw: unknown) {
   const input = record(raw);
-  const problemType = textField(input.problem_type, 40);
+  let problemType = textField(input.problem_type, 40);
   if (!problemType || !reportTypes.has(problemType)) throw new RequestError(400, 'Choose a supported problem type.');
   const pin = parsePin(input.pin);
   if (input.pin != null && !pin) throw new RequestError(400, 'Use a valid latitude and longitude.');
   const location = locate(pin, input.pinConfirmed === true);
   const reply = record(input.follow_up);
   const text = textField(input.text, 4000) ?? '';
+  let savedText = text;
   const clues: ReportClues = {
     problem_type: problemType,
     ...(problemType === 'no_water' && reportsLowPressure(text) ? { low_pressure: true } : {}),
@@ -42,6 +44,9 @@ export function confirmedReport(raw: unknown) {
     area: textField(input.area, 100),
     road_type: textField(input.road_type, 40),
     cover_shape: textField(input.cover_shape, 40),
+    under_cover: textField(input.under_cover, 40),
+    outlet: textField(input.outlet, 40),
+    connected_parts: textField(input.connected_parts, 40),
     cleaned_by: toAgency(input.cleaned_by),
     water_source: textField(input.water_source, 40),
     sign_agency: toAgency(input.sign_agency),
@@ -51,8 +56,28 @@ export function confirmedReport(raw: unknown) {
       water_source: textField(reply.water_source, 40),
     } : undefined,
   };
-  return { ...location, pin, problemType, clues,
-    text, photoPath: textField(input.photoPath, 256) ?? null };
+  const photoPath = textField(input.photoPath, 256) ?? null;
+  let intake: IntakeDecision | undefined;
+  if (input.intake !== undefined) {
+    const confirmation = record(input.intake);
+    const answers = decodeIntakeAnswers(confirmation.answers);
+    const rejected = confirmation.rejected;
+    if (!answers || (rejected !== 0 && rejected !== 1 && rejected !== 2)
+      || typeof confirmation.summaryConfirmed !== 'boolean') throw new RequestError(400, 'Use the report questions to confirm what you saw.');
+    const prepared = prepareReportIntake(text, clues, {
+      answers, rejected, summaryConfirmed: confirmation.summaryConfirmed, inspectRequested: confirmation.inspectRequested === true,
+    }, input.pinConfirmed === true, Boolean(photoPath));
+    if (prepared.error) throw new RequestError(400, prepared.error);
+    intake = prepared.decision;
+    if (Object.hasOwn(answers, 'first') && answers.first !== '' && prepared.words) savedText = prepared.words;
+    if (intake?.kind === 'inspect') problemType = 'something_else';
+    if (intake?.kind === 'linked') {
+      problemType = intake.parts[0].type;
+      clues.road_type = prepared.road;
+    }
+    clues.problem_type = problemType;
+  }
+  return { ...location, pin, problemType, clues, intake, text: savedText, photoPath };
 }
 
 export function decodeAction(raw: unknown, role: unknown): Action {

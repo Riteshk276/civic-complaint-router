@@ -95,6 +95,7 @@ function supportsFact({ kind, value, quote }: ReportFact) {
     return agencyWords[value].test(quote) && context.test(quote.replace(/delhi jal board|दिल्ली जल बोर्ड/giu, ''));
   }
   if (!factWords[kind]?.[value]?.test(quote)) return false;
+  if (kind === 'road_type' && value === 'colony' && factWords.road_type!.inner_road.test(quote)) return false;
   if ((kind === 'road_type' || kind === 'road_opened') && !roadWord.test(quote)) return false;
   if ((kind === 'under_cover' || kind === 'cover_shape') && !coverWord.test(quote)) return false;
   if (kind === 'under_cover' && !/\b(?:under|below|beneath|neeche|niche)\b|नीचे/iu.test(quote)) return false;
@@ -147,6 +148,26 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
     if (!previous) facts.set(fact.kind, fact);
   }
   return [...facts.values()].filter(fact => !disputed.has(fact.kind));
+}
+
+export function readReportFacts(raw: unknown[], text: string): ReportFact[] {
+  return groundedFacts(raw.slice(0, sortFactLimit), text);
+}
+
+export function localReportFacts(text: string): ReportFact[] {
+  const facts: ReportFact[] = [];
+  const quotes = text.split(/[.!?।;\n,]/u).map(quote => quote.trim()).filter(Boolean);
+  for (const [kind, values] of Object.entries(factValues) as [FactKind, string[]][]) {
+    if (kind === 'connected_parts' || kind === 'still_there') continue;
+    const choices = values.flatMap(value => {
+      const quote = quotes.find(candidate => supportsFact({ kind, value, quote: candidate }));
+      return quote ? [{ kind, value, quote }] : [];
+    });
+    if (kind === 'outlet' && choices.some(fact => fact.value === 'both')) {
+      facts.push(choices.find(fact => fact.value === 'both')!);
+    } else if (choices.length === 1) facts.push(choices[0]);
+  }
+  return facts;
 }
 
 export function readReportSuggestion(value: unknown, text: string): ReportSuggestion | null {

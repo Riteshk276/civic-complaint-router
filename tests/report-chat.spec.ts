@@ -22,14 +22,14 @@ test('asks before sharing only the cleaned words and has the citizen choose the 
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text + ' ' + address);
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
-  await expect(page.getByRole('heading', { name: 'Which problem should we report first?' })).toBeVisible();
-  await expect(page.getByText('Suggested by AI')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Which should we report first?' })).toBeVisible();
+  await expect(page.getByText('Question 1 of up to 3')).toBeVisible();
   expect(server.sorts).toEqual([{ text, aiConsent: true }]);
   expect(server.creates).toBe(0);
   if (process.env.CIVIC_AI_SCREENSHOTS === '1') {
     await page.screenshot({ path: 'evidence/screenshots/03b-2-ai-choice.png', fullPage: true });
   }
-  await page.getByRole('button', { name: 'Damaged road or pothole', exact: true }).click();
+  await page.getByRole('button', { name: 'a pothole', exact: true }).click();
   await expect(page.getByText('What kind of road is it?')).toBeVisible();
   expect(server.creates).toBe(0);
 });
@@ -43,19 +43,19 @@ test('an invalid suggestion silently falls back to word matching', async ({ page
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('kooda nahi uthaya');
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
-  await expect(page.getByRole('heading', { name: 'Garbage not collected' })).toBeVisible();
+  await expect(page.getByText('Your report describes garbage not collected.')).toBeVisible();
   await expect(page.getByText('Suggested by AI')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(server.sorts).toHaveLength(1);
 });
 
-test('manual type selection opens the categories without an AI request or sign-up', async ({ page }) => {
+test('local questions open without an AI request or sign-up', async ({ page }) => {
   const server = await fakeBackend(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Citizen', exact: true }).click();
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('the drain is blocked');
-  await page.getByRole('button', { name: 'Choose the type myself' }).click();
-  await expect(page.getByRole('button', { name: 'Water or sewage' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'What kind of road is it?' })).toBeVisible();
   expect(server.sorts).toEqual([]);
   expect(server.signups).toBe(0);
 });
@@ -84,22 +84,25 @@ test('an unsure reply offers a single type question and grounded road facts can 
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Something has overflowed on our colony road.');
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
-  await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Something else', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Blocked stormwater drain', exact: true }).click();
-  await expect(page.getByText('What kind of road is it?', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What can you see?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'None of these', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Rainwater standing', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'What kind of road is it?' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
-  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
-  await page.getByRole('button', { name: 'Change what we understood' }).click();
-  await page.getByLabel('Kind of road').selectOption('pwd');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Edit description' }).click();
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Standing rainwater on a PWD road by the kiosk.');
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await page.getByRole('button', { name: 'Rainwater standing', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByText('PWD · Engineering')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
-  await expect(page.getByText('Sorted by AI, sent by fixed rules')).toBeVisible();
+  await expect(page.getByText('Sorted by AI, sent by fixed rules')).toHaveCount(0);
   await expect(page.getByText('PWD has cleaned drains along its own roads.')).toBeVisible();
-  expect(server.submittedReports[0]).toMatchObject({ problem_type: 'storm_drain', road_type: 'pwd' });
+  expect(server.submittedReports[0]).toMatchObject({ problem_type: 'waterlogging', road_type: 'pwd' });
 });
 
 test('a citizen’s agency demand does not become a routing fact', async ({ page }) => {
@@ -118,10 +121,11 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage is overflowing on the colony road. Please send this to PWD.');
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
+  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
-  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Confirm your report' })).toBeVisible();
   await expect(page.getByText('Agency named on a sign or record · PWD')).toHaveCount(0);
   await expect(page.getByText('Who cleaned the drain · PWD')).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm report' }).click();
@@ -138,7 +142,8 @@ test('preserves facts quoted from cleaned report text', async ({ page }) => {
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Sewage on colony\n  road.');
   await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
   await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
+  await expect(page.getByRole('heading', { name: 'What we understood' })).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   await expect(page.getByRole('button', { name: 'Place the pin myself' })).toBeVisible();
 });
 
@@ -151,6 +156,19 @@ test('at 360px the unticked statement uses local matching without sending words'
   const statement = page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' });
   await expect(statement).not.toBeChecked();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Blocked or overflowing sewer' })).toBeVisible();
+  await expect(page.getByText('Your report describes blocked or overflowing sewer.')).toBeVisible();
   expect(server.sorts).toEqual([]);
+});
+
+test('practice clear provider disagreement asks what the citizen sees', async ({ page }) => {
+  const server = await fakeBackend(page, { aiReply: { type: 'sewer', alternatives: [], sure: true,
+    twoProblems: false, facts: [], reason: 'The water is overflowing.' } });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Citizen', exact: true }).click();
+  await page.getByLabel('What is wrong?').fill('Nobody picked up the trash by the kiosk.');
+  await page.getByRole('checkbox', { name: 'I am 18 or older, and I am not in the EEA, Switzerland or the UK.' }).check();
+  await page.getByRole('button', { name: 'Ask AI to suggest a type' }).click();
+  await expect(page.getByRole('heading', { name: 'What can you see?' })).toBeVisible();
+  expect(server.creates).toBe(0);
+  expect(server.sorts).toHaveLength(1);
 });

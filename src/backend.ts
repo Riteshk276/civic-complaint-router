@@ -4,6 +4,7 @@ import type { Action } from './domain/handover';
 import { readSide } from './demo-side';
 import type { CitizenSummary, CitizenView, Desk, DeskView, PublicView } from './domain/side-views';
 import type { ReportClues } from './domain/ownership';
+import type { IntakeConfirmation } from './report-intake';
 import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
 import { DemoError, responseData, waitForSaves } from './requests';
 
@@ -15,6 +16,7 @@ export type ConfirmedReport = ReportClues & {
   pin: Pin | null;
   pinConfirmed: boolean;
   photoPath?: string;
+  intake?: IntakeConfirmation;
 };
 
 const url = import.meta.env.VITE_SUPABASE_URL;

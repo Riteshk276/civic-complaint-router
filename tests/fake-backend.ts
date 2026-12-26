@@ -1,3 +1,4 @@
+import { prepareReportIntake } from '../src/report-intake';
 import type { Page } from '@playwright/test';
 import fixtures from '../data/seed-projects.json' with { type: 'json' };
 import type { ConfirmedReport } from '../src/backend';
@@ -110,13 +111,17 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
           server.creates++;
           const report = input.report as ConfirmedReport;
           server.submittedReports.push(report);
-          const { coverage, ward } = locate(report.pin, report.pinConfirmed);
-          const { text, pin, photoPath, pinConfirmed, ...clues } = report;
-          void pinConfirmed;
+          const { text, pin, photoPath, pinConfirmed, intake: confirmation, ...clues } = report;
+          const { coverage, ward } = locate(pin, pinConfirmed);
           const answers = { ...clues, coverage };
+          const prepared = confirmation && prepareReportIntake(text, answers, confirmation, pinConfirmed, !!photoPath);
+          if (prepared?.error) return send({ error: prepared.error }, 400);
+          const intake = prepared?.decision;
+          if (intake?.kind === 'linked') answers.problem_type = intake.parts[0].type;
+          if (intake?.kind === 'inspect') answers.problem_type = 'something_else';
           const id = '20000000-0000-0000-0000-000000000001';
           const road = ward ?? 'Demo report location';
-          const history = createProject({ id, road, ward, report: answers }, input.day);
+          const history = createProject({ id, road, ward, report: answers, intake }, input.day);
           projects.set(id, {
             id, seed_key: null, history, share_token: null, public_location: roundPin(pin),
             report: { private_text: text, exact_pin: pin, photo_path: photoPath ?? null, answers },

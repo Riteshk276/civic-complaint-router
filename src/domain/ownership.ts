@@ -12,6 +12,13 @@ export interface ReportClues {
   rulesVersion?: 2;
   legacyOwnership?: boolean;
   under_cover?: unknown;
+  water_place?: unknown;
+  outlet?: unknown;
+  connected_parts?: unknown;
+  road_opened?: unknown;
+  waste_kind?: unknown;
+  rain?: unknown;
+  still_there?: unknown;
   low_pressure?: unknown;
   problem_type?: unknown;
   area?: unknown;

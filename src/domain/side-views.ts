@@ -1,5 +1,5 @@
 import { applyAction, projectState, publicProject, type Action, type ProjectHistory } from './handover.ts';
-import { findAgency, staffById, toAgency, toRoadType, type ReportClues } from './ownership.ts';
+import { findAgency, staffById, toAgency, toRoadType, type OwnershipResult, type ReportClues } from './ownership.ts';
 import { reportWords } from '../report-sort.ts';
 
 export const deskActors = { mcd: 'MCD', djb: 'DJB', pwd: 'PWD', inspector: 'Inspector' } as const;
@@ -30,6 +30,8 @@ function reportAnswers(clues: ReportClues): ReportClues {
   return {
     problem_type: answer(clues.problem_type), coverage: answer(clues.coverage), area: answer(clues.area),
     road_type: answer(clues.road_type), cover_shape: answer(clues.cover_shape),
+    under_cover: answer(clues.under_cover), low_pressure: clues.low_pressure === true || undefined,
+    outlet: answer(clues.outlet), connected_parts: answer(clues.connected_parts),
     cleaned_by: answer(clues.cleaned_by), water_source: answer(clues.water_source), sign_agency: answer(clues.sign_agency),
     asset_id: answer(clues.asset_id), asset_owner: answer(clues.asset_owner), conflicting_owner: answer(clues.conflicting_owner),
     road_owner: answer(clues.road_owner), digging_agency: answer(clues.digging_agency), restoration: answer(clues.restoration),
@@ -98,7 +100,7 @@ function allowedActions(history: ProjectHistory, job: Job, day: string, desk: De
     id, type, actor: deskActors[desk], jobId: job.id,
     roadType: type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck) ? 'colony' : undefined,
     correctedType: type === 'record_site' || (type === 'start' && job.status === 'accepted' && (!job.dependsOn.length || linked))
-      ? job.problemType : undefined,
+      ? (job.problemType === 'something_else' ? 'sewer' : job.problemType) : undefined,
     wholeFixed: type === 'pass' && job.wholeCheckNeeded ? true : undefined,
     reason: 'Preview', proof: { note: 'Preview', photo: 'Preview', checklist: ['Preview'], roadDug: job.roadDigAnswerNeeded ? false : undefined },
   }, day).ok);
@@ -118,9 +120,11 @@ function confirmedFacts(history: ProjectHistory, job: Job, clues: ReportClues) {
       }
     }
   }
-  const water = answer(clues.follow_up?.water_source ?? clues.water_source);
+  const water = answer(clues.follow_up?.water_source ?? clues.under_cover ?? clues.water_source);
+  const outlet = answer(clues.outlet);
   const shape = answer(clues.cover_shape);
   return { roadType, cleaner, sign,
+    outlet: outlet && ['side', 'middle', 'both'].includes(outlet) ? outlet : undefined,
     waterSource: water && ['rainwater', 'sewage', 'pipe'].includes(water) ? water : undefined,
     coverShape: shape && ['round', 'square', 'rectangular'].includes(shape) ? shape : undefined };
 }
@@ -176,10 +180,16 @@ function jobEvidence(history: ProjectHistory, job: Job, desk: Desk) {
   };
 }
 
-function routeFromHistory(history: ProjectHistory, answers: ReportClues) {
+function routeFromHistory(history: ProjectHistory, answers: ReportClues): OwnershipResult {
   const created = history[0];
   const details = created?.type === 'created' ? created.details : undefined;
-  return findAgency({ ...answers, rulesVersion: details?.rulesVersion, legacyOwnership: !details?.sortingKnowledge });
+  const routing = findAgency({ ...answers, rulesVersion: details?.rulesVersion, legacyOwnership: !details?.sortingKnowledge });
+  if (details?.intakeMode === 'inspect' && history.some(event => event.type === 'site_check' && !event.finding)
+    && !history.some(event => event.type === 'site_routed')) return {
+    ...routing, agencies: [], confidence: 'Unsure', rules: [], nextQuestion: null, disposition: 'site_check',
+    reason: 'The Inspector needs to confirm what is present at the site.',
+  };
+  return routing;
 }
 
 function routingReason(history: ProjectHistory, job: Job, answers: ReportClues) {
