@@ -107,3 +107,21 @@ describe('practice sorting', () => {
       .toBe('dirty_tap_water');
   });
 });
+
+it.each([
+  ['Street light is not working', 'street_light'],
+  ['Pothole not repaired since last year', 'road_damage'],
+  ['गड्ढा नहीं भरा गया', 'road_damage'],
+  ['Road was not repaired after digging', 'road_dug'],
+  ['There is no manhole cover', 'cover'],
+  ['The bins have not been emptied for days', 'garbage'],
+  ['Sewer is not overflowing but there is a pothole', 'road_damage'],
+  ['The old pothole was fixed, now garbage is lying there', 'garbage'],
+  ['The old pothole has been repaired now garbage is lying there', 'garbage'],
+  ['The sewer is fine but garbage is not collected', 'garbage'],
+  ['The drain is not blocked', undefined],
+  ['Kachra nahi hai, naali band hai', 'storm_drain'],
+  ['Pehle gadda tha, ab theek hai', undefined],
+])('practice: %s', (words, type) => {
+  expect(suggestTypes(words).map(item => item.id)).toEqual(type ? [type] : []);
+});

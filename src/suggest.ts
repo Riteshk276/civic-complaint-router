@@ -19,19 +19,47 @@ export function reportsLowPressure(text: string) {
   return knowledge.lowPressureWords.some(phrase => wordIndex(words, phrase) >= 0);
 }
 
-const contrast = new RegExp('(?<![\\p{L}\\p{M}])(?:' + knowledge.inactive.contrast.join('|') + ')(?![\\p{L}\\p{M}])', 'u');
+function boundaries(phrases: readonly string[]) {
+  return new RegExp('(?<![\\p{L}\\p{M}])(?:' + phrases.join('|') + ')(?![\\p{L}\\p{M}])', 'u');
+}
+
+const contrast = boundaries(knowledge.inactive.contrast);
+const change = boundaries(knowledge.inactive.change);
 const inactive = [...knowledge.inactive.resolved, ...knowledge.inactive.past];
+const negators = new Set(knowledge.inactive.negators);
 
 function denied(clause: string, phrase: string, at: number) {
-  const before = clause.slice(0, at).split(' ').filter(Boolean).slice(-3).join(' ');
-  const after = clause.slice(at + normalize(phrase).length).trim();
-  return knowledge.inactive.negators.some(word => wordIndex(before, word) >= 0
-    || after === word || (word !== 'no' && after.startsWith(word + ' ')));
+  const tokens = clause.split(' ');
+  const start = clause.slice(0, at).split(' ').filter(Boolean).length;
+  const count = normalize(phrase).split(' ').length;
+  // A phrase that explicitly describes a missing part or an undone task is actionable.
+  if (normalize(phrase).split(' ').some(word => negators.has(word))) return false;
+  const from = Math.max(0, start - 3);
+  const to = Math.min(tokens.length, start + count + 3);
+  for (let index = from; index < to; index++) {
+    const word = tokens[index];
+    if (!negators.has(word) || (word === 'no' && index >= start + count)) continue;
+    const pending = knowledge.inactive.pendingActions.includes(tokens[index + 1])
+      || (['yet', 'been', 'abhi', 'अभी'].includes(tokens[index + 1]) && knowledge.inactive.pendingActions.includes(tokens[index + 2]));
+    if (!pending) return true;
+  }
+  return false;
+}
+
+function reportClauses(text: string) {
+  return text.normalize('NFKC').toLowerCase().split(/[.!?।,;\n]+/u)
+    .flatMap(clause => clause.split(contrast))
+    .flatMap(clause => {
+      const transition = change.exec(clause);
+      if (!transition) return [clause];
+      const earlier = clause.slice(0, transition.index);
+      return inactive.some(phrase => wordIndex(normalize(earlier), phrase) >= 0)
+        ? [earlier, clause.slice(transition.index + transition[0].length)] : [clause];
+    }).map(normalize).filter(Boolean);
 }
 
 export function suggestTypes(text: string, clues: Partial<Record<keyof typeof knowledge.clues, unknown>> = {}) {
-  const clauses = text.normalize('NFKC').toLowerCase().split(/[.!?।,;\n]+/u)
-    .flatMap(clause => clause.split(contrast)).map(normalize).filter(Boolean);
+  const clauses = reportClauses(text);
   const matches = knowledge.situations.flatMap(situation => {
     if (situation.when && !Object.entries(situation.when).every(([key, value]) =>
       clues[key as keyof typeof knowledge.clues] === value)) return [];
