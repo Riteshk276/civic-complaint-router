@@ -27,8 +27,12 @@ try {
         const buffer = innerWidth === 360 && document.body.dataset.layout !== 'step' ? 160 : 0;
         if (document.documentElement.scrollWidth > innerWidth) findings.add('Sideways page scroll');
         if (scroll > buffer) findings.add(`Default vertical scroll: ${scroll}px, budget ${buffer}px`);
-        if (document.querySelector('[data-primary]')?.getBoundingClientRect().bottom > innerHeight) {
-          findings.add('Primary action below the first view');
+        const primary = document.querySelector('[data-primary]');
+        const rail = document.querySelector('.rail');
+        const fixedRail = rail && getComputedStyle(rail).position === 'fixed';
+        const visibleBottom = fixedRail ? rail.getBoundingClientRect().top : innerHeight;
+        if (primary?.getBoundingClientRect().bottom > visibleBottom) {
+          findings.add('Primary action below the usable first view');
         }
         for (const job of document.querySelectorAll('[data-job]')) {
           const title = job.querySelector('h1, h2, h3');

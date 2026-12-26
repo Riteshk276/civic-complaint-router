@@ -40,6 +40,8 @@ button, a, summary, textarea { -webkit-tap-highlight-color: transparent; }
 .demo { color: var(--muted); font-size: 14px; font-weight: 650; }
 .utility { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
 .workspace { max-width: 1344px; margin: auto; display: grid; grid-template-columns: 184px minmax(0, 1fr); padding: 0 40px; }
+.welcome { display: block; max-width: 880px; }
+.welcome .main { padding-left: 0; }
 .rail { padding: 36px 20px 24px 0; border-right: 1px solid var(--edge); }
 .role { margin: 0 0 14px 12px; font-weight: 700; }
 .nav { display: grid; gap: 4px; }
@@ -48,6 +50,7 @@ button, a, summary, textarea { -webkit-tap-highlight-color: transparent; }
 .main { min-width: 0; padding: 38px 0 32px 40px; }
 .page-heading { margin-bottom: 24px; }
 .page-heading p { margin-top: 6px; }
+.page-heading .meta { margin: 0 0 4px; }
 .lede { max-width: 60ch; }
 .split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr); gap: 24px; align-items: start; }
 .stack { display: grid; gap: 12px; }
@@ -94,7 +97,6 @@ textarea {
 .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .group { min-width: 0; padding: 12px; border-radius: 16px; background: #ecefeb; }
 .group h2 { display: flex; justify-content: space-between; gap: 4px; padding: 1px 1px 8px; font-size: 16px; }
-.group + .groups { margin-top: 16px; }
 .count { color: var(--muted); font-size: 14px; }
 .card {
   display: block;
@@ -144,27 +146,46 @@ details[open] .less { display: inline; }
 }
 .map-label { align-self: end; justify-self: start; margin: 8px; padding: 3px 7px; border-radius: 4px; background: white; color: var(--ink); font-size: 14px; }
 .map > * { grid-area: 1 / 1; }
-.phone-only { display: none; }
+@media (min-width: 840px) {
+  .card .fields { grid-template-columns: .8fr 1.2fr 1fr; padding-top: 10px; border-top: 1px solid var(--edge); }
+  .job-layout { grid-template-columns: minmax(230px, 1fr) minmax(0, 1.6fr); }
+}
 
 @media (max-width: 839px) {
-  .masthead-inner { padding: 6px 16px; gap: 4px; flex-wrap: wrap; }
-  .brand { width: 118px; }
-  .utility { gap: 0 8px; }
-  .utility .button { padding: 4px; font-size: 14px; }
-  .demo { width: 100%; padding-bottom: 4px; }
+  .masthead-inner {
+    padding: 4px 16px 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 8px;
+  }
+  .brand { width: 124px; grid-column: 1; grid-row: 1; }
+  .utility { display: contents; }
+  .utility .button { grid-column: 2; grid-row: 1 / span 2; padding: 4px; font-size: 14px; }
+  .demo { grid-column: 1; grid-row: 2; }
   .workspace { display: block; padding: 0; }
-  .rail { position: sticky; top: 0; z-index: 2; padding: 0 12px; border: 0; border-bottom: 1px solid var(--edge); background: var(--white); }
+  .rail {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--edge);
+    background: var(--white);
+  }
+  html { scroll-padding-bottom: 64px; }
   .role { display: none; }
   .nav { display: flex; gap: 4px; }
-  .nav a { justify-content: center; padding: 6px 10px; font-size: 14px; }
-  .main { padding: 16px 16px 20px; }
+  .nav a { flex: 1; justify-content: center; padding: 6px; font-size: 14px; }
+  .main, .welcome .main { padding: 16px 16px 20px; }
+  .rail + .main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   h1 { font-size: 28px; }
   .page-heading { margin-bottom: 16px; }
   .split { display: block; }
   .split > :nth-child(2) { margin-top: 12px; }
   .step-aside { display: none; }
   .panel { padding: 12px; border-radius: 12px; }
-  .trail { margin-bottom: 12px; gap: 4px; }
+  .trail { margin-bottom: 12px; gap: 4px; grid-template-columns: .95fr 1.25fr 1fr .8fr; }
   .trail li { padding-top: 4px; }
   .groups { gap: 12px; }
   .group { padding: 6px; border-radius: 12px; }
@@ -173,9 +194,11 @@ details[open] .less { display: inline; }
   .card h3 { font-size: 16px; }
   .fields { gap: 5px; }
   .fields dd { font-size: 14px; }
-  .map { height: 150px; }
+  .map { height: 144px; }
   .actions > [data-primary] { flex: 1; }
   textarea { min-height: 84px; }
+  .job-layout .stack { gap: 8px; }
+  .history li { padding-top: 2px; padding-bottom: 3px; }
 }
 @media (max-width: 359px) {
   .groups { grid-template-columns: minmax(0, 1fr); }
