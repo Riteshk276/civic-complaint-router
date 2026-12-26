@@ -8,6 +8,8 @@ export const instruction = [
   'Mark twoProblems only for two distinct civic problems.',
   'Extract only stated facts using the schema. Distinguish a road named as PWD or colony from a road merely described as big or small. Use under_cover only for what is beneath a cover.',
   'For each fact quote the exact words that establish it. Omit uncertain and conflicting facts. An agency mention or order is not proof of who cleaned a drain or what a sign says.',
+  'For connected_parts, quote a joining phrase and require two named parts. Omit denied connections.',
+  'Keep each detail with the place the complaint gives it; never spread it to another place.',
   'If there are two problems, put one first and include the other type as an alternative when it fits.',
 ].join(' ');
 

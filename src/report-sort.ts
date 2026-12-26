@@ -5,8 +5,7 @@ export const sortDeadlineMs = 11000;
 export const sortReasonCharacters = 120;
 
 export const sortFactLimit = 6;
-const { connected_parts: _connected, ...factValues } = knowledge.clues;
-export { factValues };
+export const factValues = knowledge.clues;
 
 type FactKind = keyof typeof factValues;
 export type ReportFact = { kind: FactKind; value: string; quote: string };
@@ -106,6 +105,30 @@ function supportsFact({ kind, value, quote }: ReportFact) {
   return true;
 }
 
+const connectionWord = /\b(?:joined|connected|linked|both full|juda|jude|dono)\b|जुड़ा|जुड़े|दोनों/iu;
+const deniedConnection = /\b(?:not|never|no|nahi|nahin|nhi|aren['’]t|isn['’]t|weren['’]t|separate|unrelated|alag)\b|नहीं|नही|अलग/iu;
+const sideOutlet = /\b(?:side (?:drain|cover)|(?:drain|cover) (?:at|on) the side|kinare)\b|किनारे/iu;
+const middleOutlet = /\b(?:middle (?:cover|drain)|(?:cover|manhole) in the middle|beech)\b|बीच/iu;
+const namedParts = [
+  /\b(?:sewer|sewers|sewage|gutter|gatar)\b|सीवर|सीवेज|गटर/iu,
+  /\b(?:drain|drains|nala|nali|naala|naali)\b|नाली|नाला/iu,
+  coverWord,
+  roadWord,
+  /\b(?:water pipe|supply line|pipe|pipeline|paip)\b|पाइप/iu,
+  /\b(?:garbage|debris|kachra|rubble)\b|कचरा|मलबा/iu,
+];
+
+export function hasConnectedParts(text: string, quote = text) {
+  if (!connectionWord.test(quote) || !text.includes(quote)) return false;
+  // Check the containing clause as well so a clipped quote cannot hide a denial.
+  const local = text.split(/[.!?।;\n]/u).filter(clause => clause.includes(quote));
+  if (deniedConnection.test(quote) || (local.length > 0 && local.every(clause => deniedConnection.test(clause)))) return false;
+  if (sideOutlet.test(text) && middleOutlet.test(text)) return true;
+  // A sewer pipe is one part, and a drain cover is one part.
+  const separate = text.replace(/\bsewer pipes?\b/giu, 'sewer').replace(/\bdrain covers?\b/giu, 'cover');
+  return namedParts.filter(pattern => pattern.test(separate)).length >= 2;
+}
+
 function groundedFacts(raw: unknown[], text: string): ReportFact[] {
   const facts = new Map<FactKind, ReportFact>();
   const disputed = new Set<FactKind>();
@@ -118,7 +141,7 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
     const allowed: readonly string[] = factValues[kind as FactKind];
     if (!allowed.includes(value)) continue;
     const fact = { kind, value, quote } as ReportFact;
-    if (!supportsFact(fact)) continue;
+    if (fact.kind === 'connected_parts' ? !hasConnectedParts(text, quote) : !supportsFact(fact)) continue;
     const previous = facts.get(fact.kind);
     if (previous && previous.value !== fact.value) disputed.add(fact.kind);
     if (!previous) facts.set(fact.kind, fact);

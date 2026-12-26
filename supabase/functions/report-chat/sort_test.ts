@@ -346,3 +346,23 @@ Deno.test('practice clues require supporting words, even when the quote is exact
     }
   }
 });
+
+
+Deno.test('practice connected parts require a joining quote, two parts and no denial', () => {
+  const cases = [
+    ['The side drain and the middle cover are both full.', 'both full', true],
+    ['The road and leaking pipe are joined at the corner.', 'joined', true],
+    ['Side drain aur middle cover dono bhare hain.', 'dono', true],
+    ['नाली और सड़क जुड़े हैं।', 'जुड़े', true],
+    ['The side drain and middle cover are not connected.', 'connected', false],
+    ['The road and the sewer are unrelated, not joined.', 'joined', false],
+    ['The side drain is full. The middle cover is loose.', 'full', false],
+    ['The sewer pipe is connected.', 'connected', false],
+    ['The drain cover is linked.', 'linked', false],
+    ['The road and leaking pipe are joined.', 'linked', false],
+  ] as const;
+  for (const [words, quote, connected] of cases) {
+    const parsed = readReportSuggestion({ ...english, facts: [{ kind: 'connected_parts', value: 'yes', quote }] }, words);
+    equal(parsed?.facts.length, connected ? 1 : 0, words);
+  }
+});
