@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
-import { reportWords } from '../../../src/report-sort.ts';
+import { readReportSuggestion, reportWords } from '../../../src/report-sort.ts';
 import { RequestError } from '../_shared/http.ts';
 import { handleReportChat } from './handler.ts';
 
@@ -307,4 +307,42 @@ Deno.test('Gemini receives only cleaned report words with stateless structured s
     },
   });
   deepStrictEqual(await response.json(), english);
+});
+
+
+Deno.test('practice extraction preserves six supported exact quotes and rejects a seventh', () => {
+  const facts = [
+    { kind: 'water_source', value: 'sewage', quote: 'sewage near the gate' },
+    { kind: 'water_place', value: 'tap', quote: 'water from the tap' },
+    { kind: 'outlet', value: 'side', quote: 'drain at the side' },
+    { kind: 'under_cover', value: 'sewage', quote: 'sewage under the cover' },
+    { kind: 'cover_shape', value: 'square', quote: 'square lid' },
+    { kind: 'road_type', value: 'main_road', quote: 'big main road' },
+  ];
+  const text = facts.map(fact => fact.quote).join('. ');
+  const response = { ...english, type: 'dirty_tap_water', alternatives: ['water_bill_meter'], facts };
+  deepStrictEqual(readReportSuggestion(response, text)?.facts, facts);
+  equal(readReportSuggestion({ ...response, facts: [...facts, facts[0]] }, text), null);
+  deepStrictEqual(readReportSuggestion(response, text.replace('square lid', 'round lid'))?.facts,
+    facts.filter(fact => fact.kind !== 'cover_shape'));
+});
+
+Deno.test('practice clues require supporting words, even when the quote is exact', () => {
+  const cases = [
+    ['water_place', 'inside the house', 'water inside our house', 'water inside a pipe'],
+    ['road_type', 'inner_road', 'small lane', 'the lane'],
+    ['road_opened', 'dug', 'the road was dug', 'a garden was dug'],
+    ['road_opened', 'broke by itself', 'the road broke by itself', 'the road was dug'],
+    ['waste_kind', 'building', 'construction rubble', 'an empty tap'],
+    ['rain', 'recent', 'it rained recently', 'it might rain'],
+    ['rain', 'none', 'no recent rain', 'rainwater is flowing'],
+    ['still_there', 'no', 'pothole was repaired', 'pothole was not repaired'],
+    ['outlet', 'both', 'both side drain and middle cover', 'both the pipes are full'],
+    ['under_cover', 'rainwater', 'rainwater below the lid', 'rainwater near the lid'],
+  ];
+  for (const [kind, value, yes, no] of cases) {
+    for (const [quote, count] of [[yes, 1], [no, 0]] as const) {
+      equal(readReportSuggestion({ ...english, facts: [{ kind, value, quote }] }, quote)?.facts.length, count, quote);
+    }
+  }
 });
