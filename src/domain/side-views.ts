@@ -59,7 +59,7 @@ export function buildCitizenView(project: ProjectSource, day: string) {
   return {
     id: project.id, sample: project.seed_key, timeline, shareToken: project.share_token,
     report: report && { text: report.private_text, pin: point(report.exact_pin), photo: report.photo_path, answers },
-    routing: answers && findAgency({ ...answers, rulesVersion: project.history[0]?.type === 'created' ? project.history[0].details.rulesVersion : undefined }),
+    routing: answers && routeFromHistory(project.history, answers),
     passedProof: state.jobs.flatMap(job => job.status === 'done' && job.proof
       ? [{ jobId: job.id, kind: job.kind, photo: job.proof.photo, checklist: [...job.proof.checklist] }] : []),
   };
@@ -176,14 +176,19 @@ function jobEvidence(history: ProjectHistory, job: Job, desk: Desk) {
   };
 }
 
+function routeFromHistory(history: ProjectHistory, answers: ReportClues) {
+  const created = history[0];
+  const details = created?.type === 'created' ? created.details : undefined;
+  return findAgency({ ...answers, rulesVersion: details?.rulesVersion, legacyOwnership: !details?.sortingKnowledge });
+}
+
 function routingReason(history: ProjectHistory, job: Job, answers: ReportClues) {
   const route = [...history].reverse().find(event => 'jobId' in event && event.jobId === job.id
     && ['site_routed', 'site_corrected', 'transferred', 'inspection_resolved'].includes(event.type));
   if (route) return 'Fixed rules used the problem recorded at the site.';
   if (job.dependsOn.length && job.kind === 'road rebuilding') return 'The road needs rebuilding after the utility repair.';
   if (job.dependsOn.length) return 'This job follows the earlier work on this project.';
-  const created = history[0];
-  return findAgency({ ...answers, rulesVersion: created?.type === 'created' ? created.details.rulesVersion : undefined }).reason;
+  return routeFromHistory(history, answers).reason;
 }
 
 function earlierFindings(history: ProjectHistory) {

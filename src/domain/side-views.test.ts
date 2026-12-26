@@ -1,7 +1,8 @@
+import legacyPractice from './side-views.legacy-practice.json';
 import { describe, expect, it } from 'vitest';
 import { applyAction, createProject, type Action, type ProjectHistory } from './handover';
 import { pickStaff } from './ownership';
-import { buildCitizenView, buildDeskViews, buildPublicView, canAddressAction, type ProjectSource } from './side-views';
+import { buildCitizenView, buildDeskViews, buildPublicView, canAddressAction, deskActors, type Desk, type ProjectSource } from './side-views';
 
 const day = '2026-12-24';
 const id = '10000000-0000-0000-0000-000000000001';
@@ -157,4 +158,15 @@ it('shares earlier findings only with the active desk and open Inspector check',
   ]);
   expectFields(buildPublicView(f.view(), day));
   expect(JSON.stringify(buildPublicView(f.view(), day))).not.toContain('sample-site');
+});
+
+
+// Captured from the corrected main at c700e548f9fe40c27b528d00679be0250064abba.
+it.each(legacyPractice)('replays the full legacy $project.id views from main', ({ project, citizen, desks }) => {
+  const source = project as unknown as ProjectSource;
+  const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
+  expect(plain(buildCitizenView(source, day))).toEqual(citizen);
+  for (const desk of Object.keys(deskActors) as Desk[]) {
+    expect(plain(buildDeskViews(source, day, desk))).toEqual(desks[desk]);
+  }
 });
