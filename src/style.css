@@ -23,15 +23,10 @@ a { color: var(--accent); text-underline-offset: .18em; }
 main { padding-top: 1.4rem; padding-bottom: 6rem; }
 .brand { display: inline-block; color: var(--ink); font-weight: 750; text-decoration: none; font-size: 1.13rem; }
 .demo-label { font-size: .82rem; font-weight: 650; color: var(--accent); }
-.demo-tools { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; }
-.demo-tools label { flex: 1 0 7rem; }
-.demo-tools button { flex: 0 0 auto; }
-.demo-tools + p { margin: .55rem 0 0; }
 .demo-row { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
 .demo-row p { margin: 0; }
 .role-picker { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .role-picker select { width: auto; }
-.demo-settings > summary { min-height: 36px; padding-block: .25rem; color: var(--accent); font-size: .85rem; }
 .frame-inner { padding-block: .65rem .3rem; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
@@ -48,6 +43,11 @@ button, .button {
   color: white; background: var(--accent); font-weight: 650; text-decoration: none; cursor: pointer;
 }
 button:disabled { opacity: .65; cursor: default; }
+.demo-footer { margin-top: 1rem; }
+.reset-demo-link {
+  border: 0; padding: 0 .15rem; color: var(--accent); background: transparent;
+  font-size: .82rem; font-weight: 500; text-decoration: underline;
+}
 .quiet { color: var(--accent); background: var(--paper); border-color: var(--border); }
 .bottom-menu {
   z-index: 500; position: fixed; inset: auto 0 0; background: var(--paper);

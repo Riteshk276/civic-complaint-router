@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import cases from '../../evals/cases.json';
 import seeds from '../../data/seed-projects.json';
 import roster from '../../data/demo-staff.json';
-import type { DemoAssetRecord } from './ownership';
+import knowledge from '../../data/sorting-knowledge.json';
+import { findAgency, type DemoAssetRecord } from './ownership';
 import {
   applyAction, createProject, projectState, publicProject, rosterProblems,
   type Action, type ProjectHistory,
@@ -376,7 +377,7 @@ it('requires site proof and routes by the inspector’s facts without an agency 
   expect(draft(initial, { ...action, actor: 'MCD' }).ok).toBe(false);
   const stillOpen = send(initial, action);
   expect(projectState(stillOpen, startDay).jobs[0]).toMatchObject({
-    status: 'site_check', agency: null, missingFact: 'Is the drain on a colony road or a PWD road?',
+    status: 'site_check', agency: null, missingFact: knowledge.questions.find(question => question.id === 'road')?.prompt,
   });
   const routed = send(stillOpen, { ...action, id: 'new-observation', correctedType: 'water_leak' });
   expect(projectState(routed, startDay)).toMatchObject({ problemType: 'water_leak', jobs: [
@@ -456,8 +457,10 @@ it('opens the job matching the confirmed water source and waits for digging proo
 
 it('uses the same agency for the road receipt and the offered job when a sign supplies a different clue', () => {
   const report = { problem_type: 'road_damage', road_type: 'colony', follow_up: { agency: 'PWD' } };
+  const receipt = findAgency({ ...report, rulesVersion: 2 });
+  expect(receipt).toMatchObject({ disposition: 'offer_unconfirmed', agencies: [{ agency: 'MCD' }] });
   expect(projectState(createProject({ id: 'test', road: 'Demo Road', ward: 'Demo Ward A', report }, startDay), startDay)
-    .jobs[0]).toMatchObject({ status: 'offered', agency: 'PWD', ownership: 'not_confirmed' });
+    .jobs[0]).toMatchObject({ status: 'offered', agency: receipt.agencies[0].agency, ownership: 'not_confirmed' });
 });
 
 it('routes silt from a cleaner recorded at the site', () => {

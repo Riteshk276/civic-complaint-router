@@ -3,7 +3,7 @@ import { createContext, useContext, useRef, useState } from 'react';
 import { chooseSide, isDesk } from './demo-side';
 import { resetVisit } from './backend';
 import { RemoteError } from './remote';
-import { advanceDay, dateLabel, readDemoDay, resetDemoDay, writeDemoDay } from './demo-date';
+import { readDemoDay, resetDemoDay } from './demo-date';
 
 type Demo = { day: string; resetVersion: number; resetDay: () => void };
 const DemoContext = createContext<Demo>({ day: '', resetVersion: 0, resetDay: () => {} });
@@ -15,7 +15,6 @@ export function Missing() {
 
 export function Frame() {
   const path = useRouterState({ select: state => state.location.pathname });
-  const shared = path.startsWith('/shared/');
   const citizen = path === '/citizen' || path.startsWith('/citizen/');
   const segment = path.split('/')[2];
   const desk = path.startsWith('/agency/') && segment && isDesk(segment) ? segment : null;
@@ -39,21 +38,16 @@ export function Frame() {
           <p className="demo-label">Demo with made-up data</p>
           {(citizen || desk) && <Link to="/" onClick={() => chooseSide(null)}>Switch side</Link>}
         </div>
-        {!shared ? <details className="demo-settings">
-          <summary>Demo settings</summary>
-          <div className="demo-tools">
-            <label>Demo date <span>{dateLabel(day)}</span><input aria-label="Demo date" type="date" min={day} value={day} onChange={event => {
-              const next = advanceDay(day, event.target.value);
-              writeDemoDay(next);
-              setDay(next);
-            }} /></label>
-            <button type="button" className="quiet" onClick={() => dialog.current?.showModal()}>Reset demo</button>
-          </div>
-          <p className="muted small">Shared links use the real date in Delhi.</p>
-        </details> : <p className="muted small">Shared links use the real date in Delhi.</p>}
+
       </div>
     </header>
-    <main id="main"><Outlet key={resetVersion} /></main>
+    <main id="main">
+      <Outlet key={resetVersion} />
+      {(path === '/' || path === '/citizen/reports' || (desk && path === '/agency/' + desk)) &&
+        <footer className="demo-footer">
+          <button type="button" className="reset-demo-link" onClick={() => dialog.current?.showModal()}>Reset demo</button>
+        </footer>}
+    </main>
     {(citizen || desk) && <nav aria-label="Main menu" className="bottom-menu"><div>
       {desk ? <>
         <Link to="/agency/$desk" params={{ desk }} activeOptions={{ exact: true }}>Desk</Link>

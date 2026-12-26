@@ -146,7 +146,7 @@ function SharePanel({ id, initial, problem }: { id: string; initial: string | nu
   const action = useCommand<{ token: string }>();
   const url = token ? new URL('/shared/' + token, window.location.origin).href : null;
   return <section className="card stack">
-    <div><h2>Share</h2><p>Anyone with the link can read the public timeline. Shared links use the real date in Delhi.</p></div>
+    <div><h2>Share</h2><p>Anyone with the link can read the public timeline.</p></div>
     <RemoteError error={action.error} />
     {token && url ? <>
       <label>Read-only link<input readOnly value={url} onFocus={event => event.target.select()} /></label>

@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
-import { reportWords } from '../../../src/report-sort.ts';
+import { readReportSuggestion, reportWords } from '../../../src/report-sort.ts';
 import { RequestError } from '../_shared/http.ts';
 import { handleReportChat } from './handler.ts';
 
@@ -9,7 +9,7 @@ const visitor = '10000000-0000-0000-0000-000000000099';
 const visit = (body: object, token = 'fixture-token') => new Request('http://local.test/report-chat', {
   method: 'POST',
   headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ aiConsent: true, ...body }),
+  body: JSON.stringify(body),
 });
 const completion = (result: unknown) => Response.json({
   choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(result) } }],
@@ -219,7 +219,7 @@ Deno.test('Gemini first and OpenRouter backup use one reservation and identical 
   for (const failure of ['ok', 'error', '429', 'timeout', 'blocked', 'bad', 'missing'] as const) {
     const sent: string[] = [];
     let reservations = 0;
-    const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+    const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
       ...defaults, providers: undefined, geminiKey: failure === 'missing' ? undefined : 'fake', geminiTimeoutMs: 15,
       reserve: () => { reservations++; return Promise.resolve('reserved'); },
       request: (url, init) => {
@@ -245,20 +245,25 @@ Deno.test('Gemini first and OpenRouter backup use one reservation and identical 
   }
 });
 
-Deno.test('visitor statement is mandatory before reserving or calling either provider', async () => {
+Deno.test('clean report words work without a statement and empty words reserve nothing', async () => {
+  let reservations = 0;
   let calls = 0;
-  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: false }), {
-    ...defaults, geminiKey: 'fake', reserve: () => { calls++; return Promise.resolve('reserved'); },
+  const provider = {
+    ...defaults, providers: 'gemini', geminiKey: 'fake', reserve: () => { reservations++; return Promise.resolve('reserved'); },
     request: () => { calls++; return Promise.resolve(geminiReply(english)); },
-  });
-  equal(await response.json(), null);
-  equal(calls, 0);
+  };
+  const response = await handleReportChat(visit({ text: 'sewer overflow' }), provider);
+  deepStrictEqual(await response.json(), english);
+  const empty = await handleReportChat(visit({ text: ' ' }), provider);
+  equal(await empty.json(), null);
+  equal(reservations, 1);
+  equal(calls, 1);
 });
 
 Deno.test('provider order can be configured and failure logs contain no words', async () => {
   const logs: string[] = [];
   let calls = 0;
-  const response = await handleReportChat(visit({ text: 'sewer overflow', aiConsent: true }), {
+  const response = await handleReportChat(visit({ text: 'sewer overflow' }), {
     ...defaults, geminiKey: 'fake', providers: 'openrouter', log: code => logs.push(code),
     request: (url) => { calls++; ok(String(url).includes('openrouter')); return Promise.resolve(new Response('', { status: 500 })); },
   });
@@ -307,4 +312,62 @@ Deno.test('Gemini receives only cleaned report words with stateless structured s
     },
   });
   deepStrictEqual(await response.json(), english);
+});
+
+
+Deno.test('practice extraction preserves six supported exact quotes and rejects a seventh', () => {
+  const facts = [
+    { kind: 'water_source', value: 'sewage', quote: 'sewage near the gate' },
+    { kind: 'water_place', value: 'tap', quote: 'water from the tap' },
+    { kind: 'outlet', value: 'side', quote: 'drain at the side' },
+    { kind: 'under_cover', value: 'sewage', quote: 'sewage under the cover' },
+    { kind: 'cover_shape', value: 'square', quote: 'square lid' },
+    { kind: 'road_type', value: 'main_road', quote: 'big main road' },
+  ];
+  const text = facts.map(fact => fact.quote).join('. ');
+  const response = { ...english, type: 'dirty_tap_water', alternatives: ['water_bill_meter'], facts };
+  deepStrictEqual(readReportSuggestion(response, text)?.facts, facts);
+  equal(readReportSuggestion({ ...response, facts: [...facts, facts[0]] }, text), null);
+  deepStrictEqual(readReportSuggestion(response, text.replace('square lid', 'round lid'))?.facts,
+    facts.filter(fact => fact.kind !== 'cover_shape'));
+});
+
+Deno.test('practice clues require supporting words, even when the quote is exact', () => {
+  const cases = [
+    ['water_place', 'inside the house', 'water inside our house', 'water inside a pipe'],
+    ['road_type', 'inner_road', 'small lane', 'the lane'],
+    ['road_opened', 'dug', 'the road was dug', 'a garden was dug'],
+    ['road_opened', 'broke by itself', 'the road broke by itself', 'the road was dug'],
+    ['waste_kind', 'building', 'construction rubble', 'an empty tap'],
+    ['rain', 'recent', 'it rained recently', 'it might rain'],
+    ['rain', 'none', 'no recent rain', 'rainwater is flowing'],
+    ['still_there', 'no', 'pothole was repaired', 'pothole was not repaired'],
+    ['outlet', 'both', 'both side drain and middle cover', 'both the pipes are full'],
+    ['under_cover', 'rainwater', 'rainwater below the lid', 'rainwater near the lid'],
+  ];
+  for (const [kind, value, yes, no] of cases) {
+    for (const [quote, count] of [[yes, 1], [no, 0]] as const) {
+      equal(readReportSuggestion({ ...english, facts: [{ kind, value, quote }] }, quote)?.facts.length, count, quote);
+    }
+  }
+});
+
+
+Deno.test('practice connected parts require a joining quote, two parts and no denial', () => {
+  const cases = [
+    ['The side drain and the middle cover are both full.', 'both full', true],
+    ['The road and leaking pipe are joined at the corner.', 'joined', true],
+    ['Side drain aur middle cover dono bhare hain.', 'dono', true],
+    ['नाली और सड़क जुड़े हैं।', 'जुड़े', true],
+    ['The side drain and middle cover are not connected.', 'connected', false],
+    ['The road and the sewer are unrelated, not joined.', 'joined', false],
+    ['The side drain is full. The middle cover is loose.', 'full', false],
+    ['The sewer pipe is connected.', 'connected', false],
+    ['The drain cover is linked.', 'linked', false],
+    ['The road and leaking pipe are joined.', 'linked', false],
+  ] as const;
+  for (const [words, quote, connected] of cases) {
+    const parsed = readReportSuggestion({ ...english, facts: [{ kind: 'connected_parts', value: 'yes', quote }] }, words);
+    equal(parsed?.facts.length, connected ? 1 : 0, words);
+  }
 });

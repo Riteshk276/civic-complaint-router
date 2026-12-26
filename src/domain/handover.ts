@@ -1,22 +1,14 @@
+import type { IntakeDecision } from '../report-intake.ts';
+import knowledge from '../../data/sorting-knowledge.json' with { type: 'json' };
 import {
   findAgency, pickStaff, staffById, subDepartment, toAgency, toRoadType, roadOwnerFromType,
   type Agency, type Confidence, type DemoAssetRecord, type ReportClues, type RoadType, type Ward,
 } from './ownership.ts';
 
-const workNames = {
-  sewer: 'sewer repair',
-  silt: 'silt removal',
-  storm_drain: 'storm drain cleaning',
-  waterlogging: 'waterlogging work',
-  cover: 'cover replacement',
-  water_leak: 'pipe repair',
-  road_damage: 'road rebuilding',
-  road_dug: 'road rebuilding',
-  garbage: 'garbage removal',
-  debris: 'debris removal',
-};
+const workNames = Object.fromEntries(knowledge.types.map(type => [type.id, type.job]));
+const handledTypes = new Set(knowledge.types.map(type => type.id));
 
-export type ProblemType = keyof typeof workNames;
+export type ProblemType = string;
 type Actor = Agency | 'Inspector' | 'Citizen';
 type Restoration = 'road_owner' | 'digging_agency';
 type JobStatus = 'waiting' | 'offered' | 'accepted' | 'in_progress' | 'submitted' | 'sent_back' | 'done' | 'joint_inspection' | 'site_check';
@@ -26,6 +18,7 @@ interface ProjectInput {
   road: string;
   ward: Ward | null;
   report: ReportClues;
+  intake?: IntakeDecision;
   roadOwner?: Agency;
   diggingAgency?: Agency;
   restoration?: Restoration;
@@ -34,6 +27,9 @@ interface ProjectInput {
 
 interface ProjectDetails {
   rulesVersion?: 2;
+  sortingKnowledge?: true;
+  intakeMode?: IntakeDecision['kind'];
+  reportedSign?: Agency;
   id: string;
   roadType?: RoadType;
   siteFindingRequired?: boolean;
@@ -163,12 +159,13 @@ function dueAfter(day: string): string {
 }
 
 export function isProblemType(type: unknown): type is ProblemType {
-  return typeof type === 'string' && Object.hasOwn(workNames, type);
+  return typeof type === 'string' && handledTypes.has(type);
 }
 
 const roadParts = new Set<ProblemType>(['road_damage', 'road_dug']);
 export const suggestedPartOrder: readonly ProblemType[] = [
-  'sewer', 'water_leak', 'storm_drain', 'cover', 'waterlogging', 'silt', 'garbage', 'debris', 'road_damage', 'road_dug',
+  'sewer', 'water_leak', 'storm_drain', 'cover', 'waterlogging', 'silt', 'garbage', 'debris',
+  'dirty_tap_water', 'no_water', 'footpath', 'street_light', 'dead_animal', 'dirty_toilet', 'road_damage', 'road_dug',
 ];
 
 function template(details: ProjectDetails, type: ProblemType, agency: Agency | null, firstNumber = 1): JobDefinition[] {
@@ -209,8 +206,11 @@ function offer(job: JobDefinition, ward: Ward | null, day: string, unconfirmed =
 
 export function createProject(input: ProjectInput, day: string, assets?: readonly DemoAssetRecord[]): ProjectHistory {
   if (!Number.isFinite(dayNumber(day))) throw new Error('Invalid project day');
-  const { report, ...settings } = input;
-  const details = { ...settings, rulesVersion: 2 as const, siteFindingRequired: true,
+  const { report, intake, ...settings } = input;
+  const reportedSign = toAgency(report.sign_agency) ?? toAgency(report.follow_up?.agency);
+  const details = { ...settings, rulesVersion: 2 as const, sortingKnowledge: true as const, siteFindingRequired: true,
+    ...(reportedSign ? { reportedSign } : {}),
+    ...(intake && intake.kind !== 'ordinary' ? { intakeMode: intake.kind } : {}),
     roadType: toRoadType(report.follow_up?.road_type) ?? toRoadType(report.road_type) };
   const reading = findAgency({
     ...report, rulesVersion: details.rulesVersion, road_owner: settings.roadOwner ?? report.road_owner,
@@ -218,7 +218,24 @@ export function createProject(input: ProjectInput, day: string, assets?: readonl
   }, assets);
   const agency = reading.agencies[0]?.agency;
   const type = reading.problemType ?? report.problem_type;
-  const problemType = isProblemType(type) ? type : 'something_else';
+  const problemType = isProblemType(type) || reading.disposition === 'not_handled' ? String(type) : 'something_else';
+  if (report.coverage === 'inside' && reading.disposition !== 'outside_coverage' && intake?.kind === 'inspect') {
+    const job = { id: details.id + '-J1', kind: 'site check', problemType: 'something_else', agency: null, dependsOn: [] };
+    return freezeHistory([
+      { type: 'created', day, details, problemType: 'something_else', confidence: 'Unsure', jobs: [job] },
+      { type: 'site_check', day, jobId: job.id, agencies: [], missingFact: 'What problem is present at the site?' },
+    ]);
+  }
+  if (report.coverage === 'inside' && reading.disposition !== 'outside_coverage' && intake?.kind === 'linked') {
+    const jobs = intake.parts.map(({ type, agency }, index) => {
+      const [job] = template(details, type, agency, index + 1);
+      return { ...job, dependsOn: index === 0 ? [] : [details.id + '-J' + index] };
+    });
+    return freezeHistory([
+      { type: 'created', day, details, problemType: jobs[0].problemType, confidence: 'Likely', jobs },
+      offer(jobs[0], details.ward, day),
+    ]);
+  }
   const canOpen = reading.disposition === 'offer' || reading.disposition === 'offer_unconfirmed';
   const canInspect = reading.disposition === 'site_check';
   const jobs = agency && isProblemType(type) && (canOpen || canInspect) ? template(details, type, canInspect ? null : agency) : [];
@@ -403,7 +420,8 @@ function needsOffer(history: ProjectHistory, day: string): ProjectHistory {
 type JobState = ReturnType<typeof projectState>['jobs'][number];
 
 function hasLinkedWork(history: ProjectHistory) {
-  return history.some(event => (event.type === 'site_routed' && event.finding.parts?.length)
+  return history.some(event => (event.type === 'created' && event.details.intakeMode === 'linked')
+    || (event.type === 'site_routed' && event.finding.parts?.length)
     || (event.type === 'passed' && event.remaining) || (event.type === 'reopened' && event.newJob));
 }
 
@@ -419,7 +437,7 @@ function nextJobNumber(history: ProjectHistory) {
 
 function partRoute(type: ProblemType, details: ProjectDetails, action: Action) {
   return findAgency({
-    rulesVersion: 2, problem_type: type, road_type: action.roadType ?? details.roadType,
+    rulesVersion: 2, legacyOwnership: !details.sortingKnowledge, problem_type: type, road_type: action.roadType ?? details.roadType,
     water_source: action.waterSource, cleaned_by: action.cleanedBy, follow_up: {},
   });
 }
@@ -466,7 +484,7 @@ function startWork(history: ProjectHistory, action: Action, job: JobState, stamp
   const finding = { problemType: action.correctedType, roadType: details.roadType, proof: copyProof(action.proof) };
   const clues = { problem_type: finding.problemType, road_type: finding.roadType,
     road_owner: details.roadOwner, digging_agency: details.diggingAgency, restoration: details.restoration };
-  const route = findAgency({ ...clues, rulesVersion: details.rulesVersion, follow_up: {} });
+  const route = findAgency({ ...clues, rulesVersion: details.rulesVersion, legacyOwnership: !details.sortingKnowledge, follow_up: {} });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   const priorCorrection = history.some(previous => previous.type === 'site_corrected' || previous.type === 'transferred'
     || (previous.type === 'site_check' && toAgency(previous.actor)));
@@ -518,7 +536,7 @@ function recordSite(history: ProjectHistory, action: Action, job: JobState, stam
       finding: { ...finding, problemType: definitions[0].problemType, parts: [...action.parts], cleanedBy: action.cleanedBy } };
   }
   const clues = { problem_type: finding.problemType, road_type: roadType ?? (v2 ? state.details.roadType : undefined),
-    cleaned_by: cleanedBy, water_source: finding.waterSource, rulesVersion: state.details.rulesVersion };
+    cleaned_by: cleanedBy, water_source: finding.waterSource, rulesVersion: state.details.rulesVersion, legacyOwnership: !state.details.sortingKnowledge };
   const route = findAgency({ ...clues, follow_up: { agency: signAgency } });
   const agency = route.agencies.length === 1 ? route.agencies[0].agency : null;
   if (v2 && isProblemType(route.problemType)) finding.problemType = route.problemType;

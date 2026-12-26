@@ -116,6 +116,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
       {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
       {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
+      {facts.outlet && <p>Where water comes out · {facts.outlet}</p>}
       {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
       {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
         {' '}<a href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
@@ -186,7 +187,7 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
 }) {
   const { job, facts } = entry;
   const [reason, setReason] = useState('');
-  const [correctedType, setCorrectedType] = useState<string>(job.proposedParts?.length && type === 'record_site' ? 'multiple' : job.problemType);
+  const [correctedType, setCorrectedType] = useState<string>(job.proposedParts?.length && type === 'record_site' ? 'multiple' : job.problemType === 'something_else' ? '' : job.problemType);
   const [parts, setParts] = useState<ProblemType[]>(() => suggestedPartOrder.filter(part => job.proposedParts?.includes(part)));
   const [roadType, setRoadType] = useState<RoadType>();
   const [sign, setSign] = useState('');
@@ -244,7 +245,8 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
       {needsReason && <label>Reason<textarea required maxLength={2000} value={reason}
         onChange={event => setReason(event.target.value)} /></label>}
       {(type === 'start' || type === 'record_site') && <label>What did you find on site?
-          <select value={correctedType} disabled={!job.firstJob && !job.linked} onChange={event => setCorrectedType(event.target.value)}>
+          <select required value={correctedType} disabled={!job.firstJob && !job.linked} onChange={event => setCorrectedType(event.target.value)}>
+            {job.problemType === 'something_else' && <option value="">Choose what you found</option>}
             {job.rulesVersion === 2 && <option value="multiple">More than one part is broken</option>}
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>

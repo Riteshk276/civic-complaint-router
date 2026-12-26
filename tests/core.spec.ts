@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { test, expect, type Page } from '@playwright/test';
+import knowledge from '../data/sorting-knowledge.json' with { type: 'json' };
 import { todayInDelhi } from '../src/demo-date';
 import { fakeBackend, firstProject, shareToken } from './fake-backend';
 
@@ -48,8 +49,8 @@ test('reports at phone width when location permission is refused', async ({ page
   await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill("कूड़ा hasn't been collected");
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByText('Suggested because your report contains “कूड़ा”.')).toBeVisible();
-  await page.getByRole('button', { name: 'Use this type' }).click();
+  await expect(page.getByText('Your report describes garbage not collected.')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   await page.getByRole('button', { name: 'Use my location' }).click();
   await expect(page.getByText(/Your location is unavailable/)).toBeVisible();
   const map = page.getByRole('region', { name: /Pin map/ });
@@ -108,8 +109,8 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
   await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the drain on our colony road.');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
-  await page.getByRole('button', { name: 'Colony road', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await expect(page.getByRole('heading', { name: 'What kind of road is it?' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
@@ -152,7 +153,7 @@ test('DEMO07 stays with the Inspector until the broken pipe is recorded with pro
   await page.goto('/');
   await role(page, 'Inspector');
   const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
-  await expect(card.getByText('Possible agencies · MCD and PWD')).toBeVisible();
+  await expect(card.getByText('Possible agencies · DJB and MCD and PWD')).toBeVisible();
   await card.getByRole('button', { name: 'Record site check' }).click();
   await card.getByLabel('What did you find on site?').selectOption('water_leak');
   await card.getByLabel('What kind of road is it?').selectOption('colony');
@@ -220,7 +221,7 @@ test('locates the device, then submits only the moved and confirmed pin', async 
   await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('garbage beside the fictional crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   const tile = page.waitForRequest(request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 });
   await page.getByRole('button', { name: 'Use my location' }).click();
   const radius = new URL((await tile).url()).pathname;
@@ -248,10 +249,10 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('सफाई के बाद गाद');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
-  const cleaner = 'Who cleaned the sewer or drain?';
+  const cleaner = knowledge.questions.find(question => question.id === 'cleaner')!.prompt;
   await expect(page.getByText(cleaner, { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'DJB', exact: true }).click();
+  await page.getByRole('button', { name: 'Delhi Jal Board', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
   const requestedStreetTiles = page.waitForRequest(
     request => request.url().startsWith('https://tile.openstreetmap.org/16/'), { timeout: 5000 },
   );
@@ -265,29 +266,36 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB' });
 });
 
+const futureDate = '2090-01-01';
+const savedDate = (page: Page) => page.evaluate(() => localStorage.getItem('civic-demo-day'));
+async function setSavedDate(page: Page) {
+  await page.evaluate(day => localStorage.setItem('civic-demo-day', day), futureDate);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Switch side' })).toBeVisible();
+}
+
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
   await fakeBackend(page, { expiredFirstVisit: true });
   await page.goto('/');
   await role(page, 'DJB');
   await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
-  await page.getByText('Demo settings', { exact: true }).click();
-  const date = page.getByLabel('Demo date');
-  const future = '2090-01-01';
-  await date.fill(future);
+  await expect(page.getByText('Demo settings', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Demo date')).toHaveCount(0);
+  await setSavedDate(page);
+  expect(await savedDate(page)).toBe(futureDate);
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await dialog.getByRole('button', { name: 'Start a fresh visit' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(date).toHaveValue(todayInDelhi());
-  await date.fill(future);
+  expect(await savedDate(page)).toBe(todayInDelhi());
+  await setSavedDate(page);
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(date).toHaveValue(todayInDelhi());
+  expect(await savedDate(page)).toBe(todayInDelhi());
   await page.reload();
-  await page.getByText('Demo settings', { exact: true }).click();
-  await expect(date).toHaveValue(todayInDelhi());
+  expect(await savedDate(page)).toBe(todayInDelhi());
 });
 
 test('word matching asks the citizen to choose when two problems fit equally well', async ({ page }) => {
@@ -296,11 +304,11 @@ test('word matching asks the citizen to choose when two problems fit equally wel
   await role(page, 'Citizen');
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Potholes and rubbish by the crossing');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Which problem best fits?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Which should we report first?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use this type' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Damaged road or pothole' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Garbage not collected' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Something else' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Potholes', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'rubbish by the crossing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: "I'm not sure" })).toBeVisible();
   expect(server.creates).toBe(0);
 });
 
@@ -333,35 +341,43 @@ test('wrong side addresses return to entry before requesting any private data', 
 test('switching keeps the demo date and reset works from both sides', async ({ page }) => {
   await fakeBackend(page);
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Reset demo', exact: true })).toBeVisible();
   await role(page, 'Citizen');
-  await page.getByText('Demo settings', { exact: true }).click();
-  await page.getByLabel('Demo date').fill('2090-01-01');
+  await setSavedDate(page);
   for (const side of ['DJB', 'Citizen']) {
     await role(page, side);
-    const settings = page.locator('details.demo-settings');
-    if (!(await settings.evaluate(element => (element as HTMLDetailsElement).open))) {
-      await page.getByText('Demo settings', { exact: true }).click();
-    }
-    await expect(page.getByLabel('Demo date')).toHaveValue('2090-01-01');
+    expect(await savedDate(page)).toBe(futureDate);
     const sewer = demoJob(page, 'sewer repair');
     if (side === 'DJB') {
       await expect(sewer.getByText(/ · Late$/)).toBeVisible();
       await expect(sewer.getByText(/^Escalates to/)).toBeVisible();
       await sewer.getByRole('button', { name: 'Accept', exact: true }).click();
       await expect(sewer.getByRole('button', { name: 'Start work' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('button', { name: 'Reset demo', exact: true })).toHaveCount(0);
+      await page.getByRole('link', { name: 'My reports', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Reset demo', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByLabel('Demo date')).toHaveValue(todayInDelhi());
+    expect(await savedDate(page)).toBe(todayInDelhi());
     if (side === 'DJB') {
       await expect(sewer.getByRole('button', { name: 'Accept', exact: true })).toBeVisible();
       await expect(sewer.getByText(/^Escalation contact/)).toBeVisible();
       await expect(sewer.getByText(/^Escalates to/)).toHaveCount(0);
     }
-    await page.getByLabel('Demo date').fill('2090-01-01');
+    await setSavedDate(page);
   }
+});
+
+test('practice a new visit shows a late sample on today’s real Delhi date', async ({ page }) => {
+  await fakeBackend(page, { historicalSeedDates: true });
+  await page.goto('/');
+  expect(await savedDate(page)).toBeNull();
+  await role(page, 'DJB');
+  await expect(demoJob(page, 'sewer repair').getByText(/ · Late$/)).toBeVisible();
+  expect(await savedDate(page)).toBeNull();
 });
 
 test('entry, citizen and both desk types fit a 360 px phone', async ({ page }) => {
@@ -391,11 +407,11 @@ test('a joined pipe and side drain report reaches Fixed on a 360 px phone', asyn
   const server = await fakeBackend(page);
   await page.goto('/');
   await role(page, 'Citizen');
-  const words = 'Sewage is overflowing through a broken pipe beside the fictional side drain.';
+  const words = 'Sewage is overflowing through a broken pipe beside the fictional side drain on a colony road.';
   await page.getByRole('textbox', { name: 'What is wrong?' }).fill(words);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Use this type' }).click();
-  await page.getByRole('button', { name: 'Colony road', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await expect(page.getByRole('heading', { name: 'What kind of road is it?' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByText('The agency with the job sees your words, photo and pin.')).toBeVisible();
@@ -486,4 +502,67 @@ test('switching immediately after a slow photo save shows the Inspector site che
   await card.getByRole('button', { name: 'Confirm start work' }).click();
   await role(page, 'Inspector');
   await expect(demoJob(page, 'sewer repair').getByRole('button', { name: 'Record site check' })).toBeVisible({ timeout: 10000 });
+});
+
+for (const knownRoad of [true, false]) {
+  test('practice two covers at 360 px with ' + (knownRoad ? 'a confirmed road' : 'an unsure road'), async ({ page }) => {
+    const server = await fakeBackend(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/');
+    await role(page, 'Citizen');
+    await page.getByLabel('What is wrong?').fill('Dirty water is coming out of the side drain and the middle cover.');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByText('Question 1 of up to 3')).toBeVisible();
+    await page.getByRole('button', { name: 'Both', exact: true }).click();
+    await expect(page.getByText('Question 2 of up to 3')).toBeVisible();
+    await page.getByRole('button', { name: knownRoad ? 'There is a PWD board' : "I'm not sure", exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, that is right' }).click();
+    await page.getByRole('button', { name: 'Place the pin myself' }).click();
+    await page.getByRole('button', { name: 'Confirm pin' }).click();
+    if (!knownRoad) {
+      await expect(page.getByRole('button', { name: 'Confirm report' })).toBeDisabled();
+      await page.locator('input[type=file]').setInputFiles('src/assets/sample-proof.png');
+    }
+    await page.getByRole('button', { name: 'Confirm report' }).click();
+    await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
+    expect(server.creates).toBe(1);
+    if (knownRoad) {
+      const url = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
+      const id = url!.split('/').at(-1);
+      const job = (number: number) => page.getByRole('article').filter({ has: page.locator('a[href$="/jobs/' + id + '-J' + number + '"]') });
+      await role(page, 'DJB');
+      await expect(job(1).getByRole('heading', { name: 'sewer repair' })).toBeVisible();
+      await expect(job(1).getByRole('button', { name: 'Accept' })).toBeVisible();
+      await role(page, 'PWD');
+      await expect(job(2).getByRole('heading', { name: 'storm drain cleaning' })).toBeVisible();
+      await expect(job(2).getByRole('button', { name: 'Accept' })).toHaveCount(0);
+    } else {
+      await expect(page.getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
+      await role(page, 'Inspector');
+      await expect(page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'site check', exact: true }) })
+        .getByRole('button', { name: 'Record site check' })).toBeVisible();
+    }
+  });
+}
+
+test('practice two rejected summaries need a pin and a photo before inspection', async ({ page }) => {
+  const server = await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByLabel('What is wrong?').fill('The bins are overflowing by the bend.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'No, that is not it' }).click();
+  await expect(page.getByRole('heading', { name: 'What can you see?' })).toBeVisible();
+  await page.getByRole('button', { name: 'None of these' }).click();
+  await page.getByRole('button', { name: 'No, that is not it' }).click();
+  await page.getByRole('button', { name: 'Continue without a pin' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm report' })).toBeDisabled();
+  expect(server.creates).toBe(0);
+  await page.getByRole('button', { name: 'Edit location' }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.locator('input[type=file]').setInputFiles('src/assets/sample-proof.png');
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
+  expect(server.creates).toBe(1);
 });

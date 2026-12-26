@@ -4,6 +4,7 @@ import type { Action } from './domain/handover';
 import { readSide } from './demo-side';
 import type { CitizenSummary, CitizenView, Desk, DeskView, PublicView } from './domain/side-views';
 import type { ReportClues } from './domain/ownership';
+import type { IntakeConfirmation } from './report-intake';
 import { beforeSortDeadline, readReportSuggestion, reportWords, sortDeadlineMs } from './report-sort';
 import { DemoError, responseData, waitForSaves } from './requests';
 
@@ -15,6 +16,7 @@ export type ConfirmedReport = ReportClues & {
   pin: Pin | null;
   pinConfirmed: boolean;
   photoPath?: string;
+  intake?: IntakeConfirmation;
 };
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -126,15 +128,15 @@ export const backend = {
   project: (id: string, day: string) => view<CitizenView>(day, { projectId: id }),
   desk: (desk: Desk, day: string) => readSide() === desk ? view<DeskView[]>(day) : Promise.resolve(null),
   job: (desk: Desk, id: string, day: string) => readSide() === desk ? view<DeskView>(day, { jobId: id }) : Promise.resolve(null),
-  async sortReport(value: string, aiConsent: boolean) {
+  async sortReport(value: string) {
     const text = reportWords(value);
-    if (!text || !aiConsent) return null;
+    if (!text) return null;
     try {
       await prepareVisit();
       const current = await visit(false);
       const signal = AbortSignal.timeout(sortDeadlineMs + 2000);
       return await beforeSortDeadline(signal, async () =>
-        readReportSuggestion(await send<unknown>('report-chat', current, { text, aiConsent }, signal), text));
+        readReportSuggestion(await send<unknown>('report-chat', current, { text }, signal), text));
     } catch {
       return null;
     }

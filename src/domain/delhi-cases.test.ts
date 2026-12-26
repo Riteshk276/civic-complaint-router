@@ -1,3 +1,4 @@
+import knowledge from '../../data/sorting-knowledge.json';
 import { expect, it } from 'vitest';
 import { applyAction, createProject, projectState, type Action } from './handover';
 import { findAgency, type ReportClues } from './ownership';
@@ -15,14 +16,21 @@ it.each<[string, ReportClues, string, string[]]>([
   ['waterlogging', { water_source: 'pipe' }, 'offer', ['DJB']],
   ['waterlogging', { ...colony, water_source: 'rainwater' }, 'offer', ['MCD']],
   ['waterlogging', { ...pwd, water_source: 'rainwater' }, 'offer', ['PWD']],
-  ['waterlogging', {}, 'site_check', ['MCD', 'PWD']],
+  ['waterlogging', {}, 'site_check', ['DJB', 'MCD', 'PWD']],
+  ['waterlogging', pwd, 'site_check', ['DJB', 'PWD']],
+  ['waterlogging', colony, 'site_check', ['DJB', 'MCD']],
+  ['cover', {}, 'site_check', ['DJB', 'MCD', 'PWD']],
+  ['silt', {}, 'site_check', ['DJB', 'MCD', 'PWD']],
+  ['storm_drain', { sign_agency: 'DJB', ...pwd }, 'offer_unconfirmed', ['PWD']],
+  ['sewer', { sign_agency: 'PWD' }, 'offer_unconfirmed', ['DJB']],
+  ['storm_drain', { sign_agency: 'DJB' }, 'site_check', ['MCD', 'PWD']],
   ['cover', { cover_shape: 'square', water_source: 'sewage' }, 'offer', ['DJB']],
   ['cover', { ...colony, water_source: 'rainwater' }, 'offer', ['MCD']],
   ['cover', { ...pwd, water_source: 'rainwater' }, 'offer', ['PWD']],
   ['cover', pwd, 'site_check', ['DJB', 'PWD']],
   ['water_leak', {}, 'offer', ['DJB']],
-  ['road_damage', colony, 'offer_unconfirmed', ['MCD']],
-  ['road_damage', pwd, 'offer_unconfirmed', ['PWD']],
+  ['road_damage', colony, 'offer', ['MCD']],
+  ['road_damage', pwd, 'offer', ['PWD']],
   ['road_damage', {}, 'site_check', ['MCD', 'PWD']],
   ['road_dug', { ...pwd, restoration: 'digging_agency', digging_agency: 'DJB' }, 'offer', ['PWD']],
   ['silt', { cleaned_by: 'PWD' }, 'offer_unconfirmed', ['PWD']],
@@ -88,7 +96,7 @@ it('uses the Inspector’s order for three linked parts and preserves them after
   expect(projectState(history, day).jobs).toMatchObject([
     { problemType: 'storm_drain', agency: 'PWD', status: 'offered' },
     { problemType: 'sewer', agency: 'DJB', status: 'waiting', dependsOn: ['chain-J1'] },
-    { problemType: 'road_damage', agency: 'PWD', status: 'waiting', dependsOn: ['chain-J2'], ownership: 'not_confirmed' },
+    { problemType: 'road_damage', agency: 'PWD', status: 'waiting', dependsOn: ['chain-J2'], ownership: 'routed' },
   ]);
   take({ type: 'accept', actor: 'PWD' });
   take({ type: 'start', actor: 'PWD', correctedType: 'cover', proof });
@@ -218,4 +226,81 @@ it('assigns the linked silt job when a site check resolves its drain owner', () 
   const details = { ...created.details };
   delete details.rulesVersion;
   expect(projectState([{ ...created, details }, ...events], day).jobs[1].agency).toBe('MCD');
+});
+
+
+it('opens a practice site check with three candidates and no assignment', () => {
+  const history = createProject({
+    id: 'practice', road: 'Fictional Lane', ward: 'Demo Ward A',
+    report: { problem_type: 'waterlogging', coverage: 'inside', follow_up: {} },
+  }, day);
+  expect(projectState(history, day).jobs).toMatchObject([
+    { status: 'site_check', agency: null, inspectionAgencies: ['DJB', 'MCD', 'PWD'] },
+  ]);
+});
+
+
+it.each(knowledge.ownershipRules)('practice rule $id $type $when', rule => {
+  const route = findAgency({ rulesVersion: 2, problem_type: rule.type, coverage: 'inside', follow_up: {}, ...rule.when });
+  expect(route.rules[0]).toMatchObject({ id: rule.id, strength: rule.strength });
+  expect(route.rules[0].sources).toEqual(rule.sources.map(key => knowledge.sources[key as keyof typeof knowledge.sources].url));
+  expect(route.agencies.map(candidate => candidate.agency)).toEqual(rule.agencies);
+  expect(route.confidence).toBe(rule.agencies.length === 1 && rule.strength === 'medium' ? 'Likely' : 'Unsure');
+});
+
+it.each(Object.keys(knowledge.notHandled))('saves practice report for %s without assignment', problem_type => {
+  const report = { problem_type, coverage: 'inside', follow_up: {} };
+  expect(findAgency({ ...report, rulesVersion: 2, sign_agency: 'MCD' })).toMatchObject({
+    disposition: 'not_handled', agencies: [], reason: knowledge.notHandledMessage,
+  });
+  const history = createProject({ id: 'practice', road: 'Fictional Lane', ward: 'Demo Ward A', report }, day);
+  expect(projectState(history, day)).toMatchObject({ problemType: problem_type, jobs: [] });
+});
+
+it('keeps old-version routing after replay', () => {
+  expect(findAgency({ rulesVersion: 2, legacyOwnership: true, problem_type: 'waterlogging', follow_up: {} }))
+    .toMatchObject({ disposition: 'site_check', agencies: [{ agency: 'MCD' }, { agency: 'PWD' }] });
+});
+
+const practiceRoads = ['pwd', 'colony', 'main_road', 'inner_road', undefined];
+const practiceAssetFacts = [
+  { type: 'cover', owner: 'DJB', facts: { water_source: 'sewage' }, site: { waterSource: 'sewage' } },
+  ...(['DJB', 'MCD', 'PWD'] as const).map(owner => ({
+    type: 'silt', owner, facts: { cleaned_by: owner }, site: { cleanedBy: owner },
+  })),
+] as const;
+
+it.each(practiceAssetFacts.flatMap(asset => practiceRoads.map(road => ({ ...asset, road }))))(
+  'practice $type on $road uses asset facts for $owner', ({ type, owner, facts, road, site }) => {
+    const report = { problem_type: type, road_type: road, coverage: 'inside', follow_up: {} };
+    expect(findAgency({ ...report, ...facts, rulesVersion: 2 }).agencies.map(item => item.agency)).toEqual([owner]);
+    const history = createProject({ id: 'practice', road: 'Fictional Lane', ward: 'Demo Ward A', report }, day);
+    const result = applyAction(history, {
+      type: 'record_site', actor: 'Inspector', id: 'practice-finding', jobId: 'practice-J1',
+      correctedType: type, roadType: road === 'pwd' || road === 'colony' ? road : undefined, ...site,
+      proof: { note: 'Fictional site findings', photo: 'sample-placeholder', checklist: ['Observed'] },
+    }, day);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(projectState(result.history, day).jobs).toMatchObject([{ agency: owner, status: 'offered' }]);
+  },
+);
+
+
+it('practice compatible ownership rules always select the most exact condition', () => {
+  for (const rule of knowledge.ownershipRules) {
+    for (const other of knowledge.ownershipRules.filter(candidate => candidate.type === rule.type)) {
+      const keys = Object.keys(rule.when);
+      const otherFacts: Record<string, unknown> = other.when;
+      if (Object.entries(rule.when).some(([key, value]) => key in otherFacts && otherFacts[key] !== value)) continue;
+      const facts = { ...rule.when, ...other.when };
+      const matches = knowledge.ownershipRules.filter(candidate => candidate.type === rule.type
+        && Object.entries(candidate.when).every(([key, value]) => facts[key as keyof typeof facts] === value));
+      const mostConditions = Math.max(keys.length, ...matches.map(candidate => Object.keys(candidate.when).length));
+      const finalists = matches.filter(candidate => Object.keys(candidate.when).length === mostConditions);
+      const expected = finalists.find(candidate => !candidate.when.road_type) ?? finalists[0];
+      const result = findAgency({ problem_type: rule.type, rulesVersion: 2, follow_up: {}, ...facts });
+      expect(result.rules[0].reason).toBe(expected.reason);
+      expect(result.agencies.map(item => item.agency)).toEqual(expected.agencies);
+    }
+  }
 });

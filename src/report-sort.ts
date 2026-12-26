@@ -1,17 +1,14 @@
-import catalog from '../data/problem-types.json' with { type: 'json' };
+import knowledge from '../data/sorting-knowledge.json' with { type: 'json' };
 
-export const sortTypes = catalog.map(problem => problem.id);
+export const sortTypes = [...knowledge.types.map(problem => problem.id), ...Object.keys(knowledge.notHandled)];
 export const sortDeadlineMs = 11000;
 export const sortReasonCharacters = 120;
 
-export const factValues = {
-  road_type: ['colony', 'pwd'],
-  water_source: ['rainwater', 'sewage', 'pipe'],
-  cleaned_by: ['MCD', 'DJB', 'PWD'],
-  sign_agency: ['MCD', 'DJB', 'PWD'],
-} as const;
+export const sortFactLimit = 6;
+export const factValues = knowledge.clues;
+
 type FactKind = keyof typeof factValues;
-type ReportFact = { [Kind in FactKind]: { kind: Kind; value: typeof factValues[Kind][number]; quote: string } }[FactKind];
+export type ReportFact = { kind: FactKind; value: string; quote: string };
 
 export type ReportSuggestion = {
   type: string;
@@ -34,18 +31,104 @@ export function reportWords(value: unknown) {
   return typeof value === 'string' ? Array.from(redact(value)).slice(0, 500).join('') : '';
 }
 
-const agencyWords = {
+const agencyWords: Record<string, RegExp> = {
   MCD: /\bmcd\b|municipal corporation|नगर निगम|एमसीडी/iu,
   DJB: /\bdjb\b|delhi jal board|दिल्ली जल बोर्ड|डीजेबी/iu,
   PWD: /\bpwd\b|public works department|लोक निर्माण विभाग|पीडब्ल्यूडी/iu,
 };
 
+const roadWord = /\b(?:road|street|lane|sadak|gali)\b|सड़क|गली|रोड/iu;
+const coverWord = /\b(?:cover|lid|manhole|dhakkan|dhakan)\b|ढक्कन|मैनहोल/iu;
 const waterSourceWords = {
   rainwater: /\b(?:rain|rainwater|baarish|barish)\b|बारिश|बरसात/iu,
   sewage: /\b(?:sewer|sewage|sewerage|ganda paani|ganda pani)\b|गंदा पानी|सीवर|सीवेज/iu,
   pipe: /\b(?:pipe|pipes|pipeline|supply line)\b|पाइप/iu,
 };
-const instructionOrNegation = /\b(?:send|assign|forward|route|please|should|must|not|never)\b|भेज|नहीं/iu;
+
+const factWords: Partial<Record<FactKind, Record<string, RegExp>>> = {
+  water_source: waterSourceWords,
+  water_place: {
+    road: roadWord,
+    tap: /\b(?:tap|faucet|nal|nalke)\b|नल|टोंटी/iu,
+    'inside the house': /\b(?:inside (?:the |our |my )?(?:house|home)|ghar ke andar)\b|घर के अंदर/iu,
+  },
+  outlet: {
+    side: /\b(?:side|edge|kinare)\b|किनारे|बगल/iu,
+    middle: /\b(?:middle|centre|center|beech)\b|बीच|मध्य/iu,
+    both: /\bboth\b|\bdono\b|दोनों/iu,
+  },
+  under_cover: {
+    sewage: waterSourceWords.sewage,
+    rainwater: /\b(?:rain|rainwater|dry drain|baarish|barish)\b|बारिश|बरसात|बरसाती|सूखी नाली/iu,
+  },
+  cover_shape: { square: /\b(?:square|chaukor|chokor)\b|चौकोर/iu, round: /\b(?:round|circular|gol)\b|गोल/iu },
+  road_type: {
+    pwd: agencyWords.PWD, colony: /\bcolony\b|कॉलोनी|कालोनी/iu,
+    main_road: /\b(?:main road|big road|badi sadak)\b|मुख्य सड़क|बड़ी सड़क/iu,
+    inner_road: /\b(?:inner road|small road|small lane|andar ki gali|choti sadak)\b|अंदर की गली|छोटी सड़क/iu,
+  },
+  road_opened: {
+    dug: /\b(?:dug|excavated|digging|khodi|khoda)\b|खोद|खुदी/iu,
+    'broke by itself': /\b(?:broke (?:on its own|by itself)|gave way|apne aap toot)\b|अपने आप टूट/iu,
+  },
+  waste_kind: {
+    household: /\b(?:household|kitchen|domestic|ghar ka)\b|घर का|घरेलू/iu,
+    building: /\b(?:construction|building|rubble|brick|bricks|malba)\b|निर्माण|मलबा|ईंट/iu,
+    'drain mud': /\b(?:silt|sludge|drain mud|nali ki gaad|naali ki gaad)\b|गाद|नाली की मिट्टी/iu,
+  },
+  rain: {
+    recent: /\b(?:after (?:the )?rain|rained (?:today|recently|last night)|baarish hui|barish hui)\b|बारिश के बाद|बारिश हुई/iu,
+    none: /\b(?:no (?:recent )?rain|has not rained|did not rain|(?:baarish|barish) nahi hui)\b|बारिश नहीं हुई/iu,
+  },
+  still_there: { no: /\b(?:was fixed|has been fixed|was repaired|works fine|is fine|(?:ab )?theek hai|pehle)\b|अब ठीक|ठीक हो गया|पहले/iu },
+};
+
+const instructionWords = /\b(?:send|assign|forward|route|please|should|must)\b|भेज/iu;
+const negationWords = /\b(?:not|never|no|nahi|nahin|nhi)\b|नहीं|नही/iu;
+
+function supportsFact({ kind, value, quote }: ReportFact) {
+  if (instructionWords.test(quote)) return false;
+  if (!(kind === 'rain' && value === 'none') && negationWords.test(quote)) return false;
+  if (kind === 'sign_agency' || kind === 'cleaned_by') {
+    const context = kind === 'sign_agency' ? /\b(?:sign|board|plaque|record)\b|साइन|बोर्ड|रिकॉर्ड/iu
+      : /\b(?:cleaned|desilted|cleaning was done|safai ki)\b|सफाई की|साफ किया|साफ़ किया/iu;
+    return agencyWords[value].test(quote) && context.test(quote.replace(/delhi jal board|दिल्ली जल बोर्ड/giu, ''));
+  }
+  if (!factWords[kind]?.[value]?.test(quote)) return false;
+  if (kind === 'road_type' && value === 'colony' && factWords.road_type!.inner_road.test(quote)) return false;
+  if ((kind === 'road_type' || kind === 'road_opened') && !roadWord.test(quote)) return false;
+  if ((kind === 'under_cover' || kind === 'cover_shape') && !coverWord.test(quote)) return false;
+  if (kind === 'under_cover' && !/\b(?:under|below|beneath|neeche|niche)\b|नीचे/iu.test(quote)) return false;
+  if (kind === 'outlet') {
+    const hasOutlet = /\b(?:drain|cover|manhole|nala|nali|dhakkan)\b|नाला|नाली|मैनहोल|ढक्कन/iu.test(quote);
+    return hasOutlet && (value !== 'both' || (factWords.outlet!.side.test(quote) && factWords.outlet!.middle.test(quote)));
+  }
+  return true;
+}
+
+const connectionWord = /\b(?:joined|connected|linked|both full|juda|jude|dono)\b|जुड़ा|जुड़े|दोनों/iu;
+const deniedConnection = /\b(?:not|never|no|nahi|nahin|nhi|aren['’]t|isn['’]t|weren['’]t|separate|unrelated|alag)\b|नहीं|नही|अलग/iu;
+const sideOutlet = /\b(?:side (?:drain|cover)|(?:drain|cover) (?:at|on) the side|kinare)\b|किनारे/iu;
+const middleOutlet = /\b(?:middle (?:cover|drain)|(?:cover|manhole) in the middle|beech)\b|बीच/iu;
+const namedParts = [
+  /\b(?:sewer|sewers|sewage|gutter|gatar)\b|सीवर|सीवेज|गटर/iu,
+  /\b(?:drain|drains|nala|nali|naala|naali)\b|नाली|नाला/iu,
+  coverWord,
+  roadWord,
+  /\b(?:water pipe|supply line|pipe|pipeline|paip)\b|पाइप/iu,
+  /\b(?:garbage|debris|kachra|rubble)\b|कचरा|मलबा/iu,
+];
+
+export function hasConnectedParts(text: string, quote = text) {
+  if (!connectionWord.test(quote) || !text.includes(quote)) return false;
+  // Check the containing clause as well so a clipped quote cannot hide a denial.
+  const local = text.split(/[.!?।;\n]/u).filter(clause => clause.includes(quote));
+  if (deniedConnection.test(quote) || (local.length > 0 && local.every(clause => deniedConnection.test(clause)))) return false;
+  if (sideOutlet.test(text) && middleOutlet.test(text)) return true;
+  // A sewer pipe is one part, and a drain cover is one part.
+  const separate = text.replace(/\bsewer pipes?\b/giu, 'sewer').replace(/\bdrain covers?\b/giu, 'cover');
+  return namedParts.filter(pattern => pattern.test(separate)).length >= 2;
+}
 
 function groundedFacts(raw: unknown[], text: string): ReportFact[] {
   const facts = new Map<FactKind, ReportFact>();
@@ -58,26 +141,29 @@ function groundedFacts(raw: unknown[], text: string): ReportFact[] {
       || Array.from(quote).length > 160 || !text.includes(quote) || quote !== redact(quote)) continue;
     const allowed: readonly string[] = factValues[kind as FactKind];
     if (!allowed.includes(value)) continue;
-    if (instructionOrNegation.test(quote)) continue;
     const fact = { kind, value, quote } as ReportFact;
-    if (fact.kind === 'water_source' && !waterSourceWords[fact.value].test(quote)) continue;
-    if (fact.kind === 'road_type') {
-      const roadWord = /\b(?:road|street|lane|sadak|gali)\b|सड़क|गली|रोड/iu;
-      const roadOwner = fact.value === 'pwd' ? agencyWords.PWD : /\bcolony\b|कॉलोनी|कालोनी/iu;
-      if (!roadWord.test(quote) || !roadOwner.test(quote)) continue;
-    }
-    if (fact.kind === 'sign_agency' || fact.kind === 'cleaned_by') {
-      if (!agencyWords[fact.value].test(quote)) continue;
-      const context = fact.kind === 'sign_agency' ? /\b(?:sign|board|plaque|record)\b|साइन|बोर्ड|रिकॉर्ड/iu
-        : /\b(?:cleaned|desilted|cleaning was done|safai ki)\b|सफाई की|साफ किया|साफ़ किया/iu;
-      // "Delhi Jal Board" is an agency name; the word Board alone is not a site sign.
-      if (!context.test(quote.replace(/delhi jal board|दिल्ली जल बोर्ड/giu, ''))) continue;
-    }
+    if (fact.kind === 'connected_parts' ? !hasConnectedParts(text, quote) : !supportsFact(fact)) continue;
     const previous = facts.get(fact.kind);
     if (previous && previous.value !== fact.value) disputed.add(fact.kind);
     if (!previous) facts.set(fact.kind, fact);
   }
   return [...facts.values()].filter(fact => !disputed.has(fact.kind));
+}
+
+export function localReportFacts(text: string): ReportFact[] {
+  const facts: ReportFact[] = [];
+  const quotes = text.split(/[.!?।;\n]/u).map(quote => quote.trim()).filter(Boolean);
+  for (const [kind, values] of Object.entries(factValues) as [FactKind, string[]][]) {
+    if (kind === 'connected_parts' || kind === 'still_there') continue;
+    const choices = values.flatMap(value => {
+      const quote = quotes.find(candidate => supportsFact({ kind, value, quote: candidate }));
+      return quote ? [{ kind, value, quote }] : [];
+    });
+    if (kind === 'outlet' && choices.some(fact => fact.value === 'both')) {
+      facts.push(choices.find(fact => fact.value === 'both')!);
+    } else if (choices.length === 1) facts.push(choices[0]);
+  }
+  return facts;
 }
 
 export function readReportSuggestion(value: unknown, text: string): ReportSuggestion | null {
@@ -89,7 +175,7 @@ export function readReportSuggestion(value: unknown, text: string): ReportSugges
     || !Array.isArray(alternatives) || alternatives.length > 3
     || alternatives.some(other => typeof other !== 'string' || other === type || !sortTypes.includes(other))
     || new Set(alternatives).size !== alternatives.length || typeof twoProblems !== 'boolean'
-    || typeof reason !== 'string' || typeof sure !== 'boolean' || !Array.isArray(facts) || facts.length > 4) return null;
+    || typeof reason !== 'string' || typeof sure !== 'boolean' || !Array.isArray(facts) || facts.length > sortFactLimit) return null;
   const sentence = reason.trim();
   const usable = sentence.length > 0 && !(Array.from(sentence).length > sortReasonCharacters || /[\r\n]/.test(sentence)
     || /[.!?।॥！？](?:\s|$)/u.test(sentence.replace(/[.!?।॥！？]+$/u, ''))
