@@ -136,5 +136,12 @@ The 360 px test produced [the Inspector’s linked order](evidence/screenshots/0
 | Step 3 fixed questions and confirmed handovers | 2026-12-27 01:13:20 |
 | Step 4 simpler report screen, demo reset and local checks | 2026-12-27 01:19:16 |
 
-Done: fixes 1–4 and Steps 2–4 are complete on the Stage 3F branch.
-Next: review draft PR #30 and wait for separate instructions for the sealed evaluation.
+| Stage 3F release milestone | Time (IST) |
+| --- | --- |
+| Three regression fixes committed | 2026-12-27 01:38:27–01:39:14 |
+| First release attempt stopped and functions restored | 2026-12-27 01:55 |
+| PR #30 merged | 2026-12-27 02:10:21 |
+| Cloudflare published the merge | By 2026-12-27 02:11:06 |
+| Live entry, samples, cover question and reset checked | By 2026-12-27 02:13 |
+
+Done: Stage 3F is live. The first release attempt stopped because the script incorrectly expected a server call for Confirm pin; the app was right. The sealed evaluation remains separate.
