@@ -158,8 +158,12 @@ The approved **project-action** function was updated with its linked-job summary
 | --- | --- |
 | Started from fast-forwarded main at 4f538e1 | 2026-12-27 11:25 |
 | Partial changes and targeted browser checks | 2026-12-27 11:26 |
-
 | Continuation started from draft head | 2026-12-27 11:32 |
 | Local verification complete | 2026-12-27 11:39 |
+| PR #34 merged | 2026-12-27 11:42:48 |
+| New metadata observed live | 2026-12-27 11:43:50 |
+| Live visit reset and results recorded | 2026-12-27 11:45 |
 
-The three closure routes now show the normal not-found page. A read-only health workflow is prepared; release and live verification remain pending. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.
+The three closure routes now show the normal not-found page. The read-only workflow was released and its first manual run failed with HTTP 403 from the default Python user agent. The live-results PR changes the user agent; local checks pass, while a GitHub-runner result remains unverified. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.
+
+[Stage 5 release results](evidence/05-1-release-results.md) include the health-check failure and live checks that could not be completed.
