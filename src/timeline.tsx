@@ -5,7 +5,7 @@ import { backend, type PublicProject } from './backend';
 import type { CitizenView } from './domain/side-views';
 import { useDemo } from './frame';
 import { departmentLabel, ProjectProgress, ProofView, RepairBridge } from './project-ui';
-import { RemoteError, useCommand, useResource } from './remote';
+import { LoadingState, RemoteError, useCommand, useResource } from './remote';
 import { Routing } from './report';
 import { problemName } from './suggest';
 
@@ -15,16 +15,22 @@ export function Timeline({ id }: { id: string }) {
 
 export function Shared({ token }: { token: string }) {
   const view = useResource(token, () => backend.shared(token));
-  if (view.loading) return <p role="status">Loading shared project…</p>;
-  if (!view.data) return <><h1>Shared project</h1><RemoteError error={view.error} retry={view.reload} fresh={false} /></>;
+  if (view.loading) return <LoadingState>Loading shared project…</LoadingState>;
+  if (!view.data) return <section className="card stack page-state">
+    <h1>Shared project</h1>
+    <RemoteError error={view.error} retry={view.reload} fresh={false} />
+  </section>;
   return <PublicTimeline project={view.data} />;
 }
 
 function PublicTimeline({ project }: { project: PublicProject }) {
-  return <section className="stack">
-    <div><p className="small muted">Public project · Read only</p><h1>{problemName(project.problemType)}</h1><p>{project.road}</p>
+  return <section className="stack public-timeline">
+    <header className="card public-intro">
+      <p className="status-tag">Public project · Read only</p>
+      <h1>{problemName(project.problemType)}</h1>
+      <p>{project.road}</p>
       {project.location && <p className="small muted">Approximate location · {project.location.lat}, {project.location.lon}</p>}
-    </div>
+    </header>
     <ProjectProgress project={project} />
     <RepairBridge jobs={project.jobs} />
     <History project={project} />
@@ -32,13 +38,16 @@ function PublicTimeline({ project }: { project: PublicProject }) {
 }
 
 function ProjectMissing() {
-  return <section><h1>Project not found</h1><p>This project is unavailable in your demo visit.</p><Link to="/citizen/reports">Back to My reports</Link></section>;
+  return <section className="card stack page-state">
+    <h1>Project not found</h1><p>This project is unavailable in your demo visit.</p>
+    <div className="actions"><Link className="button" to="/citizen/reports">Back to My reports</Link></div>
+  </section>;
 }
 
 function PrivateTimeline({ id }: { id: string }) {
   const { day } = useDemo();
   const result = useResource(id + day, () => backend.project(id, day));
-  if (result.loading) return <p role="status">Loading project timeline…</p>;
+  if (result.loading) return <LoadingState>Loading project timeline…</LoadingState>;
   if (result.error) return <RemoteError error={result.error} retry={result.reload} />;
   if (!result.data) return <ProjectMissing />;
   const project = result.data;
@@ -51,6 +60,7 @@ function PrivateTimeline({ id }: { id: string }) {
     {view.status === 'awaiting_citizen' && <CitizenCheck key={id} project={project} day={day} reload={result.reload} />}
     <RepairBridge jobs={view.jobs} />
     <div className="timeline-columns">
+      <History project={view} />
       <div className="stack">
         {view.status !== 'awaiting_citizen' && project.passedProof.length > 0 && <details className="card">
           <summary>Checked work</summary><CheckedProof project={project} />
@@ -69,7 +79,6 @@ function PrivateTimeline({ id }: { id: string }) {
         </details>}
         <SharePanel key={id} id={id} initial={project.shareToken} problem={problemName(view.problemType)} />
       </div>
-      <History project={view} />
     </div>
   </section>;
 }

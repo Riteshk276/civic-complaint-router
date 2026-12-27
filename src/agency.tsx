@@ -10,7 +10,7 @@ import { useDemo } from './frame';
 import { desks, readSide } from './demo-side';
 import { PhotoPicker, usePhotoUpload } from './photos';
 import { currentJobHolder, DeskBridge, JobFacts, jobLabels, ProofView } from './project-ui';
-import { RemoteError, useCommand, useResource } from './remote';
+import { LoadingState, RemoteError, useCommand, useResource } from './remote';
 import { PublicHistory } from './timeline';
 import { problemName, problemTypes } from './suggest';
 
@@ -54,20 +54,24 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
     result.reload();
   }
 
-  if (jobId && completed) return <section className="stack"><h1>Job updated</h1>
-    <p className="notice" role="status">{notice}</p>
-    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+  if (jobId && completed) return <section className="card stack page-state">
+    <h1>Job updated</h1><p className="notice" role="status">{notice}</p>
+    <div className="actions"><Link className="button" to="/agency/$desk" params={{ desk }}>Back to desk</Link></div>
+  </section>;
 
-  if (jobId && entries === null) return <section><h1>Job not found</h1>
-    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+  if (jobId && entries === null) return <section className="card stack page-state">
+    <h1>Job not found</h1><p>This job is unavailable on this desk.</p>
+    <div className="actions"><Link className="button" to="/agency/$desk" params={{ desk }}>Back to desk</Link></div>
+  </section>;
 
   const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
   return <section className="stack">
     {!jobId && <header><p className="small muted">Demo role · {desks[desk]}</p>
       <h1>{desk === 'inspector' ? 'Inspector’s desk' : 'My desk'}</h1></header>}
     {notice && <p className="notice" role="status">{notice}</p>}
-    {result.loading && <p role="status">Loading desk…</p>}
+    {result.loading && <LoadingState>Loading desk…</LoadingState>}
     <RemoteError error={result.error} retry={result.reload} />
+    {entries?.length === 0 && <p className="card muted">This desk has no jobs to show yet.</p>}
     {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
       : <div className="work-groups desk-groups" data-groups>{groups.map(name => {
         const items = entries.filter(({ job }) => group(job, desk) === name);

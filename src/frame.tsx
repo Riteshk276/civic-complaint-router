@@ -11,7 +11,10 @@ const DemoContext = createContext<Demo>({ day: '', resetVersion: 0, resetDay: ()
 export const useDemo = () => useContext(DemoContext);
 
 export function Missing() {
-  return <section><h1>Page not found</h1><Link to="/">Go to CitySetu</Link></section>;
+  return <section className="card stack page-state">
+    <h1>Page not found</h1><p>Go back to the demo to choose a side.</p>
+    <div className="actions"><Link className="button" to="/">Go to CitySetu</Link></div>
+  </section>;
 }
 
 export function Frame() {
@@ -32,6 +35,7 @@ export function Frame() {
   };
   const dialog = useRef<HTMLDialogElement>(null);
   return <DemoContext.Provider value={{ day, resetVersion, resetDay }}>
+    <a href="#main" className="skip-link">Skip to content</a>
     <header className="frame-header">
       <div className="frame-inner">
         <Link to="/" className="brand"><img src={logo} width="1280" height="426" alt="CitySetu" /></Link>
@@ -52,7 +56,7 @@ export function Frame() {
           </>}
         </div>
       </nav>}
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <Outlet key={resetVersion} />
         {(path === '/' || path === '/citizen/reports' || (desk && path === '/agency/' + desk)) &&
           <footer className="demo-footer">

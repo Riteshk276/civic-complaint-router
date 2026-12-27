@@ -57,7 +57,7 @@ export function RemoteError({ error, retry, onFresh = retry, fresh = true }: { e
   const [startError, setStartError] = useState<unknown>();
   if (!error) return null;
   const expired = error instanceof DemoError && error.expired;
-  return <div className="notice error" role="alert">
+  return <div className="notice error remote-error" role="alert">
     <p>{errorMessage(error)}</p>
     {fresh && expired && <button type="button" disabled={starting} onClick={async () => {
       setStarting(true);
@@ -75,4 +75,8 @@ export function RemoteError({ error, retry, onFresh = retry, fresh = true }: { e
     {retry && !expired && <button type="button" className="quiet" onClick={retry}>Try again</button>}
     {startError instanceof Error && <p>{errorMessage(startError)}</p>}
   </div>;
+}
+
+export function LoadingState({ children }: { children: string }) {
+  return <p className="card loading-note" role="status">{children}</p>;
 }
