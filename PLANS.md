@@ -180,3 +180,7 @@ The three closure routes now show the normal not-found page. The read-only workf
 | Full local check results reviewed | 2026-12-27 15:09:09 |
 
 [PR #36](https://github.com/Riteshk276/civic-complaint-router/pull/36) is live. The attached JPEG supplied the icons. **project-action** and **public-data** were updated; the existing event payload supports the closure timestamps. Finished reports suppress stale closure displays without changing history. [Release results](evidence/05-3-road-work-release-results.md) record the walkthrough and checks.
+
+## Stage 7 live test
+
+The [live test record](evidence/results/06-live-test.md) is partial: sorting, a closure and reset were checked; photo-dependent handovers and the remaining requested checks are pending.
