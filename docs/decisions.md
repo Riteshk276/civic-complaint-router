@@ -76,3 +76,7 @@ Release in this order after approval. Deploy the Edge Functions, merge and check
 - The intake asks up to three fixed questions, then asks the citizen to confirm a summary. The server reconstructs the three eligible pairs from the words and answers before opening linked jobs. Other connected reports and unclassified faults go to the Inspector when the pin, photo and words are present.
 
 - Exact facts about the cover or the cleaning crew take precedence over the road clue. Citizen and desk views replay the ownership decision version stored when the project was created.
+
+## 24 December rule change and holdout
+
+The current rule sends a one-job citizen Not fixed back to that crew; a multi-job Not fixed opens an unassigned Inspector site check and preserves finished proof. Road rebuilding goes to the road owner, not the digging agency. Older histories retain their original rules. H12 is a holdout and must not be used for tuning.

@@ -11,16 +11,16 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 5 | Event history and transitions | 4 h | domain implemented | Idempotent server actions enforce role, proof, checks, automatic correction, Inspector site checks and immutable history. |
 | 6 | Timeline, agency desk and citizen confirmation | 3 h | core complete | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
 | 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
-| 8 | AI sorting | 3 h | prepared for review | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
-| 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
-| 10 | Road work data | 1.5 h | draft | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
-| 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
-| 12 | Closures map | 1.5 h | removed | There is no closures page, closures map or GeoJSON export. |
-| 13 | Dig warning | 1.5 h | deferred | A same-road scheduled underground job holds rebuilding and explains why. |
-| 14 | AI follow-up questions and notes | 2 h | deferred | Bounded history-grounded drafts and questions fall back to templates. |
+| 8 | AI sorting | 3 h | live | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
+| 9 | PWA and accessibility | 2 h | partial | Manifest, icons, keyboard map and a session-only text draft exist. Offline shell, install guidance, update prompt and phone screen-reader check are not built or not checked. |
+| 10 | Road work data | 1.5 h | live | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
+| 11 | Repeat report matching | 2 h | not built | Nearby same-type reports offer linking and allow separate reports. |
+| 12 | Closures map | 1.5 h | not built | There is no closures page, closures map or GeoJSON export. |
+| 13 | Dig warning | 1.5 h | not built | A same-road scheduled underground job holds rebuilding and explains why. |
+| 14 | AI follow-up questions and notes | 2 h | not built | Bounded history-grounded drafts and questions fall back to templates. |
 | 15 | Full validation and review | 3 h | planned | Non-holdout checks, eight holdouts, privacy, accessibility and public feed pass and failures are recorded. |
 
-Issues #11–14 are deferred. Start them only if the core app works on the live link by Friday 25 December in the evening. Keep their cases and issues. Fixed questions and templates remain. AI sorting, automatic routing, proof and citizen confirmation remain core.
+Historical Stage 2 cut order: issues #11–14 were deferred. These features are not built. Fixed questions and templates remain. AI sorting, automatic routing, proof and citizen confirmation remain core.
 
 | Due (IST) | Work |
 | --- | --- |
@@ -49,7 +49,7 @@ Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
 
 Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.
 
-Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
+Hosting uses Cloudflare Workers static assets with Supabase as the backend.
 Setup work started at 2026-12-22 17:58:01 IST and local verification ended at 2026-12-22 18:17:27 IST. This includes the pause for dashboard sign-in changes.
 
 Part 0 started 2026-12-22 18:25:25 IST and finished 2026-12-22 18:33:15 IST. Part D started 2026-12-22 18:33:15 IST and local implementation verification ended 2026-12-22 18:38:55 IST. Live verification is awaiting approval.
