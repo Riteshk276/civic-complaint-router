@@ -2,7 +2,7 @@ import legacyPractice from './side-views.legacy-practice.json';
 import { describe, expect, it } from 'vitest';
 import { applyAction, createProject, type Action, type ProjectHistory } from './handover';
 import { pickStaff } from './ownership';
-import { buildCitizenView, buildDeskViews, buildPublicView, canAddressAction, deskActors, type Desk, type ProjectSource } from './side-views';
+import { buildCitizenView, buildDeskViews, buildPublicView, canAddressAction, deskActors, type Desk, type DeskView, type ProjectSource } from './side-views';
 
 const day = '2026-12-24';
 const id = '10000000-0000-0000-0000-000000000001';
@@ -161,12 +161,64 @@ it('shares earlier findings only with the active desk and open Inspector check',
 });
 
 
+function originalFields({ linkedJobs, ...entry }: DeskView) {
+  expectFields(linkedJobs ?? []);
+  return entry;
+}
+
 // Captured from the corrected main at c700e548f9fe40c27b528d00679be0250064abba.
 it.each(legacyPractice)('replays the full legacy $project.id views from main', ({ project, citizen, desks }) => {
   const source = project as unknown as ProjectSource;
   const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
   expect(plain(buildCitizenView(source, day))).toEqual(citizen);
   for (const desk of Object.keys(deskActors) as Desk[]) {
-    expect(plain(buildDeskViews(source, day, desk))).toEqual(desks[desk]);
+    const rows = buildDeskViews(source, day, desk);
+    expect(plain(rows.map(originalFields))).toEqual(desks[desk]);
+    const jobs = buildPublicView(source, day).jobs;
+    for (const { linkedJobs } of rows) {
+      expect(linkedJobs?.map(({ id, kind, agency, status, waitReason }) => {
+        expect(Boolean(waitReason)).toBe(status === 'waiting');
+        return { id, kind, agency, status };
+      })).toEqual(jobs.length > 1 ? jobs.map(({ id, kind, agency, status }) => ({ id, kind, agency, status })) : undefined);
+    }
+  }
+});
+
+function linkedPractice(roadType: 'colony' | 'pwd') {
+  const f = fixture();
+  const project = f.view();
+  const agency = roadType === 'pwd' ? 'PWD' : 'MCD';
+  const report = { problem_type: 'sewer', coverage: 'inside', road_type: roadType };
+  const history = createProject({ id, road: 'Fictional Lane', ward: 'Demo Ward A', report,
+    intake: { kind: 'linked', parts: [{ type: 'sewer', agency: 'DJB' }, { type: 'road_damage', agency }] },
+  }, day);
+  return { ...project, history };
+}
+
+it.each(['colony', 'pwd'] as const)('keeps existing fields for a new linked report on a %s road', road => {
+  const project = linkedPractice(road);
+  const submitted = [
+    { actor: 'DJB', jobId: j1, type: 'accept' },
+    { actor: 'DJB', jobId: j1, type: 'start', correctedType: 'sewer' },
+    { actor: 'DJB', jobId: j1, type: 'submit',
+      proof: { note: privateFields.djbNote, photo: privateFields.djbPhoto, checklist: [privateFields.djbCheck], roadDug: false } },
+  ] as const;
+  let history = project.history;
+  for (const [index, act] of submitted.entries()) {
+    const reply = applyAction(history, { ...act, id: 'linked-' + index }, day);
+    if (!reply.ok) throw new Error(reply.reason);
+    history = reply.history;
+  }
+  for (const desk of Object.keys(deskActors) as Desk[]) {
+    for (const [label, version] of [['before work', project], ['awaiting check', { ...project, history }]] as const) {
+      const rows = buildDeskViews(version, day, desk);
+      expect(rows.map(originalFields)).toMatchSnapshot(desk + ' ' + label);
+      const publicJobs = buildPublicView(version, day).jobs;
+      expect(rows.map(row => row.linkedJobs)).toEqual(rows.map(() => publicJobs.map(({ id, kind, agency, status }) => ({
+        id, kind, agency, status, waitReason: status === 'waiting' ? 'Road rebuilding waits for the earlier repairs and checks.' : null,
+      }))));
+      const opened = rows[0];
+      if (opened) expect(buildDeskViews(version, day, desk, opened.job.id)).toEqual([opened]);
+    }
   }
 });

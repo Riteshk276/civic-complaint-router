@@ -1,6 +1,6 @@
 import knowledge from '../data/sorting-knowledge.json';
 import samples from '../data/seed-projects.json';
-import { departmentLabel } from './project-ui';
+import { departmentLabel, projectProgress, RepairBridge, reportNextStep } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { locate, type Pin } from '../supabase/functions/_shared/location';
@@ -42,7 +42,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
     {routing.disposition !== 'not_handled' && <p>{routing.reason}</p>}
     <ul>{routing.rules.flatMap(rule => rule.sources.length ? rule.sources.map((source, index) =>
       <li key={rule.id + source}>{source.startsWith('https://')
-        ? <a href={source} target="_blank" rel="noreferrer">{rule.sourceDetails?.[index]?.title ?? ('Source for ' + rule.id + (index ? ' (' + (index + 1) + ')' : ''))}</a>
+        ? <a className="target-link" href={source} target="_blank" rel="noreferrer">{rule.sourceDetails?.[index]?.title ?? ('Source for ' + rule.id + (index ? ' (' + (index + 1) + ')' : ''))}</a>
         : source}{rule.strength === 'unverified' && ' · ownership unverified'}</li>)
       : [<li key={rule.id}>{rule.id} · ownership unverified</li>])}</ul>
   </div>;
@@ -173,9 +173,18 @@ export function Report() {
     });
   }
 
-  return <section className="stack">
-    <h1>Report</h1>
-    <div className="stack report-step" ref={step} tabIndex={-1}>
+  const stageIndex = stage === 'text' ? 0 : stage === 'questions' || stage === 'understood' ? 1
+    : stage === 'location' || stage === 'pin' ? 2 : 3;
+  const steps = ['Describe', 'Check details', 'Place pin', 'Review'];
+  const saved = stage === 'result' && receipt ? receipt.view : null;
+
+  return <section className={stageIndex > 0 && !saved ? "stack report-page intake-detail" : "stack report-page"}>
+    <h1>{saved ? 'Report saved' : 'Report'}</h1>
+    {stage !== 'result' && <ol className="report-trail" aria-label="Report steps">
+      {steps.map((label, index) => <li key={label} aria-current={index === stageIndex ? 'step' : undefined}
+        className={index < stageIndex ? 'complete' : undefined}>{label}</li>)}
+    </ol>}
+    <div className={stage === 'result' ? 'stack report-step' : 'stack report-step card'} ref={step} tabIndex={-1}>
       {stage === 'text' && <form className="stack" onSubmit={event => {
         event.preventDefault();
         void continueReport();
@@ -184,10 +193,12 @@ export function Report() {
         <p id="report-hint">Use simple words to explain your problem.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
-        <button type="submit" disabled={!text.trim() || suggesting}>
-          {suggesting ? 'Reading your report…' : 'Continue'}
-        </button>
-        <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
+        <div className="actions">
+          <button type="submit" disabled={!text.trim() || suggesting}>
+            {suggesting ? 'Reading your report…' : 'Continue'}
+          </button>
+          <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
+        </div>
       </form>}
       {questionStep && <QuickQuestion question={questionStep} onBack={goBack} onAnswer={value => {
         setAnswers(previous => ({ ...previous, [questionStep.id]: value }));
@@ -197,11 +208,14 @@ export function Report() {
         <h2>What we understood</h2>
         <p>{sentence}</p>
         {intake.suggestedByAi && <p className="small muted">Suggested by AI</p>}
-        <button type="button" onClick={() => { setSummaryConfirmed(true); setStage('location'); }}>Yes, that is right</button>
-        <button type="button" className="quiet" onClick={rejectSummary}>No, that is not it</button>
-        <button type="button" className="quiet" onClick={goBack}>Back</button>
+        <div className="actions">
+          <button type="button" onClick={() => { setSummaryConfirmed(true); setStage('location'); }}>Yes, that is right</button>
+          <button type="button" className="quiet" onClick={rejectSummary}>No, that is not it</button>
+          <button type="button" className="quiet" onClick={goBack}>Back</button>
+        </div>
       </>}
       {stage === 'location' && <>
+        <LocationPicker initial={pin} onConfirm={locateReport} />
         <details>
           <summary>Known area or asset operator (optional)</summary>
           <label>Known area or asset operator<select value={area} onChange={event => setArea(event.target.value)}>
@@ -209,7 +223,6 @@ export function Report() {
             {areas.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select></label>
         </details>
-        <LocationPicker initial={pin} onConfirm={locateReport} />
         <button type="button" className="quiet" onClick={() => setStage(rejected < 2 ? 'understood' : 'text')}>Back</button>
       </>}
       {stage === 'pin' && <>
@@ -219,7 +232,7 @@ export function Report() {
       </>}
       {stage === 'summary' && <>
         <h2>Confirm your report</h2>
-        <article className="card">
+        <article className="card review-words">
           <p>{intake.words || text}</p>
           <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
           {area && <p>{area}</p>}
@@ -231,7 +244,7 @@ export function Report() {
         {missing.length > 0 && <ul>{missing.map(item => <li key={String(item)}>{item}</li>)}</ul>}
         <RemoteError error={submit.error} />
         <p className="small">The agency with the job sees your words, photo and pin.</p>
-        <button type="button" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
+        <button type="button" className="report-confirm" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
           {submit.busy ? 'Saving…' : 'Confirm report'}
         </button>
         <div className="actions">
@@ -240,11 +253,25 @@ export function Report() {
           <button type="button" className="quiet" disabled={submit.busy || processing} onClick={() => setStage('location')}>Edit location</button>
         </div>
       </>}
-      {stage === 'result' && receipt && <>
-        <h2>Report saved</h2>
-        {receipt.view.routing && <Routing routing={receipt.view.routing} problemType={receipt.view.timeline.problemType}
-          sortedByAi={intake.suggestedByAi} />}
-        <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: receipt.view.id }}>Open project timeline</Link>
+      {saved && receipt && <>
+        <section className="card stack saved-report" aria-label="Report summary">
+          <blockquote>{saved.report?.text || intake.words || text}</blockquote>
+          <dl className="facts saved-facts">
+            <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
+            <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
+          </dl>
+          {saved.routing?.disposition === 'outside_coverage' && <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>}
+          {saved.routing?.disposition === 'not_handled' && <p>{knowledge.notHandledMessage}</p>}
+          {saved.routing?.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
+          <div className="actions">
+            <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: saved.id }}>Open project timeline</Link>
+          </div>
+        </section>
+        <RepairBridge jobs={saved.timeline.jobs} />
+        {saved.routing && <details className="card routing-details">
+          <summary>{saved.routing.disposition.startsWith('offer') ? 'Why this agency?' : 'Routing details'}</summary>
+          <Routing routing={saved.routing} problemType={saved.timeline.problemType} sortedByAi={intake.suggestedByAi} />
+        </details>}
         <button type="button" className="quiet" onClick={() => {
           setText(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
           setSuggestion(null); setPin(null); setAnswers({}); setAnswerHistory([]); setPhoto(null); setArea('');
@@ -252,6 +279,11 @@ export function Report() {
         }}>Make another report</button>
       </>}
     </div>
+    {stage !== 'result' && <aside className="card report-side">
+      <h2>{stage === 'text' ? 'How it works' : 'Your words'}</h2>
+      {stage === 'text' ? <p>Tell us what happened. CitySetu works out who should handle it and shows you what happens next.</p>
+        : <blockquote>{intake.words || text}</blockquote>}
+    </aside>}
   </section>;
 }
 

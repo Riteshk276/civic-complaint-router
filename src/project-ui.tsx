@@ -1,5 +1,6 @@
 import type { PublicProject } from './backend';
 import samplePicture from './assets/sample-proof.png';
+import type { DeskLinkedJob } from './domain/side-views';
 import { dateLabel } from './demo-date';
 
 export const jobLabels: Record<PublicProject['jobs'][number]['status'], string> = {
@@ -10,17 +11,90 @@ export const jobLabels: Record<PublicProject['jobs'][number]['status'], string> 
 
 export const departmentLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-export function JobProgress({ job }: { job: PublicProject['jobs'][number] }) {
+type PublicJob = PublicProject['jobs'][number];
+type JobStatus = PublicJob['status'];
+
+export function currentJobHolder(job: Pick<PublicJob, 'status' | 'agency'>) {
+  if (job.status === 'waiting') return 'Waiting for handover';
+  if (job.status === 'done') return 'Work checked';
+  if (['submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Inspector';
+  return job.agency ?? 'Not assigned';
+}
+
+export function JobFacts({ job, holder }: {
+  job: Pick<PublicJob, 'agency' | 'status' | 'late' | 'dueDay'>; holder?: string;
+}) {
+  return <dl className="facts job-facts">
+    <div><dt>Agency</dt><dd>{job.agency ?? 'Not assigned'}</dd></div>
+    <div><dt>Who has it now</dt><dd>{holder ?? currentJobHolder(job)}</dd></div>
+    <div><dt>Status</dt><dd><span className={job.late ? 'status-tag late' : 'status-tag'}>
+      {jobLabels[job.status]}{job.late && ' · Late'}
+    </span>{job.dueDay && <span className="due small">Due {dateLabel(job.dueDay)}</span>}</dd></div>
+  </dl>;
+}
+
+export function JobProgress({ job }: { job: PublicJob }) {
   return <>
-    <p><strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}{job.dueDay && ' · Due ' + dateLabel(job.dueDay)}</p>
-    {job.agency && <p>{job.agency}{job.ownership === 'not_confirmed' && ' · Ownership unconfirmed'}</p>}
+    <JobFacts job={job} />
+    {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
     {job.inspectionAgencies.length > 0 && job.status === 'joint_inspection' &&
       <p>Joint inspection with {job.inspectionAgencies.join(' and ')}</p>}
-    {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+    {job.status === 'site_check' && job.inspectionAgencies.length > 0 &&
+      <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
     {job.notice && <p>{job.notice}</p>}
-    {job.owner && <p>{departmentLabel(job.owner.subDepartment)} · {job.owner.post}</p>}
+    {job.owner && <p className="small muted">{departmentLabel(job.owner.subDepartment)} · {job.owner.post}</p>}
     {job.escalatedTo && <p>Escalates to {job.escalatedTo.agency} · {job.escalatedTo.post}</p>}
   </>;
+}
+
+export function RepairBridge({ jobs }: { jobs: readonly PublicJob[] }) {
+  if (jobs.length === 0) return null;
+  return <section className="stack repair-bridge" aria-label={jobs.length > 1 ? 'Repair bridge' : 'Jobs'}>
+    <div><h2>{jobs.length > 1 ? 'Repair bridge' : 'Job'}</h2>
+      {jobs.length > 1 && <p className="small muted">One report, linked jobs.</p>}
+    </div>
+    <ol className={jobs.length > 1 ? 'bridge-steps linked' : 'bridge-steps'}>
+      {jobs.map((job, index) => <li className="card" key={job.id}>
+        {jobs.length > 1 && <p className="bridge-step small">Job {index + 1} · {bridgeState(job.status)}</p>}
+        <h3 className="capitalize">{job.kind}</h3>
+        <JobProgress job={job} />
+        {job.status === 'waiting' && <p className="small">{job.kind === 'road rebuilding'
+          ? 'Road rebuilding waits for the earlier repairs and checks.'
+          : 'This job waits for the earlier work to pass its check.'}</p>}
+      </li>)}
+    </ol>
+  </section>;
+}
+
+function bridgeState(status: JobStatus) {
+  if (status === 'done') return 'Checked';
+  if (status === 'waiting') return 'Next';
+  return 'Now';
+}
+
+export function DeskBridge({ jobs, compact = false }: { jobs?: readonly DeskLinkedJob[]; compact?: boolean }) {
+  if (!jobs?.length) return null;
+  return <section className={compact ? 'desk-bridge compact' : 'desk-bridge'} aria-label="Repair bridge">
+    <p className="small bridge-step">Repair bridge</p>
+    <ol>
+      {jobs.map(job => <li key={job.id}>
+        <strong>{bridgeState(job.status)} · {job.agency ?? 'Not assigned'}</strong>
+        <p className="small capitalize">{job.kind}{!compact && ' · ' + (job.status === 'submitted' ? 'Proof check' : jobLabels[job.status])}</p>
+        {currentJobHolder(job) === 'Inspector' && <p className="small">With the Inspector</p>}
+        {job.waitReason && <p className="small">{job.waitReason}</p>}
+      </li>)}
+    </ol>
+  </section>;
+}
+
+export function reportNextStep(project: PublicProject, fallback: string) {
+  if (project.status === 'awaiting_citizen') return 'You can check the proof and tell us if the problem is fixed.';
+  const active = project.jobs.find(job => job.status !== 'done' && job.status !== 'waiting');
+  if (!active) return fallback === 'Project updated.' ? 'You can follow this report in My reports.' : fallback;
+  if (active.status === 'site_check' || active.status === 'joint_inspection') return 'The Inspector will check the site before an agency is assigned.';
+  if (active.status === 'submitted') return 'The Inspector checks the proof before the next step.';
+  if (active.status === 'offered' && active.agency) return active.agency + ' can accept the job and record what it finds.';
+  return 'The crew records its work and submits proof for the Inspector.';
 }
 
 export function projectProgress(project: Omit<PublicProject, 'location'>) {
@@ -39,13 +113,13 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
 
 export function ProjectProgress({ project }: { project: PublicProject }) {
   const { owner, next, late } = projectProgress(project);
-  return <section className={'card ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
+  return <section className={'card project-progress ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
     <h2>{project.statusLabel}</h2>
     {project.status === 'closed_unconfirmed' && <p>The citizen response window ended.</p>}
     <dl className="facts">
       <div><dt>Who has it now</dt><dd>{owner}</dd></div>
       <div><dt>Who is next</dt><dd>{next}</dd></div>
-      <div><dt>Late jobs</dt><dd>{late.length ? late.map(job => job.kind + (job.agency ? ' · ' + job.agency : '')).join(', ') : 'None'}</dd></div>
+      {late.length > 0 && <div><dt>Late jobs</dt><dd>{late.map(job => job.kind + (job.agency ? ' · ' + job.agency : '')).join(', ')}</dd></div>}
     </dl>
     {project.roadReopened && <p>Road reopened after the check.</p>}
   </section>;

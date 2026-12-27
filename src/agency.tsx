@@ -1,6 +1,6 @@
 import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { backend } from './backend';
 import { suggestedPartOrder, type Action, type ProblemType } from './domain/handover';
 import type { Desk as DeskId, DeskView } from './domain/side-views';
@@ -9,8 +9,8 @@ import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
 import { desks, readSide } from './demo-side';
 import { PhotoPicker, usePhotoUpload } from './photos';
-import { jobLabels, ProofView } from './project-ui';
-import { RemoteError, useCommand, useResource } from './remote';
+import { currentJobHolder, DeskBridge, JobFacts, jobLabels, ProofView } from './project-ui';
+import { LoadingState, RemoteError, useCommand, useResource } from './remote';
 import { PublicHistory } from './timeline';
 import { problemName, problemTypes } from './suggest';
 
@@ -20,11 +20,13 @@ const actionLabels = {
 };
 type DeskAction = keyof typeof actionLabels;
 type Job = DeskView['job'];
-const groups = ['Offered', 'Active', 'Waiting', 'Late', 'Done'] as const;
+const agencyGroups = ['Late', 'Offered', 'Active', 'Waiting', 'Done'] as const;
+const inspectionGroups = ['Late', 'Site checks', 'Proof checks', 'Done'] as const;
 
-function group(job: Job) {
+function group(job: Job, desk: DeskId) {
   if (job.status === 'done') return 'Done';
   if (job.late) return 'Late';
+  if (desk === 'inspector') return job.status === 'submitted' ? 'Proof checks' : 'Site checks';
   if (job.status === 'offered') return 'Offered';
   if (['waiting', 'submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Waiting';
   return 'Active';
@@ -39,6 +41,8 @@ export function AgencyDesk({ jobId }: { jobId?: string }) {
 function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string }) {
   const [notice, setNotice] = useState('');
   const [completed, setCompleted] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<string>();
+  const [followedJob, setFollowedJob] = useState<string>();
   const result = useResource(desk + day + (jobId ?? ''), async () => {
     if (!jobId) return backend.desk(desk, day);
     const job = await backend.job(desk, jobId, day);
@@ -46,33 +50,60 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
   });
   const entries = result.data;
 
+  useEffect(() => {
+    if (entries && selectedGroup === undefined) {
+      const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
+      setSelectedGroup(groups.find(name => entries.some(({ job }) => group(job, desk) === name)) ?? groups[0]);
+    }
+  }, [desk, entries, selectedGroup]);
+
   function saved(reply: Awaited<ReturnType<typeof backend.action>>) {
     setNotice(reply.nextStep);
+    if (!jobId && reply.view && 'job' in reply.view) {
+      setSelectedGroup(group(reply.view.job, desk));
+      setFollowedJob(reply.view.job.id);
+    }
     if (jobId && !reply.view) setCompleted(true);
     result.reload();
   }
 
-  if (jobId && completed) return <section className="stack"><h1>Job updated</h1>
-    <p className="notice" role="status">{notice}</p>
-    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+  if (jobId && completed) return <section className="card stack page-state">
+    <h1>Job updated</h1><p className="notice" role="status">{notice}</p>
+    <div className="actions"><Link className="button" to="/agency/$desk" params={{ desk }}>Back to desk</Link></div>
+  </section>;
 
-  if (jobId && entries === null) return <section><h1>Job not found</h1>
-    <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
+  if (jobId && entries === null) return <section className="card stack page-state">
+    <h1>Job not found</h1><p>This job is unavailable on this desk.</p>
+    <div className="actions"><Link className="button" to="/agency/$desk" params={{ desk }}>Back to desk</Link></div>
+  </section>;
 
+  const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
+  const queues = groups.map(name => ({ name, items: entries?.filter(({ job }) => group(job, desk) === name) ?? [] }));
+  const activeGroup = selectedGroup ?? queues.find(queue => queue.items.length)?.name ?? groups[0];
   return <section className="stack">
-    <div><p className="small muted">Demo role · {desks[desk]}</p><h1>Agency desk</h1></div>
+    {!jobId && <header><p className="small muted">Demo role · {desks[desk]}</p>
+      <h1>{desk === 'inspector' ? 'Inspector’s desk' : 'My desk'}</h1></header>}
     {notice && <p className="notice" role="status">{notice}</p>}
-    {result.loading && <p role="status">Loading desk…</p>}
+    {result.loading && <LoadingState>Loading desk…</LoadingState>}
     <RemoteError error={result.error} retry={result.reload} />
+    {entries?.length === 0 && <p className="card muted">This desk has no jobs to show yet.</p>}
     {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
-      : groups.map(name => {
-        const items = entries.filter(({ job }) => group(job) === name);
-        return <section className="stack" key={name}>
-          <h2>{name} <span className="muted">({items.length})</span></h2>
-          {items.length ? items.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day}
-            onSaved={saved} />) : <p className="small muted">No {name.toLowerCase()} jobs.</p>}
-        </section>;
-      }))}
+      : <div className="desk-queues">
+        <div className="desk-tabs" aria-label="Job groups">{queues.map(({ name, items }) =>
+          <button type="button" key={name} aria-pressed={activeGroup === name}
+            className={`${activeGroup === name ? '' : 'quiet'}${name === 'Late' && items.length ? ' late-tab' : ''}`}
+            onClick={() => { setSelectedGroup(name); setFollowedJob(undefined); }}>{name} <span>({items.length})</span></button>)}</div>
+        {queues.filter(queue => queue.name === activeGroup).map(({ name, items }) => {
+          const sortedItems = followedJob ? [...items].sort((a, b) => Number(b.job.id === followedJob) - Number(a.job.id === followedJob)) : items;
+          const cards = (rows: DeskView[]) => rows.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} />);
+          return <section className="stack work-group" key={name} aria-label={name}>
+            <h2>{name} <span className="count">({items.length})</span></h2>
+            {cards(sortedItems.slice(0, 1))}
+            {items.length > 1 && <details className="more-group"><summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary><div className="stack">{cards(sortedItems.slice(1))}</div></details>}
+            {!items.length && <p className="small muted">{name === 'Late' ? 'No late jobs.' : 'No jobs.'}</p>}
+          </section>;
+        })}
+      </div>)}
   </section>;
 }
 
@@ -95,36 +126,27 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
     }, reply => { setEditor(undefined); onSaved(reply); });
   }
 
-  return <article className="card stack">
-    <div><p className="small muted">{entry.sample ? entry.sample + ' · ' : ''}{entry.road}</p>
-      <h3 className="capitalize">{job.kind}</h3>
-      <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
-      {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
-      {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
-      {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p>Road type needed</p>}
-      {job.missingFact && <p>{job.missingFact}</p>}
-      {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
-      {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
-        : 'No fictional staff member is assigned yet.'}</p>}
-      {escalation && <p>{job.late ? 'Escalates to ' : 'Escalation contact · '}{escalation.name} · {escalation.post} · {escalation.contact}</p>}
-      {!detailed && <Link to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
-    </div>
-    <details className="card" open={detailed || undefined}>
-      <summary>Job details</summary>
-      <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
-      {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
-      {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
-      {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
-      {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
-      {facts.outlet && <p>Where water comes out · {facts.outlet}</p>}
-      {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
-      {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
-        {' '}<a href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
-          target="_blank" rel="noreferrer">Open map</a></p>}
-      {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
-      {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
-      <PublicHistory events={entry.history} />
-    </details>
+  const ownAgency = currentJobHolder(job) === job.agency;
+  const holder = ownAgency ? staff?.name : job.roadOwnerNeeded ? 'Inspector' : undefined;
+  const Title = detailed ? 'h1' : 'h3';
+
+  return <article className={detailed ? 'stack opened-job' : 'card stack desk-job'} data-job>
+    <header>
+      {detailed && <Link className="target-link" to="/agency/$desk" params={{ desk }}>Back to desk</Link>}
+      <p className="small muted">{entry.sample ? entry.sample + ' · ' : ''}{entry.road}</p>
+      <Title className="capitalize">{job.kind}</Title>
+      <JobFacts job={job} holder={holder} />
+      {job.ownership === 'not_confirmed' && <p className="small">Ownership unconfirmed</p>}
+      {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p className="small">Road type needed</p>}
+      {detailed && job.missingFact && <p className="small">{job.missingFact}</p>}
+      {detailed && desk === 'inspector' && job.inspectionAgencies.length > 0 && <p className="small">Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+      {job.late && escalation && <p className="small late-text">Escalates to {escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {!detailed && <Link className="target-link" to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
+    </header>
+    {detailed && <div className="desk-next-heading"><h2>{desk === 'inspector' ? 'Check this job' : 'Next action'}</h2>
+      {actions.length === 0 && <p className="small muted">{job.status === 'waiting' ? 'This job is waiting for handover.' : 'No action is due on this desk.'}</p>}
+    </div>}
+    {!detailed && <DeskBridge jobs={entry.linkedJobs} compact />}
     {entry.earlier && <div className="stack">
       <button type="button" className="quiet" aria-expanded={showEarlier}
         onClick={() => setShowEarlier(value => !value)}>See earlier findings</button>
@@ -153,6 +175,30 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
           if (direct(type)) save(type);
           else { action.clear(); setEditor(type); }
         }}>{actionLabels[type]}</button>)}</div>}
+    {detailed && <DeskBridge jobs={entry.linkedJobs} />}
+    <details className="job-details">
+      <summary>Job details</summary>
+      <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
+      {!detailed && job.missingFact && <p>{job.missingFact}</p>}
+      {!detailed && desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+      {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
+      {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
+      {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
+      {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
+      {facts.outlet && <p>Where water comes out · {facts.outlet}</p>}
+      {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
+      {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
+        : 'No fictional staff member is assigned yet.'}</p>}
+      {escalation && !job.late && <p>Escalation contact · {escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {entry.location && <div><p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
+        </p><p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
+        <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
+          target="_blank" rel="noreferrer">Open map</a></div>}
+      {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
+      {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
+      {!detailed && <PublicHistory events={entry.history} />}
+    </details>
+    {detailed && <PublicHistory events={entry.history} />}
   </article>;
 }
 
@@ -226,7 +272,9 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     || (asksCleaner && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
-  return <form className="stack" onChange={clear} onSubmit={event => {
+  const editor = useRef<HTMLFormElement>(null);
+  useEffect(() => { editor.current?.focus(); }, []);
+  return <form className="stack desk-editor" ref={editor} tabIndex={-1} onChange={clear} onSubmit={event => {
     event.preventDefault();
     if (disabled) return;
     save({

@@ -94,6 +94,7 @@ test('an unsure reply offers a single type question and grounded road facts can 
   await page.getByRole('button', { name: 'Yes, that is right' }).click();
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByText('Why this agency?', { exact: true }).click();
   await expect(page.getByText('PWD · Engineering')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Blocked stormwater drain' })).toBeVisible();
   await expect(page.getByText('Sorted by AI, sent by fixed rules')).toHaveCount(0);
@@ -124,6 +125,7 @@ test('a citizen’s agency demand does not become a routing fact', async ({ page
   await expect(page.getByText('Agency named on a sign or record · PWD')).toHaveCount(0);
   await expect(page.getByText('Who cleaned the drain · PWD')).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByText('Why this agency?', { exact: true }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
   expect(server.submittedReports[0]).not.toHaveProperty('sign_agency');
   expect(server.submittedReports[0]).not.toHaveProperty('cleaned_by');

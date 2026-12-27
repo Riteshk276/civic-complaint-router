@@ -57,20 +57,27 @@ export function LocationPicker({ initial, onConfirm }: {
     }, failed, { timeout: 8000, maximumAge: 0 });
   }
 
+  const privacy = <div className="location-privacy small">
+    <p>We save only the pin you confirm. The exact pin stays private to your visit and is deleted after seven days. Shared links show it to about 100 m.</p>
+    <p>OpenStreetMap can see the approximate area you view.</p>
+  </div>;
+  const options = <div className="actions location-actions">
+    <button type="button" disabled={waiting} onClick={useLocation}>{waiting ? 'Finding location…' : 'Use my location'}</button>
+    <button type="button" className="quiet" disabled={waiting} onClick={() => {
+      if (!showMap) update(delhiPin);
+      openMap();
+    }}>Place the pin myself</button>
+  </div>;
   return <div className="stack">
-    <div><h2>Where is it?</h2><p>We save only the pin you confirm. The exact pin stays private to your visit and is deleted after seven days. Shared links show it to about 100 m.</p><p className="small">OpenStreetMap can see the approximate area you view.</p></div>
-    <div className="actions">
-      <button type="button" disabled={waiting} onClick={useLocation}>{waiting ? 'Finding location…' : 'Use my location'}</button>
-      <button type="button" className="quiet" disabled={waiting} onClick={() => {
-        if (!showMap) update(delhiPin);
-        openMap();
-      }}>Place the pin myself</button>
-    </div>
+    <h2>Where is it?</h2>
+    {!showMap && <>{privacy}{options}</>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {accuracy !== undefined && <p role="status">Location accuracy about {accuracy} m.</p>}
     {showMap && <>
       <p className="small">Tap the map, drag the pin, or focus the map and use arrow keys.</p>
       <Suspense fallback={<p role="status">Opening map…</p>}><PinMap key={mapView} pin={pin} onChange={update} /></Suspense>
+      <button type="button" className="location-pin-confirm" disabled={!validPin || waiting || Boolean(nearBorder && !borderConfirmed)}
+        onClick={() => { if (validPin) onConfirm(validPin); }}>Confirm pin</button>
       <div className="coordinate-grid">
         <label>Latitude<input inputMode="decimal" value={latitude} onChange={event => field(event.target.value, longitude)} /></label>
         <label>Longitude<input inputMode="decimal" value={longitude} onChange={event => field(latitude, event.target.value)} /></label>
@@ -78,8 +85,8 @@ export function LocationPicker({ initial, onConfirm }: {
       {!validPin && <p>Enter a latitude from −90 to 90 and a longitude from −180 to 180.</p>}
       {nearBorder && <label className="check"><input type="checkbox" checked={borderConfirmed}
         onChange={event => setBorderConfirmed(event.target.checked)} /> This pin is near the Delhi border. I checked its position.</label>}
-      <button type="button" disabled={!validPin || waiting || Boolean(nearBorder && !borderConfirmed)}
-        onClick={() => { if (validPin) onConfirm(validPin); }}>Confirm pin</button>
+      {privacy}
+      {options}
     </>}
     <button type="button" className="quiet" disabled={waiting} onClick={() => onConfirm(null)}>Continue without a pin</button>
   </div>;
