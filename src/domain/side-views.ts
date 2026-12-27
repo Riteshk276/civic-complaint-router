@@ -236,9 +236,20 @@ function earlierFindings(history: ProjectHistory) {
     ({ agency, stage, day, note, photo, checklist }));
 }
 
+export type DeskLinkedJob = Pick<PublicView['jobs'][number], 'id' | 'kind' | 'agency' | 'status'> & {
+  waitReason: string | null;
+};
+
 export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, jobId?: string) {
   const state = projectState(project.history, projectionDay(project.history, day));
   const timeline = buildPublicView(project, day);
+  const linkedJobs = timeline.jobs.length > 1 ? timeline.jobs.map(({ id, kind, agency, status, notice }): DeskLinkedJob => ({
+    id, kind, agency, status,
+    waitReason: status !== 'waiting' ? null : notice === 'Road type needed'
+      ? 'The Inspector needs to confirm the road type before assigning this job.'
+      : kind === 'road rebuilding' ? 'Road rebuilding waits for the earlier repairs and checks.'
+        : 'This job waits for the earlier work to pass its check.',
+  })) : undefined;
   const answers = project.report?.answers ?? { problem_type: state.problemType };
   const foundParts = [...new Set(project.history.flatMap(event => {
     if (event.type === 'site_check' || event.type === 'site_routed' || event.type === 'site_corrected') {
@@ -278,6 +289,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
         linked: state.linked, rulesVersion: state.rulesVersion,
         proposedParts: desk === 'inspector' && observation?.type === 'site_check' ? observation.finding?.parts : undefined,
       },
+      ...(linkedJobs ? { linkedJobs } : {}),
       ...jobEvidence(project.history, job, desk),
       actions: allowedActions(project.history, job, day, desk, state.linked),
     };

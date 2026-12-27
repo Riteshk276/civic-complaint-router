@@ -19,7 +19,7 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, aiDelay = 0, historicalSeedDates = false, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; aiDelay?: number; historicalSeedDates?: boolean; seedDelay?: number; saveDelay?: number } = {}) {
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, aiDelay = 0, historicalSeedDates = false, omitLinkedJobs = false, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; aiDelay?: number; historicalSeedDates?: boolean; omitLinkedJobs?: boolean; seedDelay?: number; saveDelay?: number } = {}) {
   const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
   const newestSeedDay = fixtures.flatMap(fixture => fixture.events.map(event => event.day)).sort().at(-1)!;
@@ -53,10 +53,14 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
     };
   }
   function desk(project: ProjectSource, when: string, side: 'mcd' | 'djb' | 'pwd' | 'inspector', id?: string) {
-    return buildDeskViews(project, when, side, id).map(entry => ({
-      ...entry, earlier: entry.earlier?.map(finding => ({ ...finding, photo: sign(finding.photo) })),
-      reportPhoto: sign(entry.reportPhoto), proof: entry.proof && { ...entry.proof, photo: sign(entry.proof.photo) },
-    }));
+    return buildDeskViews(project, when, side, id).map(entry => {
+      const reply = {
+        ...entry, earlier: entry.earlier?.map(finding => ({ ...finding, photo: sign(finding.photo) })),
+        reportPhoto: sign(entry.reportPhoto), proof: entry.proof && { ...entry.proof, photo: sign(entry.proof.photo) },
+      };
+      if (omitLinkedJobs) delete reply.linkedJobs;
+      return reply;
+    });
   }
 
   await page.route('https://tile.openstreetmap.org/**', route => route.abort());

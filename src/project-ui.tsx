@@ -1,5 +1,6 @@
 import type { PublicProject } from './backend';
 import samplePicture from './assets/sample-proof.png';
+import type { DeskLinkedJob } from './domain/side-views';
 import { dateLabel } from './demo-date';
 
 export const jobLabels: Record<PublicProject['jobs'][number]['status'], string> = {
@@ -67,15 +68,30 @@ export function RepairBridge({ jobs }: { jobs: readonly PublicJob[] }) {
 
 function bridgeState(status: JobStatus) {
   if (status === 'done') return 'Checked';
-  if (status === 'waiting') return 'Next in order';
-  return 'Current step';
+  if (status === 'waiting') return 'Next';
+  return 'Now';
+}
+
+export function DeskBridge({ jobs }: { jobs?: readonly DeskLinkedJob[] }) {
+  if (!jobs?.length) return null;
+  return <section className="desk-bridge" aria-label="Repair bridge">
+    <p className="small bridge-step">Repair bridge</p>
+    <ol>
+      {jobs.map(job => <li key={job.id}>
+        <strong>{bridgeState(job.status)} · {job.agency ?? 'Not assigned'}</strong>
+        <p className="small capitalize">{job.kind} · {job.status === 'submitted' ? 'Proof check' : jobLabels[job.status]}</p>
+        {currentJobHolder(job) === 'Inspector' && <p className="small">With the Inspector</p>}
+        {job.waitReason && <p className="small">{job.waitReason}</p>}
+      </li>)}
+    </ol>
+  </section>;
 }
 
 export function reportNextStep(project: PublicProject, fallback: string) {
   if (project.status === 'awaiting_citizen') return 'You can check the proof and tell us if the problem is fixed.';
   const active = project.jobs.find(job => job.status !== 'done' && job.status !== 'waiting');
   if (!active) return fallback === 'Project updated.' ? 'You can follow this report in My reports.' : fallback;
-  if (active.status === 'site_check' || active.status === 'joint_inspection') return 'The Inspector checks the site before the work is assigned.';
+  if (active.status === 'site_check' || active.status === 'joint_inspection') return 'The Inspector will check the site before an agency is assigned.';
   if (active.status === 'submitted') return 'The Inspector checks the proof before the next step.';
   if (active.status === 'offered' && active.agency) return active.agency + ' can accept the job and record what it finds.';
   return 'The crew records its work and submits proof for the Inspector.';

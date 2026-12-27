@@ -179,7 +179,7 @@ export function Report() {
   const saved = stage === 'result' && receipt ? receipt.view : null;
 
   return <section className="stack report-page">
-    <h1>Report</h1>
+    <h1>{saved ? 'Report saved' : 'Report'}</h1>
     {stage !== 'result' && <ol className="report-trail" aria-label="Report steps">
       {steps.map((label, index) => <li key={label} aria-current={index === stageIndex ? 'step' : undefined}
         className={index < stageIndex ? 'complete' : undefined}>{label}</li>)}
@@ -254,20 +254,24 @@ export function Report() {
         </div>
       </>}
       {saved && receipt && <>
-        <section className="card stack saved-report" aria-labelledby="saved-heading">
-          <h2 id="saved-heading">Report saved</h2>
+        <section className="card stack saved-report" aria-label="Report summary">
           <blockquote>{saved.report?.text || intake.words || text}</blockquote>
           <dl className="facts saved-facts">
             <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
             <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
           </dl>
+          {saved.routing?.disposition === 'outside_coverage' && <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>}
+          {saved.routing?.disposition === 'not_handled' && <p>{knowledge.notHandledMessage}</p>}
+          {saved.routing?.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
           <div className="actions">
             <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: saved.id }}>Open project timeline</Link>
           </div>
         </section>
         <RepairBridge jobs={saved.timeline.jobs} />
-        {saved.routing && <Routing routing={saved.routing} problemType={saved.timeline.problemType}
-          sortedByAi={intake.suggestedByAi} />}
+        {saved.routing && <details className="card routing-details">
+          <summary>{saved.routing.disposition.startsWith('offer') ? 'Why this agency?' : 'Routing details'}</summary>
+          <Routing routing={saved.routing} problemType={saved.timeline.problemType} sortedByAi={intake.suggestedByAi} />
+        </details>}
         <button type="button" className="quiet" onClick={() => {
           setText(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
           setSuggestion(null); setPin(null); setAnswers({}); setAnswerHistory([]); setPhoto(null); setArea('');

@@ -11,7 +11,7 @@ async function role(page: Page, value: string) {
   if (agency) await page.getByRole('button', { name: 'Agency', exact: true }).click();
   await page.getByRole('button', { name: value, exact: true }).click();
   await expect(page).toHaveURL(agency ? new RegExp('/agency/' + value.toLowerCase() + '$') : /\/citizen$/);
-  if (agency) await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
+  if (agency) await expect(page.getByRole('heading', { name: value === 'Inspector' ? 'Inspector’s desk' : 'My desk', exact: true })).toBeVisible();
 }
 const demoJob = (page: Page, job: string) =>
   page.getByRole('article').filter({ hasText: 'DEMO01' }).filter({ has: page.getByRole('heading', { name: job, exact: true }) });
@@ -117,6 +117,7 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
     await page.screenshot({ path: 'evidence/screenshots/03b-2b-report.png', fullPage: true });
   }
   await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByText('Why this agency?', { exact: true }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
   const link = await page.getByRole('link', { name: 'Open project timeline' }).getAttribute('href');
   expect(server.submittedReports[0]).toMatchObject({ problem_type: 'sewer', road_type: 'colony' });
@@ -262,6 +263,7 @@ test('silt keeps the cleaner answer and routes directly', async ({ page }) => {
   await expect(page.getByText(cleaner, { exact: true })).toHaveCount(0);
   await expect(page.getByText('Does a sign name who looks after this drain?', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByText('Why this agency?', { exact: true }).click();
   await expect(page.getByText('DJB · Engineering')).toBeVisible();
   expect(server.submittedReports[0]).toMatchObject({ cleaned_by: 'DJB' });
 });
@@ -278,7 +280,7 @@ test('Reset and a fresh visit both clear the saved future date', async ({ page }
   await fakeBackend(page, { expiredFirstVisit: true });
   await page.goto('/');
   await role(page, 'DJB');
-  await expect(page.getByRole('heading', { name: 'Agency desk' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My desk' })).toBeVisible();
   await expect(page.getByText('Demo settings', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Demo date')).toHaveCount(0);
   await setSavedDate(page);
@@ -364,6 +366,7 @@ test('switching keeps the demo date and reset works from both sides', async ({ p
     expect(await savedDate(page)).toBe(todayInDelhi());
     if (side === 'DJB') {
       await expect(sewer.getByRole('button', { name: 'Accept', exact: true })).toBeVisible();
+      await sewer.getByText('Job details', { exact: true }).click();
       await expect(sewer.getByText(/^Escalation contact/)).toBeVisible();
       await expect(sewer.getByText(/^Escalates to/)).toHaveCount(0);
     }
@@ -467,6 +470,7 @@ test('a joined pipe and side drain report reaches Fixed on a 360 px phone', asyn
   await page.getByRole('button', { name: 'See earlier findings' }).click();
   await expect(page.getByRole('region', { name: 'From the citizen' })).toContainText(words);
   await expect(page.getByRole('region', { name: 'From earlier agencies' })).toContainText('Proof passed');
+  await page.getByText('Job details', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open map' })).toHaveAttribute('rel', 'noreferrer');
   await submit(2, 'MCD');
   await role(page, 'Inspector');
@@ -537,7 +541,7 @@ for (const knownRoad of [true, false]) {
       await expect(job(2).getByRole('heading', { name: 'storm drain cleaning' })).toBeVisible();
       await expect(job(2).getByRole('button', { name: 'Accept' })).toHaveCount(0);
     } else {
-      await expect(page.getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Report summary' }).getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
       await role(page, 'Inspector');
       await expect(page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'site check', exact: true }) })
         .getByRole('button', { name: 'Record site check' })).toBeVisible();
@@ -563,6 +567,42 @@ test('practice two rejected summaries need a pin and a photo before inspection',
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.locator('input[type=file]').setInputFiles('src/assets/sample-proof.png');
   await page.getByRole('button', { name: 'Confirm report' }).click();
-  await expect(page.getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Report summary' }).getByText('The Inspector will check the site before an agency is assigned.')).toBeVisible();
   expect(server.creates).toBe(1);
 });
+
+
+for (const omitLinkedJobs of [false, true]) {
+  test('desk works ' + (omitLinkedJobs ? 'without the linked summary' : 'with the linked summary as information only'), async ({ page }) => {
+    const server = await fakeBackend(page, { omitLinkedJobs });
+    await page.goto('/');
+    await role(page, 'Citizen');
+    await page.getByRole('textbox', { name: 'What is wrong?' }).fill('A leaking pipe sits under a sunken road on a PWD road.');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, that is right' }).click();
+    await page.getByRole('button', { name: 'Place the pin myself' }).click();
+    await page.getByRole('button', { name: 'Confirm pin' }).click();
+    await page.getByRole('button', { name: 'Confirm report' }).click();
+    await expect(page.getByRole('heading', { name: 'Report saved', level: 1 })).toBeVisible();
+    await expect(page.getByText('Why this agency?', { exact: true })).toBeVisible();
+    await expect(page.getByText('Confidence', { exact: false })).not.toBeVisible();
+
+    await role(page, 'DJB');
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'pipe repair', exact: true }) });
+    await expect(card).toHaveCount(1);
+    const bridge = card.getByRole('region', { name: 'Repair bridge' });
+    if (omitLinkedJobs) await expect(bridge).toHaveCount(0);
+    else {
+      await expect(bridge).toContainText('Now · DJB');
+      await expect(bridge).toContainText('Next · PWD');
+      await expect(bridge).toContainText('waits for the earlier repairs and checks');
+      await expect(bridge.getByRole('button')).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Waiting', exact: true }).getByRole('article')).toHaveCount(0);
+    }
+    await card.getByRole('link', { name: 'Open job' }).click();
+    await expect(page.getByRole('heading', { name: 'pipe repair', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Start work', exact: true })).toBeVisible();
+    expect(server.actions.map(action => action.actor)).toEqual(['DJB']);
+  });
+}

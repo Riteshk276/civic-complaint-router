@@ -9,7 +9,7 @@ import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
 import { desks, readSide } from './demo-side';
 import { PhotoPicker, usePhotoUpload } from './photos';
-import { jobLabels, ProofView } from './project-ui';
+import { currentJobHolder, DeskBridge, JobFacts, jobLabels, ProofView } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
 import { PublicHistory } from './timeline';
 import { problemName, problemTypes } from './suggest';
@@ -20,11 +20,13 @@ const actionLabels = {
 };
 type DeskAction = keyof typeof actionLabels;
 type Job = DeskView['job'];
-const groups = ['Offered', 'Active', 'Waiting', 'Late', 'Done'] as const;
+const agencyGroups = ['Late', 'Offered', 'Active', 'Waiting', 'Done'] as const;
+const inspectionGroups = ['Late', 'Site checks', 'Proof checks', 'Done'] as const;
 
-function group(job: Job) {
+function group(job: Job, desk: DeskId) {
   if (job.status === 'done') return 'Done';
   if (job.late) return 'Late';
+  if (desk === 'inspector') return job.status === 'submitted' ? 'Proof checks' : 'Site checks';
   if (job.status === 'offered') return 'Offered';
   if (['waiting', 'submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Waiting';
   return 'Active';
@@ -59,20 +61,27 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
   if (jobId && entries === null) return <section><h1>Job not found</h1>
     <Link to="/agency/$desk" params={{ desk }}>Back to desk</Link></section>;
 
+  const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
   return <section className="stack">
-    <div><p className="small muted">Demo role · {desks[desk]}</p><h1>Agency desk</h1></div>
+    {!jobId && <header><p className="small muted">Demo role · {desks[desk]}</p>
+      <h1>{desk === 'inspector' ? 'Inspector’s desk' : 'My desk'}</h1></header>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {result.loading && <p role="status">Loading desk…</p>}
     <RemoteError error={result.error} retry={result.reload} />
     {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
-      : groups.map(name => {
-        const items = entries.filter(({ job }) => group(job) === name);
-        return <section className="stack" key={name}>
-          <h2>{name} <span className="muted">({items.length})</span></h2>
-          {items.length ? items.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day}
-            onSaved={saved} />) : <p className="small muted">No {name.toLowerCase()} jobs.</p>}
+      : <div className="work-groups desk-groups" data-groups>{groups.map(name => {
+        const items = entries.filter(({ job }) => group(job, desk) === name);
+        const cards = (rows: DeskView[]) => rows.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} />);
+        return <section className={'stack work-group' + (name === 'Late' && items.length ? ' late-group' : '')} key={name} aria-label={name}>
+          <h2>{name} <span className="count">({items.length})</span></h2>
+          {cards(items.slice(0, 2))}
+          {items.length > 2 && <details className="more-group">
+            <summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary>
+            <div className="stack">{cards(items.slice(2))}</div>
+          </details>}
+          {!items.length && <p className="small muted">{name === 'Late' ? 'No late jobs.' : 'No jobs.'}</p>}
         </section>;
-      }))}
+      })}</div>)}
   </section>;
 }
 
@@ -95,36 +104,26 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
     }, reply => { setEditor(undefined); onSaved(reply); });
   }
 
-  return <article className="card stack">
-    <div><p className="small muted">{entry.sample ? entry.sample + ' · ' : ''}{entry.road}</p>
-      <h3 className="capitalize">{job.kind}</h3>
-      <p>{job.agency ?? 'Agency to be identified'} · <strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}</p>
-      {job.dueDay && <p>Due {dateLabel(job.dueDay)}</p>}
-      {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
-      {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p>Road type needed</p>}
-      {job.missingFact && <p>{job.missingFact}</p>}
-      {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
-      {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
-        : 'No fictional staff member is assigned yet.'}</p>}
-      {escalation && <p>{job.late ? 'Escalates to ' : 'Escalation contact · '}{escalation.name} · {escalation.post} · {escalation.contact}</p>}
-      {!detailed && <Link to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
-    </div>
-    <details className="card" open={detailed || undefined}>
-      <summary>Job details</summary>
-      <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
-      {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
-      {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
-      {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
-      {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
-      {facts.outlet && <p>Where water comes out · {facts.outlet}</p>}
-      {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
-      {entry.location && <p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
-        {' '}<a href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
-          target="_blank" rel="noreferrer">Open map</a></p>}
-      {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
-      {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
-      <PublicHistory events={entry.history} />
-    </details>
+  const ownAgency = currentJobHolder(job) === job.agency;
+  const holder = ownAgency ? staff?.name : job.roadOwnerNeeded ? 'Inspector' : undefined;
+  const Title = detailed ? 'h1' : 'h3';
+
+  return <article className={detailed ? 'stack opened-job' : 'card stack desk-job'} data-job>
+    <header>
+      {detailed && <Link className="target-link" to="/agency/$desk" params={{ desk }}>Back to desk</Link>}
+      <p className="small muted">{entry.sample ? entry.sample + ' · ' : ''}{entry.road}</p>
+      <Title className="capitalize">{job.kind}</Title>
+      <JobFacts job={job} holder={holder} />
+      {job.ownership === 'not_confirmed' && <p className="small">Ownership unconfirmed</p>}
+      {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p className="small">Road type needed</p>}
+      {job.missingFact && <p className="small">{job.missingFact}</p>}
+      {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p className="small">Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+      {job.late && escalation && <p className="small late-text">Escalates to {escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {!detailed && <Link className="target-link" to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
+    </header>
+    {detailed && <div className="desk-next-heading"><h2>{desk === 'inspector' ? 'Check this job' : 'Next action'}</h2>
+      {actions.length === 0 && <p className="small muted">{job.status === 'waiting' ? 'This job is waiting for handover.' : 'No action is due on this desk.'}</p>}
+    </div>}
     {entry.earlier && <div className="stack">
       <button type="button" className="quiet" aria-expanded={showEarlier}
         onClick={() => setShowEarlier(value => !value)}>See earlier findings</button>
@@ -153,6 +152,28 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
           if (direct(type)) save(type);
           else { action.clear(); setEditor(type); }
         }}>{actionLabels[type]}</button>)}</div>}
+    <DeskBridge jobs={entry.linkedJobs} />
+    <details className="job-details">
+      <summary>Job details</summary>
+      <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
+      {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
+      {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
+      {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
+      {facts.waterSource && <p>Water source · {facts.waterSource}</p>}
+      {facts.outlet && <p>Where water comes out · {facts.outlet}</p>}
+      {facts.coverShape && <p>Cover shape · {facts.coverShape}</p>}
+      {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
+        : 'No fictional staff member is assigned yet.'}</p>}
+      {escalation && !job.late && <p>Escalation contact · {escalation.name} · {escalation.post} · {escalation.contact}</p>}
+      {entry.location && <div><p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
+        </p><p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
+        <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
+          target="_blank" rel="noreferrer">Open map</a></div>}
+      {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
+      {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
+      {!detailed && <PublicHistory events={entry.history} />}
+    </details>
+    {detailed && <PublicHistory events={entry.history} />}
   </article>;
 }
 
