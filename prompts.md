@@ -46,3 +46,4 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3C desk-following continuation and release](evidence/prompts/03c-3-continue-release.md)
 - [Stage 5 fixes and daily check request](evidence/prompts/05-1-fixes-and-daily-check.md)
 - [Stage 6 road work, CIFS sample and app icon](evidence/prompts/05-2-road-work-feed.md)
+- [Stage 6 road work release](evidence/prompts/05-3-road-work-release.md)
