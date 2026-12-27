@@ -119,3 +119,47 @@ figcaption { font-size: .875rem; color: var(--muted); }
 .proof ul { margin: 0; }
 .confirmed { background: var(--mint); border-color: #7eae9a; }
 .unconfirmed { background: #f6f0df; border-color: #c6ac77; }
+
+.report-page { gap: .75rem; }
+.report-page > h1 { margin-bottom: 0; }
+.report-trail, .bridge-steps { list-style: none; padding: 0; margin: 0; }
+.report-trail { display: grid; grid-template-columns: .95fr 1.25fr 1fr .8fr; gap: .25rem; }
+.report-trail li { border-top: 3px solid var(--border); padding-top: .3rem; font-size: .875rem; color: var(--muted); }
+.report-trail .complete { border-color: var(--accent); }
+.report-trail [aria-current] { border-color: var(--coral); font-weight: 750; color: var(--accent); }
+.report-step, .report-step .stack { gap: .65rem; }
+.report-step :is(h2, p), .report-side p { margin-bottom: 0; }
+.report-step fieldset { margin-inline: 0; }
+.report-step .question-title { font-size: 1.25rem; }
+.report-step textarea { min-height: 5.5rem; }
+.report-side { display: none; }
+blockquote { margin: 0; border-inline-start: 3px solid var(--accent); padding-inline-start: .75rem; }
+.saved-report { border-top: 4px solid var(--accent); }
+.saved-facts { margin: 0; }
+.status-tag { display: inline-block; border-radius: .375rem; padding: .15rem .4rem; color: var(--accent); background: var(--mint); font-size: .875rem; }
+.status-tag.late { color: var(--warning); background: var(--warm); }
+.due { display: block; }
+.bridge-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.bridge-steps.linked { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bridge-steps.linked > li { position: relative; border-top: 3px solid var(--accent); padding: .75rem; }
+.bridge-steps.linked > li:not(:last-child)::after {
+  content: ''; position: absolute; top: 1.15rem; right: -.8rem; width: .8rem; border-top: 2px solid var(--accent);
+}
+.bridge-step { color: var(--accent); font-weight: 700; }
+@media (min-width: 840px) {
+  .report-page { grid-template-columns: minmax(0, 1.75fr) minmax(15rem, 1fr); align-items: start; column-gap: 1.5rem; }
+  .report-page > h1, .report-trail { grid-column: 1 / -1; }
+  .report-step { padding: 1.4rem; }
+  .report-step:not(.card) { grid-column: 1 / -1; padding: 0; }
+  .report-side { display: block; border-top: 4px solid var(--accent); }
+  .saved-facts { grid-template-columns: 1fr 2fr; }
+  .job-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 839px) {
+  .report-step.card { padding: .75rem; }
+  .report-step .pin-map.leaflet-container { height: 9rem; }
+}
+@media (max-width: 359px) {
+  .bridge-steps.linked { grid-template-columns: minmax(0, 1fr); }
+  .bridge-steps.linked > li::after { display: none; }
+}

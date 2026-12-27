@@ -10,17 +10,75 @@ export const jobLabels: Record<PublicProject['jobs'][number]['status'], string> 
 
 export const departmentLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-export function JobProgress({ job }: { job: PublicProject['jobs'][number] }) {
+type PublicJob = PublicProject['jobs'][number];
+type JobStatus = PublicJob['status'];
+
+export function currentJobHolder(job: Pick<PublicJob, 'status' | 'agency'>) {
+  if (job.status === 'waiting') return 'Waiting for handover';
+  if (job.status === 'done') return 'Work checked';
+  if (['submitted', 'joint_inspection', 'site_check'].includes(job.status)) return 'Inspector';
+  return job.agency ?? 'Not assigned';
+}
+
+export function JobFacts({ job, holder }: {
+  job: Pick<PublicJob, 'agency' | 'status' | 'late' | 'dueDay'>; holder?: string;
+}) {
+  return <dl className="facts job-facts">
+    <div><dt>Agency</dt><dd>{job.agency ?? 'Not assigned'}</dd></div>
+    <div><dt>Who has it now</dt><dd>{holder ?? currentJobHolder(job)}</dd></div>
+    <div><dt>Status</dt><dd><span className={job.late ? 'status-tag late' : 'status-tag'}>
+      {jobLabels[job.status]}{job.late && ' · Late'}
+    </span>{job.dueDay && <span className="due small">Due {dateLabel(job.dueDay)}</span>}</dd></div>
+  </dl>;
+}
+
+export function JobProgress({ job }: { job: PublicJob }) {
   return <>
-    <p><strong>{jobLabels[job.status]}</strong>{job.late && ' · Late'}{job.dueDay && ' · Due ' + dateLabel(job.dueDay)}</p>
-    {job.agency && <p>{job.agency}{job.ownership === 'not_confirmed' && ' · Ownership unconfirmed'}</p>}
+    <JobFacts job={job} />
+    {job.ownership === 'not_confirmed' && <p>Ownership unconfirmed</p>}
     {job.inspectionAgencies.length > 0 && job.status === 'joint_inspection' &&
       <p>Joint inspection with {job.inspectionAgencies.join(' and ')}</p>}
-    {job.status === 'site_check' && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+    {job.status === 'site_check' && job.inspectionAgencies.length > 0 &&
+      <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
     {job.notice && <p>{job.notice}</p>}
-    {job.owner && <p>{departmentLabel(job.owner.subDepartment)} · {job.owner.post}</p>}
+    {job.owner && <p className="small muted">{departmentLabel(job.owner.subDepartment)} · {job.owner.post}</p>}
     {job.escalatedTo && <p>Escalates to {job.escalatedTo.agency} · {job.escalatedTo.post}</p>}
   </>;
+}
+
+export function RepairBridge({ jobs }: { jobs: readonly PublicJob[] }) {
+  if (jobs.length === 0) return null;
+  return <section className="stack repair-bridge" aria-label={jobs.length > 1 ? 'Repair bridge' : 'Jobs'}>
+    <div><h2>{jobs.length > 1 ? 'Repair bridge' : 'Job'}</h2>
+      {jobs.length > 1 && <p className="small muted">One report, linked jobs.</p>}
+    </div>
+    <ol className={jobs.length > 1 ? 'bridge-steps linked' : 'bridge-steps'}>
+      {jobs.map((job, index) => <li className="card" key={job.id}>
+        {jobs.length > 1 && <p className="bridge-step small">Job {index + 1} · {bridgeState(job.status)}</p>}
+        <h3 className="capitalize">{job.kind}</h3>
+        <JobProgress job={job} />
+        {job.status === 'waiting' && <p className="small">{job.kind === 'road rebuilding'
+          ? 'Road rebuilding waits for the earlier repairs and checks.'
+          : 'This job waits for the earlier work to pass its check.'}</p>}
+      </li>)}
+    </ol>
+  </section>;
+}
+
+function bridgeState(status: JobStatus) {
+  if (status === 'done') return 'Checked';
+  if (status === 'waiting') return 'Next in order';
+  return 'Current step';
+}
+
+export function reportNextStep(project: PublicProject, fallback: string) {
+  if (project.status === 'awaiting_citizen') return 'You can check the proof and tell us if the problem is fixed.';
+  const active = project.jobs.find(job => job.status !== 'done' && job.status !== 'waiting');
+  if (!active) return fallback === 'Project updated.' ? 'You can follow this report in My reports.' : fallback;
+  if (active.status === 'site_check' || active.status === 'joint_inspection') return 'The Inspector checks the site before the work is assigned.';
+  if (active.status === 'submitted') return 'The Inspector checks the proof before the next step.';
+  if (active.status === 'offered' && active.agency) return active.agency + ' can accept the job and record what it finds.';
+  return 'The crew records its work and submits proof for the Inspector.';
 }
 
 export function projectProgress(project: Omit<PublicProject, 'location'>) {
