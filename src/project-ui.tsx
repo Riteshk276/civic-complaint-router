@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import type { RoadClosure } from './domain/road-status';
 import type { PublicProject } from './backend';
 import samplePicture from './assets/sample-proof.png';
 import type { DeskLinkedJob } from './domain/side-views';
@@ -111,6 +113,28 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
   return { owner, next: current.some(job => job.status === 'site_check') ? 'Agency after the site check' : next.join(', ') || (owners.length ? 'Citizen after all checks pass' : 'No next handover'), late };
 }
 
+function RoadStatusValue({ closures }: { closures: readonly RoadClosure[] }) {
+  const [now, setNow] = useState(Date.now);
+  const active = closures.filter(closure => Date.parse(closure.endsAt) > now)
+    .sort((a, b) => Number(b.status === 'closed') - Number(a.status === 'closed') || Date.parse(b.endsAt) - Date.parse(a.endsAt));
+  const nextEnd = Math.min(...active.map(closure => Date.parse(closure.endsAt)));
+  useEffect(() => {
+    if (!Number.isFinite(nextEnd)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(2_147_483_647, nextEnd - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [nextEnd, now]);
+
+  const closure = active[0];
+  if (!closure) return null;
+  const end = new Date(closure.endsAt);
+  const timeZone = 'Asia/Kolkata';
+  const date = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' }).format(end);
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone, hour: 'numeric', minute: end.getUTCMinutes() === 30 ? undefined : '2-digit', hour12: true,
+  }).format(end);
+  return <div><dt>Road</dt><dd>{closure.status === 'closed' ? 'Closed' : 'Partly closed'} until {date}, {time}</dd></div>;
+}
+
 export function ProjectProgress({ project }: { project: PublicProject }) {
   const { owner, next, late } = projectProgress(project);
   return <section className={'card project-progress ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
@@ -119,9 +143,9 @@ export function ProjectProgress({ project }: { project: PublicProject }) {
     <dl className="facts">
       <div><dt>Who has it now</dt><dd>{owner}</dd></div>
       <div><dt>Who is next</dt><dd>{next}</dd></div>
+      {project.roadClosures && <RoadStatusValue closures={project.roadClosures} />}
       {late.length > 0 && <div><dt>Late jobs</dt><dd>{late.map(job => job.kind + (job.agency ? ' · ' + job.agency : '')).join(', ')}</dd></div>}
     </dl>
-    {project.roadReopened && <p>Road reopened after the check.</p>}
   </section>;
 }
 

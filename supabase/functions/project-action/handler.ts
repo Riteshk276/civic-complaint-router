@@ -63,7 +63,7 @@ async function advance(db: ServiceClient, visitor: string, side: Side, input: Re
       const photo = await requirePhoto(db, visitor, image, side, await photoKey());
       command = { ...action, proof: { ...action.proof!, photo } };
     }
-    const result = applyAction(events, command, day);
+    const result = applyAction(events, command, day, new Date());
     if (!result.ok) throw new RequestError(409, result.reason);
 
     const { data, error } = await db.rpc('civic_append', {

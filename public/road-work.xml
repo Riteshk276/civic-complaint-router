@@ -1,0 +1,26 @@
+<!-- Demo: made up, not for navigation, and must not be submitted to a map service. -->
+<incidents>
+  <incident id="demoRoad1">
+    <type>ROAD_CLOSED</type>
+    <subtype>ROAD_CLOSED_CONSTRUCTION</subtype>
+    <polyline>28.600100 77.200100 28.600500 77.200150 28.600900 77.200200</polyline>
+    <direction>BOTH_DIRECTIONS</direction>
+    <street>Demo Road A</street>
+    <starttime>2026-12-27T09:00:00+05:30</starttime>
+    <endtime>2027-02-28T18:00:00+05:30</endtime>
+    <description>DEMO Road closed for work</description>
+  </incident>
+  <incident id="demoRoad2">
+    <type>HAZARD</type>
+    <subtype>HAZARD_ON_ROAD_LANE_CLOSED</subtype>
+    <polyline>28.601200 77.203200 28.601800 77.203220 28.602400 77.203240</polyline>
+    <direction>ONE_DIRECTION</direction>
+    <street>Demo Road B</street>
+    <starttime>2026-12-27T09:00:00+05:30</starttime>
+    <endtime>2027-02-28T18:00:00+05:30</endtime>
+    <description>DEMO Lane closed for work</description>
+    <lane_impact>
+      <total_closed_lanes>1</total_closed_lanes>
+    </lane_impact>
+  </incident>
+</incidents>

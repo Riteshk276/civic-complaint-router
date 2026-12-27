@@ -13,9 +13,9 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
 | 8 | AI sorting | 3 h | prepared for review | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
 | 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
-| 10 | Closure feed | 1.5 h | planned | Starting-data CIFS and GeoJSON validate and expose only fictional public data. |
+| 10 | Road work data | 1.5 h | draft | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
 | 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
-| 12 | Closures map | 1.5 h | deferred | Fictional closures appear on an accessible map with feed preview. |
+| 12 | Closures map | 1.5 h | removed | There is no closures page, closures map or GeoJSON export. |
 | 13 | Dig warning | 1.5 h | deferred | A same-road scheduled underground job holds rebuilding and explains why. |
 | 14 | AI follow-up questions and notes | 2 h | deferred | Bounded history-grounded drafts and questions fall back to templates. |
 | 15 | Full validation and review | 3 h | planned | Non-holdout checks, eight holdouts, privacy, accessibility and public feed pass and failures are recorded. |
@@ -167,3 +167,16 @@ The approved **project-action** function was updated with its linked-job summary
 The three closure routes now show the normal not-found page. The read-only workflow was released and its first manual run failed with HTTP 403 from the default Python user agent. The live-results PR changes the user agent; local checks pass, while a GitHub-runner result remains unverified. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.
 
 [Stage 5 release results](evidence/05-1-release-results.md) include the health-check failure and live checks that could not be completed.
+
+## Stage 6 road work
+
+| Event | IST |
+| --- | --- |
+| Main fast-forwarded to 303e742 and feature branch started | 2026-12-27 15:00 |
+| DJB engineer fix committed | 2026-12-27 15:00:44 |
+| CIFS exporter and sample committed | 2026-12-27 15:02:11 |
+| Crew road status and two-size review committed | 2026-12-27 15:06:32 |
+| App icons and manifest committed | 2026-12-27 15:08:00 |
+| Full local check results reviewed | 2026-12-27 15:09:09 |
+
+[Draft PR #36](https://github.com/Riteshk276/civic-complaint-router/pull/36) contains all four steps. The attached JPEG supplied the icons. The release needs updates to **project-action** and **public-data**. The existing event payload supports the closure timestamps. Live verification and release are pending separate approval.

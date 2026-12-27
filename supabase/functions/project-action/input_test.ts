@@ -85,3 +85,18 @@ Deno.test('practice production seeds include a late sample on the real Delhi dat
   if (!sample) throw new Error('Missing fictional sample DEMO01');
   equal(projectState(sample.history, today).jobs[0].late, true);
 });
+
+Deno.test('road answers are optional and only accepted on the matching action', () => {
+  const command = { id: '10000000-0000-4000-8000-000000000099', type: 'start' };
+  const roadAnswer = { status: 'partial', endsAt: '2026-12-28T18:00+05:30' };
+  equal(decodeAction(command, 'agency-djb').roadAnswer, undefined);
+  deepStrictEqual(decodeAction({ ...command, roadAnswer }, 'agency-djb').roadAnswer, roadAnswer);
+  equal(decodeAction({ ...command, type: 'submit', roadOpenAgain: true }, 'agency-djb').roadOpenAgain, true);
+  for (const input of [
+    { ...command, roadAnswer: { status: 'closed' } },
+    { ...command, roadAnswer: { status: 'unknown' } },
+    { ...command, type: 'submit', roadAnswer },
+    { ...command, roadOpenAgain: true },
+    { ...command, type: 'submit', roadOpenAgain: 'true' },
+  ]) throws(() => decodeAction(input, 'agency-djb'), RequestError);
+});

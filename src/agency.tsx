@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { backend } from './backend';
 import { suggestedPartOrder, type Action, type ProblemType } from './domain/handover';
 import type { Desk as DeskId, DeskView } from './domain/side-views';
+import type { RoadStatus } from './domain/road-status';
 import { toAgency, toRoadType, type RoadType } from './domain/ownership';
 import samplePicture from './assets/sample-proof.png';
 import { useDemo } from './frame';
@@ -116,8 +117,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
   const returnFocus = useRef<DeskAction | undefined>(undefined);
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
-  const firstStart = job.status === 'accepted' && (job.firstJob || job.linked);
-  const direct = (type: DeskAction) => type === 'accept' || (type === 'start' && !firstStart) || (type === 'pass' && !job.roadTypeNeededAtCheck && !entry.wholeCheck);
+  const direct = (type: DeskAction) => type === 'accept' || (type === 'pass' && !job.roadTypeNeededAtCheck && !entry.wholeCheck);
   const primary = actions[0];
 
   function save(type: DeskAction, extra: Omit<Action, 'id' | 'type' | 'actor' | 'jobId'> = {}, photo?: Blob) {
@@ -240,6 +240,9 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
   const [sign, setSign] = useState('');
   const [cleaner, setCleaner] = useState('');
   const [note, setNote] = useState('');
+  const [roadStatus, setRoadStatus] = useState<RoadStatus>('open');
+  const [roadEnd, setRoadEnd] = useState('');
+  const [roadOpenAgain, setRoadOpenAgain] = useState(false);
   const [roadDug, setRoadDug] = useState<boolean>();
   const [wholeFixed, setWholeFixed] = useState<boolean>();
   const [waterSource, setWaterSource] = useState('');
@@ -247,7 +250,11 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
-  const multiple = (type === 'start' || type === 'record_site') && correctedType === 'multiple';
+  const firstStart = type === 'start' && job.status === 'accepted' && (job.firstJob || job.linked);
+  const asksFinding = firstStart || type === 'record_site';
+  const needsEnd = type === 'start' && roadStatus !== 'open';
+  const asksReopening = type === 'submit' && entry.roadClosure && Date.parse(entry.roadClosure.endsAt) > Date.now();
+  const multiple = asksFinding && correctedType === 'multiple';
   const wholeCheck = type === 'pass' && entry.wholeCheck;
   const remaining = Boolean(wholeCheck) && wholeFixed === false;
   const siteParts = (multiple && type === 'record_site') || remaining;
@@ -259,15 +266,15 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
   const water = waterSource || (siteParts && usesWater ? facts.waterSource : undefined);
   const cleanerAgency = toAgency(cleaner) ?? (siteParts && usesCleaner ? facts.cleaner : undefined);
   const usesRoad = chosen.some(part => ['storm_drain', 'road_damage', 'road_dug'].includes(part)) || (usesWater && water === 'rainwater');
-  const changedType = type === 'start' && correctedType !== job.problemType;
+  const changedType = firstStart && correctedType !== job.problemType;
   const proof = type === 'submit' || type === 'record_site' || changedType || remaining;
   const needsRoad = type === 'record_road' || (type === 'pass' && job.roadTypeNeededAtCheck && !remaining)
     || (siteParts && usesRoad && !facts.roadType);
   const asksDigging = type === 'submit' && job.roadDigAnswerNeeded;
   const needsReason = type === 'fail';
   const checkbox = type === 'record_site' || remaining ? 'I inspected the asset on site' : 'The work area and result were checked';
-  const needsFinding = (type === 'start' || type === 'record_site') && !correctedType;
-  const disabled = busy || processing || needsFinding || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
+  const needsFinding = asksFinding && !correctedType;
+  const disabled = busy || processing || (needsEnd && !roadEnd) || needsFinding || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
     || (multiple && parts.length < 2) || (remaining && parts.length < 1) || (wholeCheck && wholeFixed === undefined)
     || (siteParts && ((usesWater && !water) || (usesCleaner && !cleanerAgency)))
@@ -281,7 +288,9 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     if (disabled) return;
     save({
       reason: reason || undefined,
-      correctedType: !multiple && (type === 'record_site' || type === 'start') ? correctedType : undefined,
+      correctedType: !multiple && asksFinding ? correctedType : undefined,
+      roadAnswer: type === 'start' ? { status: roadStatus, endsAt: needsEnd ? roadEnd + '+05:30' : undefined } : undefined,
+      roadOpenAgain: asksReopening && roadOpenAgain ? true : undefined,
       parts: multiple || remaining ? parts : undefined, wholeFixed: wholeCheck ? wholeFixed : undefined,
       roadType, signAgency: multiple || remaining ? undefined : toAgency(sign),
       waterSource: (type === 'record_site' || remaining) && usesWater ? water : undefined,
@@ -294,13 +303,25 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
       <legend>{proof ? 'Proof details' : 'Action details'}</legend>
       {needsReason && <label>Reason<textarea required maxLength={2000} value={reason}
         onChange={event => setReason(event.target.value)} /></label>}
-      {(type === 'start' || type === 'record_site') && <label>What did you find on site?
+      {asksFinding && <label>What did you find on site?
           <select required value={correctedType} disabled={!job.firstJob && !job.linked} onChange={event => setCorrectedType(event.target.value)}>
             {job.problemType === 'something_else' && <option value="">Choose what you found</option>}
             {job.rulesVersion === 2 && <option value="multiple">More than one part is broken</option>}
             {problemTypes.map(item => <option value={item.id} key={item.id}>{item.name_en}</option>)}
           </select>
         </label>}
+      {type === 'start' && <label>Is the road open while you work?
+        <select value={roadStatus} onChange={event => setRoadStatus(event.target.value as RoadStatus)}>
+          <option value="open">Open</option>
+          <option value="partial">Partly closed</option>
+          <option value="closed">Closed</option>
+        </select>
+      </label>}
+      {needsEnd && <label>Until when? (Delhi time)
+        <input type="datetime-local" required value={roadEnd} onChange={event => setRoadEnd(event.target.value)} />
+      </label>}
+      {asksReopening && <label className="check"><input type="checkbox" checked={roadOpenAgain}
+        onChange={event => setRoadOpenAgain(event.target.checked)} />The road is open again</label>}
       {wholeCheck && <>
         {(wholeCheck.words || entry.reportPhoto) && <h4>From the citizen</h4>}
         {wholeCheck.words && <p>{wholeCheck.words}</p>}
@@ -363,6 +384,7 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     </fieldset>
     {disabled && !busy && <div role="status"><p>Still needed:</p><ul>
       {processing && <li>Wait for the photo to finish processing.</li>}
+      {needsEnd && !roadEnd && <li>Give the Delhi date and time when the closure ends.</li>}
       {needsFinding && <li>Choose what you found on site.</li>}
       {needsReason && !reason.trim() && <li>Enter a reason.</li>}
       {needsRoad && !roadType && <li>Choose the kind of road.</li>}
