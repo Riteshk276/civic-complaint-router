@@ -1,37 +1,80 @@
-# CitySetu
+<p align="center"><img src="src/assets/citysetu.jpg" alt="CitySetu" width="220"></p>
 
-A mobile demo for fictional Delhi civic complaints. Describe a problem in Hindi, English or mixed words. The app suggests a type for you to confirm. Fixed rules route work to a demo agency. The agency uploads proof, an inspector checks the repair, and the citizen confirms whether it is fixed. My reports lists your reports before eight marked samples. Shared links show a read-only public summary.
+CitySetu is a fictional Delhi demo that helps a citizen describe a street problem and follow responsibility through repair and confirmation.
 
-[Open the live demo](https://civic-complaint-router.riteshk27637.workers.dev). This independent demo sends no complaints to government agencies. Visitors can choose a location. The exact confirmed pin is private to the visit and removed by seven-day cleanup. A shared link shows an approximate location.
+[Open the live demo](https://civic-complaint-router.riteshk27637.workers.dev)
 
-Choose Citizen or an agency desk on the entry screen. The server sends data for the selected side of your anonymous visit. There is no real login. Anyone using the demo can open both sides of their own copy. Real use would need verified agency accounts.
+## Try it in two minutes
 
-## Run locally
+This path was checked with the test backend and made-up data. Choose a fictional place and photo; the live site uses its real backend and may ask a follow-up question.
 
-Install Node.js 22 and run `npm ci`, then `npm run dev`. Use `.env.example` as a template for local settings in `.env.local`.
+1. Choose **Citizen**. Enter: “Dirty water that smells of sewage is coming up from the drain on our colony road.” Select **Continue**, then **Yes, that is right**. Choose **Place the pin myself**, confirm a Delhi pin, then **Confirm report**. Open the project timeline.
+2. Choose **Switch side → Agency → DJB**. Find the new **Sewer repair** job, choose **Accept → Start work**, and confirm the finding. Choose **Submit proof**, enter a fictional note, choose **No** for digging, check the work-area box, upload a fictional picture and confirm.
+3. Switch side to **Agency → Inspector**. Open **Proof checks**, find the job, choose **Pass check**, answer **Yes, nothing is left**, and confirm.
+4. Switch back to **Citizen → My reports**. Open your report, review the proof and choose **Fixed**. Its status becomes **Confirmed fixed**.
 
-`.env.production` contains only the public Supabase URL and the browser publishable key. The key must start with `sb_publishable_`. Never put any other key or secret in that file.
+## The demo on a phone
 
-## Check changes
+| Report | Agency desk | Citizen confirmation |
+| --- | --- | --- |
+| ![Fictional sewer report](evidence/screenshots/06-judge-report.png) | ![Fictional DJB job](evidence/screenshots/06-judge-desk.png) | ![Confirmed fictional repair](evidence/screenshots/06-judge-fixed.png) |
 
-- `npm run lint`
-- `npm run typecheck`
-- `npm test`
-- `deno test --allow-env supabase/functions scripts/report-sort-score_test.ts`
-- `npx playwright install chromium` then `npx playwright test`
-- `npm run build`
+## How it works
 
-Playwright uses a fake backend. The [specification](docs/spec.md), [build plan](PLANS.md) and [evidence log](EVIDENCE.md) track the implementation and verification.
+AI reads the citizen's words and suggests the problem type and clues. Fixed questions and rules use confirmed details to choose an agency; AI does not select an agency or person. Some reports create linked jobs between agencies. Crews record findings and proof, the Inspector checks the work, and the citizen confirms the result. The citizen never has to know which agency handles the problem, and an agency cannot pass the job away. Fixed rules may reroute an initial site finding or request an Inspector check.
 
+On the live demo Gemini is tried first, OpenRouter is the backup, and local word matching is used if both fail. Cleaned report words can be sent to those providers; no pin or photo goes to them. [Gemini terms](https://ai.google.dev/gemini-api/terms)
 
-## AI sorting
+## What is made up
 
-The live demo sends the words you enter to Google’s free Gemini service after removing email addresses, phone numbers and long runs of digits. People at Google may read those words. If Gemini fails, OpenRouter can receive the same cleaned words. The app falls back to local word matching when AI is unavailable. The app is meant for adults in India and shows no notice about AI data sharing on screen. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+The people, jobs, records and examples are fictional. MCD, DJB and PWD are demo desks, with limited, sourced rules and unverified ownership where the evidence is insufficient. There are no real submissions, agency integrations, secure agency login, AI photo reading, or other cities. Shared pages omit private words and photos; they can show an approximate location. The exact confirmed pin stays private to the visit and is removed by seven-day cleanup. Opening a map shares the displayed area with OpenStreetMap. See [known limits](PLANS.md#known-limits) and the [open review finding](evidence/results/06-review.md).
 
-AI helps identify the problem and extract clues. The app uses fixed questions and rules to route the confirmed report. It sends no pin or photo to the sorting providers. Playwright checks sorting and fallback with a fake provider.
+## Run and test on a new computer
 
-The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before sending anything and needs `--run` to send fixtures to OpenRouter. A live run requires separate authorisation and an OpenRouter key.
+Install Node.js 22, Git and Deno 2. Clone the repository and run:
 
-## Road work data for map services
+```sh
+npm ci
+npm run dev
+```
 
-The [CIFS XML sample](https://civic-complaint-router.riteshk27637.workers.dev/road-work.xml) shows how CitySetu formats a full road closure and a lane closure. Its roads and geometry are made up, and the sample is never submitted to a map service. Real use requires an approved Waze partner. [Waze road closure guidance](https://developers.google.com/waze/data-feed/road-closure-information)
+Vite prints the local address. For the interactive app, copy `.env.example` to `.env.local` and supply the public Supabase URL and publishable browser key for an authorised existing project. Never put service keys in browser settings. The demo's tests use a fake backend and do not need a live AI provider.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+deno test --allow-env supabase/functions scripts/report-sort-score_test.ts
+npx playwright install chromium
+npx playwright test
+npm run build
+```
+
+## Evidence by stage
+
+| Stage | Evidence |
+| --- | --- |
+| Understand | [Problem brief](docs/problem-brief.md), [ownership research](docs/ownership-research.md) |
+| Plan | [Plan](PLANS.md), [specification](docs/spec.md) |
+| Build | [Handover evidence](evidence/results/03a-handover-after.txt), [release record](evidence/05-3-road-work-release-results.md) |
+| Test | [Test plan](docs/test-plan.md), [live test record](evidence/results/06-live-test.md) |
+| Review | [Stage 8 review](evidence/results/06-review.md) |
+| Document | [Decision record](docs/decisions.md), [evidence log](EVIDENCE.md) |
+| Ship | [Stage 6 release record](evidence/05-3-road-work-release-results.md) |
+| Automate | [GitHub checks](.github/workflows/ci.yml), [health check](.github/workflows/health.yml), [hourly cleanup](supabase/migrations/20261223043551_civic_visitor_retention.sql), [repo skills](.agents/skills) |
+
+The health check is scheduled three times a day. GitHub shows a [successful run with the `schedule` event](https://github.com/Riteshk276/civic-complaint-router/actions/runs/52135207965). Its [first run failed](https://github.com/Riteshk276/civic-complaint-router/actions/runs/52067361948) with HTTP 403 because the home page rejected Python's default user agent; the workflow now identifies itself with a browser-compatible user agent.
+
+## Models and effort
+
+Counts below are rows in [EVIDENCE.md](EVIDENCE.md), through row 54. Rows naming both models count in both totals; effort is attributed to the corresponding model in mixed rows.
+
+| Model | Effort | Evidence rows | Reason recorded |
+| --- | --- | ---: | --- |
+| GPT-6.2 Sol | High | 10 | Some rows cite routing, ownership, access rules or handovers as work with downstream consequences. |
+| GPT-6.2 Sol | Medium | 15 | Some rows cite design, routing or privacy-sensitive work. |
+| GPT-6.1 Terra | Medium | 32 | Many rows record Ritesh's selection; some cite privacy-sensitive changes or release work. |
+
+## How this was built
+
+Codex wrote the code, tests, design and docs in this repo. Ritesh had the idea, made the product decisions, chose the models and approved the releases.
