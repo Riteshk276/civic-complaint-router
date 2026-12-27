@@ -350,7 +350,7 @@ test('wrong side addresses return to entry before requesting any private data', 
   await expect(demoJob(page, 'sewer repair')).toBeVisible();
   const callsWithDjb = privateCalls.length;
   await page.goto('/agency/pwd/closures');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   expect(privateCalls).toHaveLength(callsWithDjb);
   await page.goto('/agency/unknown');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
@@ -678,3 +678,127 @@ test('desk form explains missing proof and restores focus on cancel', async ({ p
   await page.keyboard.press('Enter');
   await expect(opener).toBeFocused();
 });
+
+for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) {
+  test(`stage 5 pin guidance and closure routes at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fakeBackend(page);
+    await page.goto('/');
+    await role(page, 'Citizen');
+    await page.getByLabel('What is wrong?').fill('garbage by the road');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, that is right' }).click();
+    await page.getByRole('button', { name: 'Place the pin myself' }).click();
+    const map = page.getByRole('region', { name: /Pin map/ });
+    expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(240);
+    await page.getByLabel('Latitude').fill('28.61');
+    await page.getByLabel('Longitude').fill('77.34');
+    const confirm = page.getByRole('button', { name: 'Confirm pin' });
+    const border = page.getByLabel('This pin is near the Delhi border. I checked its position.');
+    await expect(confirm).toBeDisabled();
+    await expect(border).toBeInViewport();
+    await expect(confirm).toBeInViewport();
+    if (size.width === 360) {
+      const buttonBox = (await confirm.boundingBox())!;
+      const menuBox = (await page.getByRole('navigation', { name: 'Main menu' }).boundingBox())!;
+      expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(menuBox.y);
+    }
+    await border.check();
+    await expect(confirm).toBeEnabled();
+    await page.getByLabel('Latitude').fill('999');
+    await expect(confirm).toBeDisabled();
+    await expect(page.getByText('Enter a latitude from −90 to 90 and a longitude from −180 to 180.')).toBeInViewport();
+    await expect(confirm).toBeInViewport();
+    for (const path of ['/closures', '/citizen/closures', '/agency/djb/closures']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    }
+  });
+
+  test(`stage 5 desk actions and finished report at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fakeBackend(page, { emptyCitizenDetails: true });
+    await page.goto('/');
+    await role(page, 'DJB');
+    const card = demoJob(page, 'sewer repair');
+    await card.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Job accepted.' })).toBeVisible();
+    await card.getByRole('button', { name: 'Start work', exact: true }).click();
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Work started.' })).toBeVisible();
+    const openProof = card.getByRole('button', { name: 'Submit proof', exact: true });
+    await openProof.click();
+    await expect(card.getByText('Enter a proof note.')).toBeVisible();
+    await card.getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(openProof).toBeFocused();
+    await openProof.click();
+    await card.getByLabel('Proof note').fill('Fictional work completed.');
+    await card.getByLabel('Was the road dug up for this work?').selectOption('true');
+    await card.getByLabel('The work area and result were checked').check();
+    await card.getByLabel('Use sample picture').check();
+    await card.getByRole('button', { name: 'Confirm submit proof' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Proof submitted.' })).toBeVisible();
+    await role(page, 'Inspector');
+    await openGroup(page, 'Proof checks', card);
+    await card.getByRole('button', { name: 'Pass check', exact: true }).click();
+    await expect(card.getByText('From the citizen', { exact: true })).toHaveCount(0);
+    await expect(card.getByText('Say whether the whole problem is fixed.')).toBeVisible();
+    await card.getByRole('button', { name: 'Cancel' }).click();
+    await card.getByRole('button', { name: 'Send back', exact: true }).click();
+    await expect(card.getByText('Enter a reason.')).toBeVisible();
+    await card.getByLabel('Reason').fill('More work is needed.');
+    await expect(card.getByText('Enter a reason.')).toHaveCount(0);
+    await card.getByRole('button', { name: 'Cancel' }).click();
+    await passWholeCheck(card);
+    await role(page, 'MCD');
+    await work(page, 'road rebuilding');
+    await role(page, 'Inspector');
+    await passWholeCheck(demoJob(page, 'road rebuilding'));
+    await role(page, 'Citizen');
+    await page.goto('/citizen/reports/' + firstProject);
+    await page.getByRole('button', { name: 'Fixed', exact: true }).click();
+    await page.getByRole('link', { name: 'My reports', exact: true }).click();
+    const finished = page.getByRole('article').filter({ hasText: 'DEMO01' });
+    await expect(finished).toContainText('Finished');
+    await expect(finished).not.toContainText('With No active job');
+    await finished.getByRole('link').click();
+    await expect(page.locator('.project-progress').getByText('Who has it now')).toBeVisible();
+    await expect(page.getByText('No active job')).toHaveCount(0);
+    await page.goto('/shared/' + shareToken);
+    await expect(page.getByText('No active job')).toHaveCount(0);
+    await expect(page.getByText('Finished', { exact: true })).toBeVisible();
+    await page.goto('/citizen/reports/' + firstProject);
+    await page.getByText('Original report', { exact: true }).click();
+    await expect(page.getByText('Confirmed pin · 28.601, 77.201')).toBeVisible();
+  });
+}
+
+for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) {
+  test(`stage 5 photo and inspector site check at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fakeBackend(page, { emptyCitizenDetails: true });
+    await page.goto('/');
+    await role(page, 'Citizen');
+    await page.getByLabel('What is wrong?').fill('The bins are overflowing by the bend.');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'No, that is not it' }).click();
+    await page.getByRole('button', { name: 'None of these' }).click();
+    await page.getByRole('button', { name: 'No, that is not it' }).click();
+    await page.getByRole('button', { name: 'Place the pin myself' }).click();
+    await page.getByRole('button', { name: 'Confirm pin' }).click();
+    await expect(page.getByLabel('Photo (required)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirm report' })).toBeDisabled();
+    await page.getByLabel('Photo (required)').setInputFiles('src/assets/sample-proof.png');
+    await page.getByRole('button', { name: 'Confirm report' }).click();
+    await role(page, 'Inspector');
+    const site = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'site check', exact: true }) }).first();
+    await site.getByRole('button', { name: 'Record site check', exact: true }).click();
+    await expect(site.getByText('From the citizen', { exact: true })).toHaveCount(0);
+    await expect(site.getByText('Choose what you found on site.')).toBeVisible();
+    await expect(site.getByText('Enter a proof note.')).toBeVisible();
+    await expect(site.getByText('Tick the inspection checkbox.')).toBeVisible();
+    await site.getByLabel('Proof note').fill('The fictional site was inspected.');
+    await expect(site.getByText('Enter a proof note.')).toHaveCount(0);
+  });
+}

@@ -19,7 +19,7 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
-export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, aiDelay = 0, historicalSeedDates = false, omitLinkedJobs = false, seedDelay = 0, saveDelay = 0 }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; aiDelay?: number; historicalSeedDates?: boolean; omitLinkedJobs?: boolean; seedDelay?: number; saveDelay?: number } = {}) {
+export async function fakeBackend(page: Page, { delayAction = false, expiredFirstVisit = false, aiReply = null, aiDelay = 0, historicalSeedDates = false, omitLinkedJobs = false, seedDelay = 0, saveDelay = 0, emptyCitizenDetails = false }: { delayAction?: boolean; expiredFirstVisit?: boolean; aiReply?: unknown; aiDelay?: number; historicalSeedDates?: boolean; omitLinkedJobs?: boolean; seedDelay?: number; saveDelay?: number; emptyCitizenDetails?: boolean } = {}) {
   const server = { signups: 0, actions: [] as Action[], creates: 0, submittedReports: [] as ConfirmedReport[], sorts: [] as unknown[] };
   const day = todayInDelhi();
   const newestSeedDay = fixtures.flatMap(fixture => fixture.events.map(event => event.day)).sort().at(-1)!;
@@ -58,6 +58,11 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
         ...entry, earlier: entry.earlier?.map(finding => ({ ...finding, photo: sign(finding.photo) })),
         reportPhoto: sign(entry.reportPhoto), proof: entry.proof && { ...entry.proof, photo: sign(entry.proof.photo) },
       };
+      if (emptyCitizenDetails) {
+        reply.reportWords = '';
+        reply.reportPhoto = null;
+        if (reply.wholeCheck) reply.wholeCheck = { ...reply.wholeCheck, words: '' };
+      }
       if (omitLinkedJobs) delete reply.linkedJobs;
       return reply;
     });

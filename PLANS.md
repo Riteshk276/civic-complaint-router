@@ -159,4 +159,7 @@ The approved **project-action** function was updated with its linked-job summary
 | Started from fast-forwarded main at 4f538e1 | 2026-12-27 11:25 |
 | Partial changes and targeted browser checks | 2026-12-27 11:26 |
 
-Pending: closures, health workflow, comprehensive regression and two-size review, full checks, release and live verification. The requested read limit excludes the closure route files and the setting needed for the health endpoint. No merge or live demo visit has been performed.
+| Continuation started from draft head | 2026-12-27 11:32 |
+| Local verification complete | 2026-12-27 11:39 |
+
+The three closure routes now show the normal not-found page. A read-only health workflow is prepared; release and live verification remain pending. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.

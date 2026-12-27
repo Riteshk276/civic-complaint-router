@@ -10,14 +10,15 @@ export function LocationPicker({ initial, onConfirm }: {
 }) {
   const [showMap, setShowMap] = useState(Boolean(initial));
   const [pin, setPin] = useState(initial ?? delhiPin);
-  const [latitude, setLatitude] = useState(String(pin.lat));
-  const [longitude, setLongitude] = useState(String(pin.lon));
+  const [latitude, setLatitude] = useState(String(Number(pin.lat.toFixed(6))));
+  const [longitude, setLongitude] = useState(String(Number(pin.lon.toFixed(6))));
   const [notice, setNotice] = useState('');
   const [accuracy, setAccuracy] = useState<number>();
   const [mapView, setMapView] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [borderConfirmed, setBorderConfirmed] = useState(false);
-  const validPin = latitude.trim() && longitude.trim() ? parsePin({ lat: Number(latitude), lon: Number(longitude) }) : null;
+  const parsedPin = latitude.trim() && longitude.trim() ? parsePin({ lat: Number(latitude), lon: Number(longitude) }) : null;
+  const validPin = parsedPin && Number(pin.lat.toFixed(6)) === parsedPin.lat && Number(pin.lon.toFixed(6)) === parsedPin.lon ? pin : parsedPin;
   const nearBorder = validPin && locate(validPin, false).coverage === 'unknown';
   function update(next: Pin) {
     setPin(next);

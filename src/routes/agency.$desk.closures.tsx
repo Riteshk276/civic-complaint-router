@@ -1,8 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { requireDesk } from '../demo-side';
-import { Closures } from '../closures';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/agency/$desk/closures')({
-  beforeLoad: ({ params }) => requireDesk(params.desk),
-  component: Closures,
+  beforeLoad: () => { throw notFound(); },
 });

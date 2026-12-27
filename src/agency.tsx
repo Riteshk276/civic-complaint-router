@@ -193,7 +193,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       {escalation && !job.late && <p>Escalation contact · {escalation.name} · {escalation.post} · {escalation.contact}</p>}
       {entry.location && <div><p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {Number(entry.location.lat.toFixed(6))}, {Number(entry.location.lon.toFixed(6))}
         </p><p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
-        <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
+        <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${Number(entry.location.lat.toFixed(6))}&mlon=${Number(entry.location.lon.toFixed(6))}#map=18/${Number(entry.location.lat.toFixed(6))}/${Number(entry.location.lon.toFixed(6))}`}
           target="_blank" rel="noreferrer">Open map</a></div>}
       {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
       {entry.citizenReason && <p>Citizen’s reason · {entry.citizenReason}</p>}
@@ -266,7 +266,8 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
   const asksDigging = type === 'submit' && job.roadDigAnswerNeeded;
   const needsReason = type === 'fail';
   const checkbox = type === 'record_site' || remaining ? 'I inspected the asset on site' : 'The work area and result were checked';
-  const disabled = busy || processing || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
+  const needsFinding = (type === 'start' || type === 'record_site') && !correctedType;
+  const disabled = busy || processing || needsFinding || (needsReason && !reason.trim()) || (needsRoad && !roadType) || (asksDigging && roadDug === undefined)
     || (type === 'record_site' && sign.trim() !== '' && !toAgency(sign))
     || (multiple && parts.length < 2) || (remaining && parts.length < 1) || (wholeCheck && wholeFixed === undefined)
     || (siteParts && ((usesWater && !water) || (usesCleaner && !cleanerAgency)))
@@ -362,6 +363,7 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     </fieldset>
     {disabled && !busy && <div role="status"><p>Still needed:</p><ul>
       {processing && <li>Wait for the photo to finish processing.</li>}
+      {needsFinding && <li>Choose what you found on site.</li>}
       {needsReason && !reason.trim() && <li>Enter a reason.</li>}
       {needsRoad && !roadType && <li>Choose the kind of road.</li>}
       {asksDigging && roadDug === undefined && <li>Say whether the road was dug up.</li>}
