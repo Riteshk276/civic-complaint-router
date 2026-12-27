@@ -149,3 +149,5 @@ Done: Stage 3F is live. The first release attempt stopped because the script inc
 ## Stage 3C design
 
 The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) are ready for approval. After approval, build the shared header, navigation and components first. Follow with citizen intake, report and desk views, then job history, Closures and the shared view. Recheck the fake-backend flows and both viewport sizes before proposing release.
+
+Build checkpoint in [draft PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32). Shared branding and navigation, report steps and receipt, and citizen report views are complete. Step 4 needs a decision on exposing the ordered sibling job summary to the desk that already has access to a job. The current desk response can omit the next agency before handover. Steps 5 and 6 follow.
