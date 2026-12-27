@@ -197,3 +197,18 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 - When the Inspector sends work back, the public reason can say only “Other”.
 - Every page uses the same browser tab title.
 - For an unassigned report, the public response does not supply the specific routing reason; the website explains the possible reasons without exposing private words. A saved report cannot have a pin added later.
+
+## Stage 8 final check
+
+| Milestone | Time (IST) |
+| --- | --- |
+| PR #38 merged and main updated | 2026-12-27 21:46 |
+| Unassigned status and draft checkpoint committed | 2026-12-27 21:53 |
+| Linked-pair review finding recorded | 2026-12-27 22:10 |
+| Review record committed | 2026-12-28 00:39 |
+| Judge README committed | 2026-12-28 00:47 |
+| Documentation and holdout record committed | 2026-12-28 00:50 |
+| Leftovers and safety record committed | 2026-12-28 00:52 |
+| Fresh-clone local checks completed | 2026-12-28 00:55 |
+
+The [review](evidence/results/06-review.md) has an unresolved linked-pair finding. The [one-time holdouts](evidence/results/06-holdouts.md) passed seven as exercised; H12 was not fully checked. Final PR review and release remain pending.
