@@ -865,3 +865,118 @@ for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) 
     }
   });
 }
+
+test('a report without a pin explains that no agency will handle it', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the round cover in the middle of our colony road.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await page.getByRole('button', { name: 'Continue without a pin' }).click();
+  await page.getByRole('button', { name: "I'm not sure" }).click();
+  await expect(page.getByText(/Without a pin, no agency/)).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await expect(page.getByText('No agency assigned', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Open project timeline' }).click();
+  await expect(page.getByText('No agency assigned', { exact: true })).toBeVisible();
+  await expect(page.getByText(/No agency can handle this report/)).toBeVisible();
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Finished', exact: true })).not.toContainText('Awaiting routing');
+});
+
+test('an unfinished description survives navigation and reload', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  const words = 'A fictional broken street light';
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill(words);
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
+  await page.goBack();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue(words);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue(words);
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset demo', exact: true }).click();
+  await page.getByRole('link', { name: 'Report', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue('');
+});
+
+test('reports outside Delhi are not listed as finished', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Dirty water that smells of sewage is coming up from the round cover in the middle of our colony road.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByLabel('Latitude').fill('28.4595');
+  await page.getByLabel('Longitude').fill('77.0266');
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByRole('link', { name: 'Open project timeline' }).click();
+  await expect(page.getByText('No agency assigned', { exact: true })).toBeVisible();
+  await expect(page.getByText(/No agency can handle this report/)).toBeVisible();
+});
+
+for (const withPin of [false, true]) {
+  test(`unsupported reports have a consistent public status (pin: ${withPin})`, async ({ page }) => {
+    await fakeBackend(page);
+    await page.goto('/');
+    await role(page, 'Citizen');
+    const words = 'A stray dog bit a child in our lane.';
+    await page.getByRole('textbox', { name: 'What is wrong?' }).fill(words);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, that is right' }).click();
+    if (withPin) {
+      await page.getByRole('button', { name: 'Place the pin myself' }).click();
+      await page.getByRole('button', { name: 'Confirm pin' }).click();
+    } else {
+      await page.getByRole('button', { name: 'Continue without a pin' }).click();
+      await page.getByRole('button', { name: "I'm not sure" }).click();
+    }
+    await page.getByRole('button', { name: 'Confirm report' }).click();
+    await expect(page.getByRole('heading', { name: 'Awaiting routing' })).toBeVisible();
+    await expect(page.getByText(/No agency can handle this report/)).toBeVisible();
+    await page.getByRole('link', { name: 'Open project timeline' }).click();
+    await expect(page.locator('.project-progress')).toContainText('No agency assigned');
+    await page.getByRole('button', { name: 'Create share link' }).click();
+    await page.getByRole('link', { name: 'Open shared page' }).click();
+    await expect(page.locator('.project-progress')).toContainText('No agency can handle this report');
+    await expect(page.locator('body')).not.toContainText(words);
+  });
+}
+
+for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) {
+  test(`unassigned report screens fit at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fakeBackend(page);
+    await page.goto('/');
+    await role(page, 'Citizen');
+    await page.getByRole('textbox', { name: 'What is wrong?' }).fill('A stray dog bit a child in our lane.');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, that is right' }).click();
+    await page.getByRole('button', { name: 'Continue without a pin' }).click();
+    await page.getByRole('button', { name: "I'm not sure" }).click();
+    const capture = async (name: string) => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+      await page.screenshot({ path: `/tmp/citysetu-${size.width}-${name}.png`, fullPage: true });
+    };
+    await capture('review');
+    await page.getByRole('button', { name: 'Confirm report' }).click();
+    await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
+    await capture('result');
+    await page.getByRole('link', { name: 'Open project timeline' }).click();
+    await expect(page.locator('.project-progress')).toContainText('No agency assigned');
+    await capture('timeline');
+    await page.getByRole('button', { name: 'Create share link' }).click();
+    await page.getByRole('link', { name: 'Open shared page' }).click();
+    await expect(page.getByText('Public project · Read only')).toBeVisible();
+    await capture('shared');
+    await page.goBack();
+    await page.getByRole('link', { name: 'My reports', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Not assigned' })).toContainText('No agency assigned');
+    await capture('reports');
+  });
+}

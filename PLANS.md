@@ -184,3 +184,16 @@ The three closure routes now show the normal not-found page. The read-only workf
 ## Stage 7 live test
 
 The [live test record](evidence/results/06-live-test.md) is partial: sorting, a closure and reset were checked; photo-dependent handovers and the remaining requested checks are pending.
+
+## Known limits
+
+- Without internet, a menu item can open the browser's error page.
+- A second tab keeps the old status until it is reloaded.
+- A colony road job can say “Ownership unconfirmed”.
+- Without AI, some Hindi and Hinglish sentences need one more question.
+- Shared links have no preview picture.
+- Nobody has tried the site with a screen reader on a phone.
+- On DEMO02, “See earlier findings” can open an empty heading.
+- When the Inspector sends work back, the public reason can say only “Other”.
+- Every page uses the same browser tab title.
+- For an unassigned report, the public response does not supply the specific routing reason; the website explains the possible reasons without exposing private words. A saved report cannot have a pin added later.

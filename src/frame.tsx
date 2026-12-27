@@ -28,6 +28,7 @@ export function Frame() {
   const [resetError, setResetError] = useState<unknown>();
   const resetDay = () => setDay(resetDemoDay());
   const afterReset = () => {
+    sessionStorage.removeItem('citysetu-report-draft');
     resetDay();
     setResetVersion(value => value + 1);
     setResetError(undefined);

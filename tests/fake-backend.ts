@@ -144,6 +144,12 @@ export async function fakeBackend(page: Page, { delayAction = false, expiredFirs
           });
           return send({ view: citizen(projects.get(id)!, input.day), nextStep: nextPublicStep(history, input.day) });
         }
+        case 'share': {
+          const project = projects.get(input.projectId);
+          if (!project) return missing();
+          project.share_token = 'b'.repeat(64);
+          return send({ token: project.share_token });
+        }
         case 'action': {
           const expectedSide: Record<string, string> = { citizen: 'citizen', inspector: 'inspector', 'agency-djb': 'djb', 'agency-mcd': 'mcd', 'agency-pwd': 'pwd' };
           if (input.side !== expectedSide[input.role]) return send({ error: 'This action belongs to a different demo side.' }, 403);

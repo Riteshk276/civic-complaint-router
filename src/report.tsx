@@ -51,7 +51,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
 export function Report() {
   const { day } = useDemo();
   const [stage, setStage] = useState<Stage>('text');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => sessionStorage.getItem('citysetu-report-draft') ?? '');
   const [suggestion, setSuggestion] = useState<ReportSuggestion | null>(null);
   const [answers, setAnswers] = useState<IntakeAnswers>({});
   const [answerHistory, setAnswerHistory] = useState<string[]>([]);
@@ -168,6 +168,7 @@ export function Report() {
       if (photo) report.photoPath = await upload(photo);
       return backend.create(id, day, report);
     }, response => {
+      sessionStorage.removeItem('citysetu-report-draft');
       setReceipt(response);
       setStage('result');
     });
@@ -192,7 +193,7 @@ export function Report() {
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
         <p id="report-hint">Use simple words to explain your problem.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
-          onChange={event => setText(event.target.value)} />
+          onChange={event => { setText(event.target.value); sessionStorage.setItem('citysetu-report-draft', event.target.value); }} />
         <div className="actions">
           <button type="submit" disabled={!text.trim() || suggesting}>
             {suggesting ? 'Reading your report…' : 'Continue'}
@@ -237,6 +238,7 @@ export function Report() {
           <p>{pin ? 'Pin · ' + Number(pin.lat.toFixed(6)) + ', ' + Number(pin.lon.toFixed(6)) : 'No location pin'}</p>
           {area && <p>{area}</p>}
         </article>
+        {!pin && <p>Without a pin, no agency can handle this report. Set a pin before saving; you cannot add one later.</p>}
         <fieldset disabled={submit.busy}>
           <legend>Attach a photo</legend>
           <PhotoPicker label={check ? 'Photo (required)' : 'Photo (optional)'} value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
@@ -256,6 +258,7 @@ export function Report() {
       {saved && receipt && <>
         <section className="card stack saved-report" aria-label="Report summary">
           <blockquote>{saved.report?.text || intake.words || text}</blockquote>
+          {saved.timeline.status === 'unresolved' && <h2>{saved.timeline.statusLabel}</h2>}
           <dl className="facts saved-facts">
             <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
             <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
