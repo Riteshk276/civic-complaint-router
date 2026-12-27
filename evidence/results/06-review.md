@@ -17,3 +17,9 @@ Scope requested: changes on main since PR #26, using `code_review.md`. The curre
 - **Privacy and authorization:** Inspected side projections, visitor-scoped queries, signed photo handling, service-role write routines, revoked browser reads, append version checks, idempotency, and the cleanup implementation. No additional confirmed finding. The deployed database permissions, storage and cleanup execution were not tested in this review.
 - **Interface and records:** The unassigned status and draft faults were addressed in Part 1. The empty earlier-findings heading, generic public “Other” reason, common browser title and other known limits remain in `PLANS.md`. The review found stale documentation that Part 4 is to reconcile.
 - **Checks and limits:** The Part 1 local run passed lint, typecheck, build, 513 unit tests and 50 Playwright tests. No live AI call, production visit, live access-control probe, screen-reader test or deployment was performed. A static review and passing tests cannot prove the absence of other faults.
+
+## PR review: sample and remaining descriptions could be lost
+
+- **Severity:** P2.
+- **Location:** `src/report.tsx`, the sample and “Make another report” actions.
+- **Action:** Fixed by writing every programmatic description change to the same session draft as typed words. Two browser regressions failed before the fix and passed afterwards. The full local suite passed after the change.

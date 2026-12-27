@@ -210,5 +210,6 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 | Documentation and holdout record committed | 2026-12-28 00:50 |
 | Leftovers and safety record committed | 2026-12-28 00:52 |
 | Fresh-clone local checks completed | 2026-12-28 00:55 |
+| PR review draft fix and updated checkout checks completed | 2026-12-28 01:01 |
 
 The [review](evidence/results/06-review.md) has an unresolved linked-pair finding. The [one-time holdouts](evidence/results/06-holdouts.md) passed seven as exercised; H12 was not fully checked. Final PR review and release remain pending.

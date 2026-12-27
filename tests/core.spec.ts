@@ -980,3 +980,31 @@ for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) 
     await capture('reports');
   });
 }
+
+test('the sample description survives reloading before saving', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('An older unfinished description');
+  await page.getByRole('button', { name: 'Try a sample report' }).click();
+  const words = await page.locator('.review-words p').first().innerText();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue(words);
+});
+
+test('the remaining separate description survives reloading after making another report', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Potholes and rubbish by the crossing');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'rubbish by the crossing' }).click();
+  await page.getByRole('button', { name: 'Yes, that is right' }).click();
+  await page.getByRole('button', { name: 'Place the pin myself' }).click();
+  await page.getByRole('button', { name: 'Confirm pin' }).click();
+  await page.getByRole('button', { name: 'Confirm report' }).click();
+  await page.getByRole('button', { name: 'Make another report' }).click();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue('Potholes');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue('Potholes');
+});

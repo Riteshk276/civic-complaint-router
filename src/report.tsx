@@ -92,6 +92,11 @@ export function Report() {
     : type ? 'Your report describes ' + problemName(type).toLowerCase() + '.'
       : 'We need a site check to tell what is wrong.';
 
+  function updateDraft(words: string) {
+    setText(words);
+    sessionStorage.setItem('citysetu-report-draft', words);
+  }
+
   function begin(result: ReportSuggestion | null) {
     visitedStep.current = true;
     setSampleType(undefined);
@@ -149,7 +154,7 @@ export function Report() {
     setRejected(0);
     setSampleType(openingStory.problem_type);
     setSummaryConfirmed(true);
-    setText(openingStory.citizen_words ?? '');
+    updateDraft(openingStory.citizen_words ?? '');
     setPin(delhiPin);
     setArea('');
     setPhoto(null);
@@ -193,7 +198,7 @@ export function Report() {
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
         <p id="report-hint">Use simple words to explain your problem.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
-          onChange={event => { setText(event.target.value); sessionStorage.setItem('citysetu-report-draft', event.target.value); }} />
+          onChange={event => updateDraft(event.target.value)} />
         <div className="actions">
           <button type="submit" disabled={!text.trim() || suggesting}>
             {suggesting ? 'Reading your report…' : 'Continue'}
@@ -276,7 +281,7 @@ export function Report() {
           <Routing routing={saved.routing} problemType={saved.timeline.problemType} sortedByAi={intake.suggestedByAi} />
         </details>}
         <button type="button" className="quiet" onClick={() => {
-          setText(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
+          updateDraft(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
           setSuggestion(null); setPin(null); setAnswers({}); setAnswerHistory([]); setPhoto(null); setArea('');
           setSampleType(undefined); setRejected(0); setSummaryConfirmed(false); setStage('text');
         }}>Make another report</button>
