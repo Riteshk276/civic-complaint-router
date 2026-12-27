@@ -42,3 +42,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 3C CitySetu design and mockup review](evidence/prompts/03c-ui-design.md)
 - [Stage 3C approved CitySetu build and scope](evidence/prompts/03c-ui-build.md)
 - [Stage 3C linked-job summary approval and build continuation](evidence/prompts/03c-ui-build-continue.md)
+- [Stage 3C three layout fixes and release](evidence/prompts/03c-2-fix-and-release.md)
+- [Stage 3C desk-following continuation and release](evidence/prompts/03c-3-continue-release.md)
