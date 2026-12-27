@@ -42,7 +42,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
     {routing.disposition !== 'not_handled' && <p>{routing.reason}</p>}
     <ul>{routing.rules.flatMap(rule => rule.sources.length ? rule.sources.map((source, index) =>
       <li key={rule.id + source}>{source.startsWith('https://')
-        ? <a href={source} target="_blank" rel="noreferrer">{rule.sourceDetails?.[index]?.title ?? ('Source for ' + rule.id + (index ? ' (' + (index + 1) + ')' : ''))}</a>
+        ? <a className="target-link" href={source} target="_blank" rel="noreferrer">{rule.sourceDetails?.[index]?.title ?? ('Source for ' + rule.id + (index ? ' (' + (index + 1) + ')' : ''))}</a>
         : source}{rule.strength === 'unverified' && ' · ownership unverified'}</li>)
       : [<li key={rule.id}>{rule.id} · ownership unverified</li>])}</ul>
   </div>;
@@ -178,7 +178,7 @@ export function Report() {
   const steps = ['Describe', 'Check details', 'Place pin', 'Review'];
   const saved = stage === 'result' && receipt ? receipt.view : null;
 
-  return <section className="stack report-page">
+  return <section className={stageIndex > 0 && !saved ? "stack report-page intake-detail" : "stack report-page"}>
     <h1>{saved ? 'Report saved' : 'Report'}</h1>
     {stage !== 'result' && <ol className="report-trail" aria-label="Report steps">
       {steps.map((label, index) => <li key={label} aria-current={index === stageIndex ? 'step' : undefined}
@@ -194,10 +194,10 @@ export function Report() {
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
           onChange={event => setText(event.target.value)} />
         <div className="actions">
-        <button type="submit" disabled={!text.trim() || suggesting}>
-          {suggesting ? 'Reading your report…' : 'Continue'}
-        </button>
-        <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
+          <button type="submit" disabled={!text.trim() || suggesting}>
+            {suggesting ? 'Reading your report…' : 'Continue'}
+          </button>
+          <button type="button" className="quiet" disabled={suggesting} onClick={sample}>Try a sample report</button>
         </div>
       </form>}
       {questionStep && <QuickQuestion question={questionStep} onBack={goBack} onAnswer={value => {
@@ -232,7 +232,7 @@ export function Report() {
       </>}
       {stage === 'summary' && <>
         <h2>Confirm your report</h2>
-        <article className="card">
+        <article className="card review-words">
           <p>{intake.words || text}</p>
           <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
           {area && <p>{area}</p>}
@@ -244,7 +244,7 @@ export function Report() {
         {missing.length > 0 && <ul>{missing.map(item => <li key={String(item)}>{item}</li>)}</ul>}
         <RemoteError error={submit.error} />
         <p className="small">The agency with the job sees your words, photo and pin.</p>
-        <button type="button" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
+        <button type="button" className="report-confirm" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
           {submit.busy ? 'Saving…' : 'Confirm report'}
         </button>
         <div className="actions">

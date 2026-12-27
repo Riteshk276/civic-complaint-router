@@ -148,6 +148,6 @@ Done: Stage 3F is live. The first release attempt stopped because the script inc
 
 ## Stage 3C design
 
-The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) are ready for approval. After approval, build the shared header, navigation and components first. Follow with citizen intake, report and desk views, then job history, Closures and the shared view. Recheck the fake-backend flows and both viewport sizes before proposing release.
+The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) describe the responsive design. Build steps 1–6 are implemented in [draft PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32). See the [app review](docs/ui-build-check.md) for fake-backend results and remaining scroll findings.
 
-Build checkpoint in [draft PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32). Shared branding and navigation, report steps and receipt, and citizen report views are complete. Step 4 needs a decision on exposing the ordered sibling job summary to the desk that already has access to a job. The current desk response can omit the next agency before handover. Steps 5 and 6 follow.
+At an approved release, update the **project-action** Edge Function so desk reads and action replies include the optional linked-job summary. The new UI works with the existing response until that function is updated. The **public-data** and **report-chat** functions need no update for this change. No database migration is needed. Release and production verification await approval.

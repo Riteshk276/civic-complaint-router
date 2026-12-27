@@ -72,14 +72,14 @@ function bridgeState(status: JobStatus) {
   return 'Now';
 }
 
-export function DeskBridge({ jobs }: { jobs?: readonly DeskLinkedJob[] }) {
+export function DeskBridge({ jobs, compact = false }: { jobs?: readonly DeskLinkedJob[]; compact?: boolean }) {
   if (!jobs?.length) return null;
-  return <section className="desk-bridge" aria-label="Repair bridge">
+  return <section className={compact ? 'desk-bridge compact' : 'desk-bridge'} aria-label="Repair bridge">
     <p className="small bridge-step">Repair bridge</p>
     <ol>
       {jobs.map(job => <li key={job.id}>
         <strong>{bridgeState(job.status)} · {job.agency ?? 'Not assigned'}</strong>
-        <p className="small capitalize">{job.kind} · {job.status === 'submitted' ? 'Proof check' : jobLabels[job.status]}</p>
+        <p className="small capitalize">{job.kind}{!compact && ' · ' + (job.status === 'submitted' ? 'Proof check' : jobLabels[job.status])}</p>
         {currentJobHolder(job) === 'Inspector' && <p className="small">With the Inspector</p>}
         {job.waitReason && <p className="small">{job.waitReason}</p>}
       </li>)}
@@ -113,13 +113,13 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
 
 export function ProjectProgress({ project }: { project: PublicProject }) {
   const { owner, next, late } = projectProgress(project);
-  return <section className={'card ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
+  return <section className={'card project-progress ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
     <h2>{project.statusLabel}</h2>
     {project.status === 'closed_unconfirmed' && <p>The citizen response window ended.</p>}
     <dl className="facts">
       <div><dt>Who has it now</dt><dd>{owner}</dd></div>
       <div><dt>Who is next</dt><dd>{next}</dd></div>
-      <div><dt>Late jobs</dt><dd>{late.length ? late.map(job => job.kind + (job.agency ? ' · ' + job.agency : '')).join(', ') : 'None'}</dd></div>
+      {late.length > 0 && <div><dt>Late jobs</dt><dd>{late.map(job => job.kind + (job.agency ? ' · ' + job.agency : '')).join(', ')}</dd></div>}
     </dl>
     {project.roadReopened && <p>Road reopened after the check.</p>}
   </section>;

@@ -62,6 +62,7 @@ test('reports at phone width when location permission is refused', async ({ page
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await page.getByRole('button', { name: 'Confirm report' }).click();
   await expect(page.getByRole('heading', { name: 'Report saved' })).toBeVisible();
+  await page.getByText('Why this agency?', { exact: true }).click();
   await expect(page.getByText('MCD · Sanitation')).toBeVisible();
   await page.getByRole('link', { name: 'My reports', exact: true }).click();
   const firstCard = page.getByRole('article').first();
@@ -154,6 +155,7 @@ test('DEMO07 stays with the Inspector until the broken pipe is recorded with pro
   await page.goto('/');
   await role(page, 'Inspector');
   const card = page.getByRole('article').filter({ hasText: 'DEMO07' });
+  await card.getByText('Job details', { exact: true }).click();
   await expect(card.getByText('Possible agencies · DJB and MCD and PWD')).toBeVisible();
   await card.getByRole('button', { name: 'Record site check' }).click();
   await card.getByLabel('What did you find on site?').selectOption('water_leak');
@@ -168,6 +170,7 @@ test('DEMO07 stays with the Inspector until the broken pipe is recorded with pro
   await card.getByRole('button', { name: 'Confirm record site check' }).click();
   await expect(page.getByText('Site check saved. Job offered to DJB.')).toBeVisible();
   await role(page, 'DJB');
+  await page.getByRole('region', { name: 'Offered', exact: true }).getByText('See all', { exact: true }).click();
   await expect(card.getByRole('heading', { name: 'pipe repair' })).toBeVisible();
 });
 

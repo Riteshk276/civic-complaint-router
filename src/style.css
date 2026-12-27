@@ -249,3 +249,74 @@ details[open] > summary .when-open { display: inline; }
   .public-timeline { grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr); }
   .public-timeline > .repair-bridge { grid-column: 1; }
 }
+
+small { font-size: .875rem; }
+.project-progress .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.project-progress .facts > :nth-child(3) { grid-column: 1 / -1; color: var(--warning); }
+.location-privacy { color: var(--muted); }
+.location-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.location-actions button { padding-inline: .4rem; }
+.pin-map.leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+.pin-map.leaflet-container .leaflet-control-attribution {
+  background: var(--paper); color: var(--ink); font-size: .875rem;
+  display: flex; align-items: center; gap: .2rem; border-radius: .4rem 0 0;
+}
+.pin-map.leaflet-container .leaflet-control-attribution a {
+  min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--accent); text-decoration: underline;
+}
+.desk-bridge.compact li { padding-block: .1rem; }
+.desk-groups:not(:has(> .has-jobs ~ .has-jobs)) > .has-jobs { grid-column: 1 / -1; }
+.desk-groups:not(:has(> .has-jobs ~ .has-jobs)) > .has-jobs .job-facts,
+.opened-job > header .job-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.desk-editor { scroll-margin-top: 1rem; }
+.desk-groups > .work-group:not(.has-jobs) { gap: .15rem; }
+.desk-groups > .work-group:not(.has-jobs) > p { margin-bottom: 0; }
+@media (min-width: 840px) {
+  .desk-groups:not(:has(> .has-jobs ~ .has-jobs)) > .has-jobs > .desk-job {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start; column-gap: 1rem;
+  }
+  .desk-groups:not(:has(> .has-jobs ~ .has-jobs)) > .has-jobs > .desk-job > header { grid-column: 1; grid-row: span 3; }
+  .opened-job {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); column-gap: 1.5rem;
+    align-items: start;
+  }
+  .opened-job > * { grid-column: 1; }
+  .opened-job > header { grid-column: 1 / -1; }
+  .opened-job > .history-panel { grid-column: 2; grid-row: 2 / span 3; }
+  .opened-job > .desk-bridge { grid-column: 2; }
+  .opened-job > .job-details { grid-column: 1 / -1; }
+}
+@media (max-width: 839px) {
+  .intake-detail > h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); clip: rect(0 0 0 0);
+  }
+  .intake-detail .report-step { gap: .4rem; }
+  .intake-detail .report-step fieldset, .review-words { padding: .55rem .65rem; }
+  .intake-detail .report-step .stack { gap: .4rem; }
+  .report-step .pin-map.leaflet-container { height: 8.25rem; }
+  .location-privacy p + p { margin-top: .25rem; }
+  .saved-facts { grid-template-columns: minmax(0, .9fr) minmax(0, 1.65fr); gap: .6rem; }
+  .saved-facts dd { font-size: .875rem; }
+  .repair-bridge { gap: .5rem; }
+  .repair-bridge h2 { margin-bottom: .2rem; }
+  .bridge-steps .job-facts { gap: .3rem; margin-block: .35rem; }
+  .bridge-steps .job-facts dd { font-size: .875rem; }
+  .opened-job > header { padding: .65rem; }
+  .opened-job > header .job-facts { margin-bottom: 0; }
+  .desk-bridge li p { line-height: 1.3; }
+}
+
+.pin-map.leaflet-container .leaflet-control-zoom { display: flex; }
+.pin-map.leaflet-container .leaflet-control-zoom a:first-child { border: 0; border-inline-end: 1px solid var(--border); border-radius: .25rem 0 0 .25rem; }
+.pin-map.leaflet-container .leaflet-control-zoom a:last-child { border-radius: 0 .25rem .25rem 0; }
+.opened-job > .job-details:not([open]) { padding-block: 0; }
+@media (max-width: 839px) {
+  .desk-groups:not(:has(> .has-jobs ~ .has-jobs)) .desk-bridge.compact ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .desk-groups > .work-group .card { padding: .55rem; }
+  .public-timeline { gap: .75rem; }
+  .public-timeline :is(.public-intro, .project-progress, .history-panel) { padding: .75rem; }
+  .public-timeline .bridge-steps:not(.linked) .job-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

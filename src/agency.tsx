@@ -1,6 +1,6 @@
 import { dateLabel } from './demo-date';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { backend } from './backend';
 import { suggestedPartOrder, type Action, type ProblemType } from './domain/handover';
 import type { Desk as DeskId, DeskView } from './domain/side-views';
@@ -65,6 +65,8 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
   </section>;
 
   const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
+  const queues = groups.map(name => ({ name, items: entries?.filter(({ job }) => group(job, desk) === name) ?? [] }))
+    .sort((a, b) => Number(Boolean(b.items.length)) - Number(Boolean(a.items.length)));
   return <section className="stack">
     {!jobId && <header><p className="small muted">Demo role · {desks[desk]}</p>
       <h1>{desk === 'inspector' ? 'Inspector’s desk' : 'My desk'}</h1></header>}
@@ -73,15 +75,15 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
     <RemoteError error={result.error} retry={result.reload} />
     {entries?.length === 0 && <p className="card muted">This desk has no jobs to show yet.</p>}
     {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
-      : <div className="work-groups desk-groups" data-groups>{groups.map(name => {
-        const items = entries.filter(({ job }) => group(job, desk) === name);
+      : <div className="work-groups desk-groups" data-groups>{queues.map(({ name, items }) => {
         const cards = (rows: DeskView[]) => rows.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} />);
-        return <section className={'stack work-group' + (name === 'Late' && items.length ? ' late-group' : '')} key={name} aria-label={name}>
+        return <section className={`stack work-group${items.length ? ' has-jobs' : ''}${name === 'Late' && items.length ? ' late-group' : ''}`}
+          key={name} aria-label={name}>
           <h2>{name} <span className="count">({items.length})</span></h2>
-          {cards(items.slice(0, 2))}
-          {items.length > 2 && <details className="more-group">
+          {cards(items.slice(0, 1))}
+          {items.length > 1 && <details className="more-group">
             <summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary>
-            <div className="stack">{cards(items.slice(2))}</div>
+            <div className="stack">{cards(items.slice(1))}</div>
           </details>}
           {!items.length && <p className="small muted">{name === 'Late' ? 'No late jobs.' : 'No jobs.'}</p>}
         </section>;
@@ -120,14 +122,15 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       <JobFacts job={job} holder={holder} />
       {job.ownership === 'not_confirmed' && <p className="small">Ownership unconfirmed</p>}
       {(job.roadOwnerNeeded || job.roadTypeNeededAtCheck) && <p className="small">Road type needed</p>}
-      {job.missingFact && <p className="small">{job.missingFact}</p>}
-      {desk === 'inspector' && job.inspectionAgencies.length > 0 && <p className="small">Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
+      {detailed && job.missingFact && <p className="small">{job.missingFact}</p>}
+      {detailed && desk === 'inspector' && job.inspectionAgencies.length > 0 && <p className="small">Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
       {job.late && escalation && <p className="small late-text">Escalates to {escalation.name} · {escalation.post} · {escalation.contact}</p>}
       {!detailed && <Link className="target-link" to="/agency/$desk/jobs/$jobId" params={{ desk, jobId: job.id }}>Open job</Link>}
     </header>
     {detailed && <div className="desk-next-heading"><h2>{desk === 'inspector' ? 'Check this job' : 'Next action'}</h2>
       {actions.length === 0 && <p className="small muted">{job.status === 'waiting' ? 'This job is waiting for handover.' : 'No action is due on this desk.'}</p>}
     </div>}
+    {!detailed && <DeskBridge jobs={entry.linkedJobs} compact />}
     {entry.earlier && <div className="stack">
       <button type="button" className="quiet" aria-expanded={showEarlier}
         onClick={() => setShowEarlier(value => !value)}>See earlier findings</button>
@@ -156,10 +159,12 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
           if (direct(type)) save(type);
           else { action.clear(); setEditor(type); }
         }}>{actionLabels[type]}</button>)}</div>}
-    <DeskBridge jobs={entry.linkedJobs} />
+    {detailed && <DeskBridge jobs={entry.linkedJobs} />}
     <details className="job-details">
       <summary>Job details</summary>
       <p>{problemName(job.problemType)}</p><p>{entry.reason}</p>
+      {!detailed && job.missingFact && <p>{job.missingFact}</p>}
+      {!detailed && desk === 'inspector' && job.inspectionAgencies.length > 0 && <p>Possible agencies · {job.inspectionAgencies.join(' and ')}</p>}
       {facts.roadType && <p>{facts.roadType === 'pwd' ? 'PWD road' : 'Colony road'}</p>}
       {facts.cleaner && <p>Who cleaned the drain · {facts.cleaner}</p>}
       {facts.sign && <p>Agency named on a sign or record · {facts.sign}</p>}
@@ -251,7 +256,9 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
     || (asksCleaner && cleaner.trim() !== '' && !toAgency(cleaner))
     || (proof && (!note.trim() || (!changedType && !check) || (!photo && !sample)));
 
-  return <form className="stack" onChange={clear} onSubmit={event => {
+  const editor = useRef<HTMLFormElement>(null);
+  useEffect(() => { editor.current?.focus(); }, []);
+  return <form className="stack desk-editor" ref={editor} tabIndex={-1} onChange={clear} onSubmit={event => {
     event.preventDefault();
     if (disabled) return;
     save({
