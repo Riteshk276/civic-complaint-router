@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { backend, type PublicProject } from './backend';
 import type { CitizenView } from './domain/side-views';
 import { useDemo } from './frame';
-import { departmentLabel, JobProgress, ProjectProgress, ProofView } from './project-ui';
+import { departmentLabel, ProjectProgress, ProofView, RepairBridge } from './project-ui';
 import { RemoteError, useCommand, useResource } from './remote';
 import { Routing } from './report';
 import { problemName } from './suggest';
@@ -26,7 +26,7 @@ function PublicTimeline({ project }: { project: PublicProject }) {
       {project.location && <p className="small muted">Approximate location · {project.location.lat}, {project.location.lon}</p>}
     </div>
     <ProjectProgress project={project} />
-    <Jobs project={project} />
+    <RepairBridge jobs={project.jobs} />
     <History project={project} />
   </section>;
 }
@@ -46,24 +46,31 @@ function PrivateTimeline({ id }: { id: string }) {
   return <section className="stack">
     <div><p className="small muted">{project.sample ? project.sample + ' · Sample project' : 'Project timeline'}</p>
       <h1>{problemName(view.problemType)}</h1><p>{view.road}</p></div>
+    {project.report?.text && <blockquote className="card report-words">{project.report.text}</blockquote>}
     <ProjectProgress project={view} />
     {view.status === 'awaiting_citizen' && <CitizenCheck key={id} project={project} day={day} reload={result.reload} />}
-    {view.status !== 'awaiting_citizen' && project.passedProof.length > 0 && <details className="card">
-      <summary>Checked work</summary><CheckedProof project={project} />
-    </details>}
-    {project.report && <details className="card">
-      <summary>Original report</summary>
-      {project.report.text && <p>{project.report.text}</p>}
-      {project.report.pin && <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}
-        {' '}<a href={`https://www.openstreetmap.org/?mlat=${project.report.pin.lat}&mlon=${project.report.pin.lon}#map=18/${project.report.pin.lat}/${project.report.pin.lon}`}
-          target="_blank" rel="noreferrer">Open map</a></p>}
-      {project.report.photo && <img className="photo" src={project.report.photo} alt="Photo attached to the original report" />}
-      {project.report.answers && <ReportAnswers answers={project.report.answers} />}
-      {project.routing && <Routing routing={project.routing} />}
-    </details>}
-    <Jobs project={view} />
-    <History project={view} />
-    <SharePanel key={id} id={id} initial={project.shareToken} problem={problemName(view.problemType)} />
+    <RepairBridge jobs={view.jobs} />
+    <div className="timeline-columns">
+      <div className="stack">
+        {view.status !== 'awaiting_citizen' && project.passedProof.length > 0 && <details className="card">
+          <summary>Checked work</summary><CheckedProof project={project} />
+        </details>}
+        {project.report && <details className="card">
+          <summary>Original report</summary>
+          {project.report.pin && <div>
+            <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}</p>
+            <p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
+            <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${project.report.pin.lat}&mlon=${project.report.pin.lon}#map=18/${project.report.pin.lat}/${project.report.pin.lon}`}
+              target="_blank" rel="noreferrer">Open map</a>
+          </div>}
+          {project.report.photo && <img className="photo" src={project.report.photo} alt="Photo attached to the original report" />}
+          {project.report.answers && <ReportAnswers answers={project.report.answers} />}
+          {project.routing && <Routing routing={project.routing} />}
+        </details>}
+        <SharePanel key={id} id={id} initial={project.shareToken} problem={problemName(view.problemType)} />
+      </div>
+      <History project={view} />
+    </div>
   </section>;
 }
 
@@ -86,26 +93,29 @@ function CheckedProof({ project }: { project: CitizenView }) {
   </article>);
 }
 
-function Jobs({ project }: { project: PublicProject }) {
-  if (!project.jobs.length) return null;
-  return <section className="stack"><h2>Jobs</h2>{project.jobs.map(job => <article className="card" key={job.id}>
-    <h3 className="capitalize">{job.kind}</h3><JobProgress job={job} />
-  </article>)}</section>;
-}
-
 export function PublicHistory({ events, jobs }: { events: PublicProject['history']; jobs?: PublicProject['jobs'] }) {
-  return <section><h2>History</h2><ol className="history">
-    {events.map((event, index) => {
-      const job = jobs?.find(item => item.id === event.jobId);
-      return <li key={index}><p className="small muted">
+  const newest = [...events].reverse();
+  const rows = (items: PublicProject['history'], offset: number) => items.map((event, index) => {
+    const job = jobs?.find(item => item.id === event.jobId);
+    return <li key={offset + index}>
+      <strong>{event.label}</strong>
+      <p className="small muted">
+        {offset + index === 0 && 'Latest · '}
         <time dateTime={event.day}>{dateLabel(event.day)}</time>{event.agency && ' · ' + event.agency}
         {event.subDepartment && ' · ' + departmentLabel(event.subDepartment)}{event.post && ' · ' + event.post}
-      </p><strong>{event.label}</strong>
-        {job && <p className="capitalize">{job.kind}</p>}
-        {event.reason && <p>Reason · {event.reason}</p>}
-      </li>;
-    })}
-  </ol></section>;
+      </p>
+      {job && <p className="capitalize">{job.kind}</p>}
+      {event.reason && <p>Reason · {event.reason}</p>}
+    </li>;
+  });
+  return <section className="card history-panel"><h2>History</h2>
+    {events.length > 0 ? <ol className="history" data-history>{rows(newest.slice(0, 3), 0)}</ol>
+      : <p className="muted">No updates yet.</p>}
+    {newest.length > 3 && <details>
+      <summary><span className="when-closed">Show all</span><span className="when-open">Show less</span></summary>
+      <ol className="history" start={4}>{rows(newest.slice(3), 3)}</ol>
+    </details>}
+  </section>;
 }
 
 function History({ project }: { project: PublicProject }) {
@@ -155,7 +165,7 @@ function SharePanel({ id, initial, problem }: { id: string; initial: string | nu
           try { await navigator.clipboard.writeText(url); setCopied('Link copied.'); }
           catch { setCopied('Select the link above to copy it.'); }
         }}>Copy link</button>
-        <Link to="/shared/$token" params={{ token }}>Open shared page</Link>
+        <Link className="target-link" to="/shared/$token" params={{ token }}>Open shared page</Link>
         <a className="button quiet" href={'https://wa.me/?text=' + encodeURIComponent(problem + ' · Delhi demo\n' + url)}
           target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
