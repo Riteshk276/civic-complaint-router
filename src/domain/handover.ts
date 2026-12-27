@@ -752,7 +752,8 @@ function publicStaff(id: string | null) {
 export function publicProject(history: ProjectHistory, day: string, now = new Date()) {
   const state = projectState(history, day);
   const roadWork = projectRoadWork(history);
-  const closures = [...roadWork.values()].flatMap(work => activeRoadClosure(work, now) ?? []);
+  const closures = state.status === 'confirmed_fixed' || state.status === 'closed_unconfirmed'
+    ? [] : [...roadWork.values()].flatMap(work => activeRoadClosure(work, now) ?? []);
   return {
     id: state.id, road: state.road, problemType: state.problemType, status: state.status,
     statusLabel: statuses[state.status], roadReopened: state.roadReopened,

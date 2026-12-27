@@ -54,6 +54,19 @@ describe('crew road answers', () => {
     expect(projectRoadWork(history).get(jobId)?.endsAt).toBe('2026-12-27T12:30:00.000Z');
   });
 
+  it('shows an unchecked closure until the report is finished without changing its history', () => {
+    const submitted = act(act(accepted(), start), submit, nextHour);
+    const checked = act(submitted, { id: 'pass', type: 'pass', actor: 'Inspector', jobId, wholeFixed: true }, nextHour);
+    expect(publicProject(checked, day, nextHour)).toMatchObject({ status: 'awaiting_citizen', roadClosures: [{ status: 'partial' }] });
+    const fixed = act(checked, { id: 'fixed', type: 'fixed', actor: 'Citizen' }, nextHour);
+    expect(publicProject(fixed, day, nextHour).status).toBe('confirmed_fixed');
+    expect(publicProject(fixed, day, nextHour)).not.toHaveProperty('roadClosures');
+    expect(publicProject(checked, '2099-01-09', nextHour).status).toBe('closed_unconfirmed');
+    expect(publicProject(checked, '2099-01-09', nextHour)).not.toHaveProperty('roadClosures');
+    expect(projectRoadWork(fixed).get(jobId)).toEqual(projectRoadWork(checked).get(jobId));
+    expect(fixed.some(event => event.type === 'submitted' && event.roadOpenedAt)).toBe(false);
+  });
+
   it('takes a fresh answer when the Inspector sends a job back', () => {
     const history = act(act(accepted(), start), submit);
     const returned = act(history, { id: 'back', type: 'fail', actor: 'Inspector', jobId, reason: 'Demo repair incomplete' });
