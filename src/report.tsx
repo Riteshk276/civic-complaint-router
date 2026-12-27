@@ -234,12 +234,12 @@ export function Report() {
         <h2>Confirm your report</h2>
         <article className="card review-words">
           <p>{intake.words || text}</p>
-          <p>{pin ? 'Pin · ' + pin.lat + ', ' + pin.lon : 'No location pin'}</p>
+          <p>{pin ? 'Pin · ' + Number(pin.lat.toFixed(6)) + ', ' + Number(pin.lon.toFixed(6)) : 'No location pin'}</p>
           {area && <p>{area}</p>}
         </article>
         <fieldset disabled={submit.busy}>
           <legend>Attach a photo</legend>
-          <PhotoPicker value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
+          <PhotoPicker label={check ? 'Photo (required)' : 'Photo (optional)'} value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
         </fieldset>
         {missing.length > 0 && <ul>{missing.map(item => <li key={String(item)}>{item}</li>)}</ul>}
         <RemoteError error={submit.error} />

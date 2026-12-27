@@ -107,7 +107,7 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
     : [...new Set(waiting.map(job => job.agency ?? 'Road owner to be identified'))];
   const citizen = project.status === 'awaiting_citizen';
   const late = project.jobs.filter(job => job.late);
-  const owner = citizen ? 'Citizen' : owners.join(', ') || (project.status === 'open' ? 'Waiting for an inspector' : 'No active job');
+  const owner = citizen ? 'Citizen' : owners.join(', ') || (project.status === 'open' ? 'Waiting for an inspector' : 'Finished');
   return { owner, next: current.some(job => job.status === 'site_check') ? 'Agency after the site check' : next.join(', ') || (owners.length ? 'Citizen after all checks pass' : 'No next handover'), late };
 }
 

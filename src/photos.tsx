@@ -33,11 +33,12 @@ export function usePhotoUpload() {
   };
 }
 
-export function PhotoPicker({ value, onChange, onBusy, required = false }: {
+export function PhotoPicker({ value, onChange, onBusy, required = false, label }: {
   value: Blob | null;
   onChange: (photo: Blob | null) => void;
   onBusy: (busy: boolean) => void;
   required?: boolean;
+  label?: string;
 }) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
@@ -51,7 +52,7 @@ export function PhotoPicker({ value, onChange, onBusy, required = false }: {
   }, [value]);
   return <div className="stack">
     <label>
-      {required ? 'Completion photo' : 'Photo (optional)'}
+      {label ?? (required ? 'Completion photo' : 'Photo (optional)')}
       <input ref={field} type="file" accept="image/*" disabled={processing} onChange={async event => {
         const file = event.target.files?.[0];
         if (!file) return;

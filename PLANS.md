@@ -151,3 +151,15 @@ Done: Stage 3F is live. The first release attempt stopped because the script inc
 The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) describe the responsive design. [PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32) is live; the [release results](evidence/03c-release-results.md) and [app review](docs/ui-build-check.md) record the two-size checks and remaining scroll findings.
 
 The approved **project-action** function was updated with its linked-job summary. **public-data** and **report-chat** were not deployed, and no migration was needed.
+
+## Stage 5 fixes and health check
+
+| Event | IST |
+| --- | --- |
+| Started from fast-forwarded main at 4f538e1 | 2026-12-27 11:25 |
+| Partial changes and targeted browser checks | 2026-12-27 11:26 |
+
+| Continuation started from draft head | 2026-12-27 11:32 |
+| Local verification complete | 2026-12-27 11:39 |
+
+The three closure routes now show the normal not-found page. A read-only health workflow is prepared; release and live verification remain pending. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.

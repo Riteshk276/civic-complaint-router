@@ -29,7 +29,7 @@ function PublicTimeline({ project }: { project: PublicProject }) {
       <p className="status-tag">Public project · Read only</p>
       <h1>{problemName(project.problemType)}</h1>
       <p>{project.road}</p>
-      {project.location && <p className="small muted">Approximate location · {project.location.lat}, {project.location.lon}</p>}
+      {project.location && <p className="small muted">Approximate location · {Number(project.location.lat.toFixed(6))}, {Number(project.location.lon.toFixed(6))}</p>}
     </header>
     <ProjectProgress project={project} />
     <RepairBridge jobs={project.jobs} />
@@ -68,9 +68,9 @@ function PrivateTimeline({ id }: { id: string }) {
         {project.report && <details className="card">
           <summary>Original report</summary>
           {project.report.pin && <div>
-            <p>Confirmed pin · {project.report.pin.lat}, {project.report.pin.lon}</p>
+            <p>Confirmed pin · {Number(project.report.pin.lat.toFixed(6))}, {Number(project.report.pin.lon.toFixed(6))}</p>
             <p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
-            <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${project.report.pin.lat}&mlon=${project.report.pin.lon}#map=18/${project.report.pin.lat}/${project.report.pin.lon}`}
+            <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${Number(project.report.pin.lat.toFixed(6))}&mlon=${Number(project.report.pin.lon.toFixed(6))}#map=18/${Number(project.report.pin.lat.toFixed(6))}/${Number(project.report.pin.lon.toFixed(6))}`}
               target="_blank" rel="noreferrer">Open map</a>
           </div>}
           {project.report.photo && <img className="photo" src={project.report.photo} alt="Photo attached to the original report" />}

@@ -1,0 +1,52 @@
+name: Live health check
+on:
+  schedule:
+    - cron: '17 1,9,17 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  health:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live pages and public database read
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          def check(name, url, expected_status, validate):
+              for attempt in range(3):
+                  try:
+                      try:
+                          response = urllib.request.urlopen(url, timeout=12)
+                      except urllib.error.HTTPError as error:
+                          response = error
+                      with response:
+                          status = response.status
+                          body = response.read().decode('utf-8')
+                      if status >= 500 and attempt < 2:
+                          time.sleep(2)
+                          continue
+                      if status != expected_status or not validate(body):
+                          raise SystemExit(f'{name} failed: unexpected status or response (HTTP {status})')
+                      print(f'{name}: passed (HTTP {status})')
+                      return
+                  except (urllib.error.URLError, TimeoutError, OSError) as error:
+                      if attempt == 2:
+                          raise SystemExit(f'{name} failed: network error: {error}')
+                      time.sleep(2)
+
+          root = 'https://civic-complaint-router.riteshk27637.workers.dev'
+          page = lambda body: '<title>CitySetu</title>' in body and 'id="root"' in body
+          check('Live home page', root + '/', 200, page)
+          check('Live deep page', root + '/citizen/reports', 200, page)
+          def missing(body):
+              try:
+                  return json.loads(body).get('error') == 'Shared project not found.'
+              except (ValueError, AttributeError):
+                  return False
+          check('Public database read', 'https://kwqlvrvnsngevoluqqud.supabase.co/functions/v1/public-data/' + '0123456789abcdef' * 4, 404, missing)
+          PY
