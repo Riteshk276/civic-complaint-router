@@ -1,4 +1,4 @@
-import { applyAction, projectState, publicProject, type Action, type ProjectHistory } from './handover.ts';
+import { activeRoadClosure, projectRoadWork, applyAction, projectState, publicProject, type Action, type ProjectHistory } from './handover.ts';
 import { findAgency, staffById, toAgency, toRoadType, type OwnershipResult, type ReportClues } from './ownership.ts';
 import { reportWords } from '../report-sort.ts';
 
@@ -241,6 +241,8 @@ export type DeskLinkedJob = Pick<PublicView['jobs'][number], 'id' | 'kind' | 'ag
 };
 
 export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, jobId?: string) {
+  const now = new Date();
+  const roadWork = projectRoadWork(project.history);
   const state = projectState(project.history, projectionDay(project.history, day));
   const timeline = buildPublicView(project, day);
   const linkedJobs = timeline.jobs.length > 1 ? timeline.jobs.map(({ id, kind, agency, status, notice }): DeskLinkedJob => ({
@@ -259,6 +261,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
   }))];
   let earlier: ReturnType<typeof earlierFindings> | undefined;
   return state.jobs.filter(job => (!jobId || job.id === jobId) && visible(job, desk)).map(job => {
+    const closure = desk !== 'inspector' ? activeRoadClosure(roadWork.get(job.id), now) : undefined;
     const observation = [...project.history].reverse().find(event => event.type === 'site_check' && event.jobId === job.id);
     const locate = desk === 'inspector' || (job.status !== 'waiting' && job.status !== 'done');
     const canReadEarlier = desk === 'inspector' ? job.status !== 'waiting'
@@ -290,6 +293,7 @@ export function buildDeskViews(project: ProjectSource, day: string, desk: Desk, 
         proposedParts: desk === 'inspector' && observation?.type === 'site_check' ? observation.finding?.parts : undefined,
       },
       ...(linkedJobs ? { linkedJobs } : {}),
+      ...(closure ? { roadClosure: closure } : {}),
       ...jobEvidence(project.history, job, desk),
       actions: allowedActions(project.history, job, day, desk, state.linked),
     };

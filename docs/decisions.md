@@ -75,3 +75,5 @@ Release in this order after approval. Deploy the Edge Functions, merge and check
 - The intake asks up to three fixed questions, then asks the citizen to confirm a summary. The server reconstructs the three eligible pairs from the words and answers before opening linked jobs. Other connected reports and unclassified faults go to the Inspector when the pin, photo and words are present.
 
 - Exact facts about the cover or the cleaning crew take precedence over the road clue. Citizen and desk views replay the ownership decision version stored when the project was created.
+
+| 2026-12-27 | Show crew-reported road status on the report and shared page. Use an independent static CIFS sample. | Server timestamps distinguish road impact from job due dates. Fictional feed geometry keeps reports and visitor pins outside map data. | Closures page, closures map, GeoJSON and feeds built from visitor reports. |

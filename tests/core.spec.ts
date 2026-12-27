@@ -28,9 +28,7 @@ async function work(page: Page, job: string) {
   const card = demoJob(page, job);
   await card.getByRole('button', { name: 'Accept', exact: true }).click();
   await card.getByRole('button', { name: 'Start work' }).click();
-  if (job !== 'road rebuilding') {
-    await card.getByRole('button', { name: 'Confirm start work' }).click();
-  }
+  await card.getByRole('button', { name: 'Confirm start work' }).click();
   await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
   await card.getByLabel('Proof note').fill('Fictional repair complete.');
   if (job !== 'road rebuilding') await card.getByLabel('Was the road dug up for this work?').selectOption('true');
@@ -144,7 +142,7 @@ test('a citizen sewer report reaches Confirmed fixed without anyone selecting an
       .filter({ has: page.getByRole('heading', { name: kind, exact: true }) });
     await card.getByRole('button', { name: 'Accept', exact: true }).click();
     await card.getByRole('button', { name: 'Start work', exact: true }).click();
-    if (agency === 'DJB') await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
     await card.getByRole('button', { name: 'Submit proof', exact: true }).click();
     await card.getByLabel('Proof note').fill('Fictional repair completed and checked.');
     if (agency === 'DJB') await card.getByLabel('Was the road dug up for this work?').selectOption('true');
@@ -800,5 +798,70 @@ for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) 
     await expect(site.getByText('Tick the inspection checkbox.')).toBeVisible();
     await site.getByLabel('Proof note').fill('The fictional site was inspected.');
     await expect(site.getByText('Enter a proof note.')).toHaveCount(0);
+  });
+}
+
+for (const size of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) {
+  test(`crew records and ends a lane closure at ${size.width} × ${size.height}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(size);
+    await fakeBackend(page);
+    await page.goto('/');
+    await role(page, 'DJB');
+    const card = demoJob(page, 'sewer repair');
+    const endDay = todayInDelhi(new Date(Date.now() + 86_400_000));
+    const proofButton = card.getByRole('button', { name: 'Submit proof', exact: true });
+    const road = page.locator('.project-progress').getByText('Road', { exact: true });
+    const reportPath = '/citizen/reports/' + firstProject;
+    const sharedPath = '/shared/' + shareToken;
+    const takeScreenshot = async (name: string) => {
+      if (process.env.CIVIC_ROUTING_SCREENSHOTS === '1') {
+        await page.screenshot({ path: testInfo.outputPath(name + '.png') });
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+    };
+
+    await card.getByRole('button', { name: 'Accept', exact: true }).click();
+    await card.getByRole('button', { name: 'Start work', exact: true }).click();
+    const status = card.getByLabel('Is the road open while you work?');
+    const end = card.getByLabel('Until when? (Delhi time)');
+    await expect(status).toHaveValue('open');
+    await expect(end).toHaveCount(0);
+    await status.selectOption('partial');
+    await end.fill(endDay + 'T18:00');
+    await end.scrollIntoViewIfNeeded();
+    await takeScreenshot('crew-start');
+    await card.getByRole('button', { name: 'Confirm start work' }).click();
+    await expect(proofButton).toBeVisible();
+
+    await role(page, 'Citizen');
+    for (const [name, path] of [['citizen', reportPath], ['shared', sharedPath]]) {
+      await page.goto(path);
+      await expect(road).toBeVisible();
+      await expect(page.locator('.project-progress').getByText(/^Partly closed until .* 6 PM$/)).toBeVisible();
+      await road.scrollIntoViewIfNeeded();
+      await takeScreenshot(name);
+    }
+
+    await page.goto('/');
+    await role(page, 'DJB');
+    await openGroup(page, 'Active', card);
+    await proofButton.click();
+    const reopened = card.getByLabel('The road is open again');
+    await expect(reopened).not.toBeChecked();
+    await reopened.check();
+    await takeScreenshot('crew-proof');
+    await card.getByLabel('Proof note').fill('Fictional repair complete.');
+    await card.getByLabel('Was the road dug up for this work?').selectOption('false');
+    await card.getByLabel('The work area and result were checked').check();
+    await card.getByLabel('Use sample picture').check();
+    await card.getByRole('button', { name: 'Confirm submit proof' }).click();
+    await expect(card.getByText('Waiting for a check')).toBeVisible();
+
+    await role(page, 'Citizen');
+    for (const path of [reportPath, sharedPath]) {
+      await page.goto(path);
+      await expect(page.locator('.project-progress')).toBeVisible();
+      await expect(road).toHaveCount(0);
+    }
   });
 }

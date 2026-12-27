@@ -99,12 +99,25 @@ export function decodeAction(raw: unknown, role: unknown): Action {
     || new Set(parts).size !== parts.length || !parts.every(isProblemType))) {
     throw new RequestError(400, 'Choose two or three different supported parts.');
   }
+  const road = record(input.roadAnswer);
+  const roadStatus = road.status;
+  if (input.roadAnswer !== undefined && (input.type !== 'start'
+    || (roadStatus !== 'open' && roadStatus !== 'partial' && roadStatus !== 'closed')
+    || (roadStatus !== 'open' && typeof road.endsAt !== 'string'))) {
+    throw new RequestError(400, 'Choose a road status and a Delhi end time for a closure.');
+  }
+  if (input.roadOpenAgain !== undefined && (input.type !== 'submit' || typeof input.roadOpenAgain !== 'boolean')) {
+    throw new RequestError(400, 'Confirm reopening when you submit proof.');
+  }
   const source = record(input.proof);
   const checklist = Array.isArray(source.checklist) ? source.checklist.slice(0, 30).flatMap(item =>
     typeof item === 'string' ? [item.trim().slice(0, 400)] : []) : [];
   return {
     id: input.id, actor, type: input.type as Action['type'],
     jobId: textField(input.jobId, 80),
+    ...(roadStatus === 'open' || roadStatus === 'partial' || roadStatus === 'closed'
+      ? { roadAnswer: { status: roadStatus, endsAt: typeof road.endsAt === 'string' ? road.endsAt : undefined } } : {}),
+    ...(typeof input.roadOpenAgain === 'boolean' ? { roadOpenAgain: input.roadOpenAgain } : {}),
     roadType: toRoadType(input.roadType),
     signAgency,
     cleanedBy: toAgency(input.cleanedBy),

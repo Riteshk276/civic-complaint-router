@@ -252,3 +252,24 @@ Deno.test('remaining work keeps the inspector photo and refuses a forged receipt
   ok(desk[0].earlier.some((item: { photo?: string }) => item.photo?.includes('object/sign/civic-photos/')));
   Deno.env.get = originalGet;
 });
+
+Deno.test('road closures use the server clock and retry safely across both functions', async () => {
+  const fixture = apiFixture();
+  fixture.act({ type: 'accept', actor: 'DJB', jobId: j1 });
+  const endsAt = new Date(Date.now() + 19_800_000 + 86_400_000).toISOString().slice(0, 16) + '+05:30';
+  const start = { kind: 'action', side: 'djb', role: 'agency-djb', projectId, day: '2099-01-01',
+    action: { id: '30000000-0000-0000-0000-000000000031', jobId: j1, type: 'start', correctedType: 'sewer',
+      roadAnswer: { status: 'partial', endsAt, startedAt: '2099-01-01T00:00:00Z' } } };
+  equal((await fixture.request({ ...start, side: 'mcd', role: 'agency-mcd' })).status, 404);
+  const first = await fixture.request(start);
+  equal(first.status, 200);
+  const closure = { status: 'partial', endsAt: new Date(endsAt).toISOString() };
+  deepEqual((await first.json()).view.roadClosure, closure);
+  const retry = await fixture.request(start);
+  equal(retry.status, 200);
+  deepEqual((await retry.json()).view.roadClosure, closure);
+  const citizen = await fixture.request({ kind: 'view', side: 'citizen', projectId });
+  equal(citizen.status, 200);
+  deepEqual((await citizen.json()).timeline.roadClosures, [closure]);
+  deepEqual((await check(await fixture.shared(), [])).roadClosures, [closure]);
+});

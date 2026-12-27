@@ -13,9 +13,9 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
 | 8 | AI sorting | 3 h | prepared for review | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
 | 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
-| 10 | Closure feed | 1.5 h | planned | Starting-data CIFS and GeoJSON validate and expose only fictional public data. |
+| 10 | Road work data | 1.5 h | draft | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
 | 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
-| 12 | Closures map | 1.5 h | deferred | Fictional closures appear on an accessible map with feed preview. |
+| 12 | Closures map | 1.5 h | removed | There is no closures page, closures map or GeoJSON export. |
 | 13 | Dig warning | 1.5 h | deferred | A same-road scheduled underground job holds rebuilding and explains why. |
 | 14 | AI follow-up questions and notes | 2 h | deferred | Bounded history-grounded drafts and questions fall back to templates. |
 | 15 | Full validation and review | 3 h | planned | Non-holdout checks, eight holdouts, privacy, accessibility and public feed pass and failures are recorded. |
