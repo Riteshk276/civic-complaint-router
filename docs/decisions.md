@@ -28,6 +28,7 @@ All dates are in IST. These decisions describe the demo. Source details and limi
 | 2026-12-23 | Keep the Mumbai migration ledger and repository filenames in sync. | The Supabase connector assigned versions when applying the two migrations. The repository records those same versions for future deployment checks. | Keep mismatched local migration timestamps. |
 | 2026-12-23 | Keep agency actions to accepting work, recording what is on site, and submitting proof. Fixed rules assign work and allow one crew correction. Send ambiguous findings and later disagreements to the Inspector. Keep the passed-check handover. | Responsibility follows the reported facts and can be explained from immutable history. | Agency rejection or destination selection. |
 | 2026-12-23 | Record road type on sewer and pipe reports and resolve a missing clue during the passing repair check. DEMO01 starts at DJB and hands off to MCD. DEMO07 routes after an Inspector site check. | A colony or PWD road is an unverified R07 clue. Passing the repair check can open rebuilding immediately. | Ask an Inspector to select a road owner. |
+| 2026-12-27 | Show crew-reported road status on the report and shared page. Use an independent static CIFS sample. | Server timestamps distinguish road impact from job due dates. Fictional feed geometry keeps reports and visitor pins outside map data. | Closures page, closures map, GeoJSON and feeds built from visitor reports. |
 
 ## Stage 3B core screens
 
@@ -75,5 +76,3 @@ Release in this order after approval. Deploy the Edge Functions, merge and check
 - The intake asks up to three fixed questions, then asks the citizen to confirm a summary. The server reconstructs the three eligible pairs from the words and answers before opening linked jobs. Other connected reports and unclassified faults go to the Inspector when the pin, photo and words are present.
 
 - Exact facts about the cover or the cleaning crew take precedence over the road clue. Citizen and desk views replay the ownership decision version stored when the project was created.
-
-| 2026-12-27 | Show crew-reported road status on the report and shared page. Use an independent static CIFS sample. | Server timestamps distinguish road impact from job due dates. Fictional feed geometry keeps reports and visitor pins outside map data. | Closures page, closures map, GeoJSON and feeds built from visitor reports. |

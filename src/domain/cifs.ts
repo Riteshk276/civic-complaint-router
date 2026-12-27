@@ -48,7 +48,7 @@ export function roadWorkToCifs(records: readonly RoadWorkRecord[], now: Date): s
     const { id, street, polyline, direction, closedLanes } = record;
     if (!/^[a-z0-9]+$/i.test(id) || ids.has(id)) throw new Error('Road work needs unique alphanumeric IDs');
     ids.add(id);
-    if (!street.trim() || /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(street)) {
+    if (!street.trim() || /[^\t\n\r -\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(street)) {
       throw new Error('Road work needs a valid street name');
     }
     if (polyline.length < 2 || polyline.some(([lat, lon]) =>

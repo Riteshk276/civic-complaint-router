@@ -167,3 +167,16 @@ The approved **project-action** function was updated with its linked-job summary
 The three closure routes now show the normal not-found page. The read-only workflow was released and its first manual run failed with HTTP 403 from the default Python user agent. The live-results PR changes the user agent; local checks pass, while a GitHub-runner result remains unverified. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.
 
 [Stage 5 release results](evidence/05-1-release-results.md) include the health-check failure and live checks that could not be completed.
+
+## Stage 6 road work
+
+| Event | IST |
+| --- | --- |
+| Main fast-forwarded to 303e742 and feature branch started | 2026-12-27 15:00 |
+| DJB engineer fix committed | 2026-12-27 15:00:44 |
+| CIFS exporter and sample committed | 2026-12-27 15:02:11 |
+| Crew road status and two-size review committed | 2026-12-27 15:06:32 |
+| App icons and manifest committed | 2026-12-27 15:08:00 |
+| Full local check results reviewed | 2026-12-27 15:09:09 |
+
+[Draft PR #36](https://github.com/Riteshk276/civic-complaint-router/pull/36) contains all four steps. The attached JPEG supplied the icons. The release needs updates to **project-action** and **public-data**. The existing event payload supports the closure timestamps. Live verification and release are pending separate approval.
