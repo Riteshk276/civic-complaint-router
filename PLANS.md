@@ -148,6 +148,6 @@ Done: Stage 3F is live. The first release attempt stopped because the script inc
 
 ## Stage 3C design
 
-The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) describe the responsive design. Build steps 1–6 are implemented in [draft PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32). See the [app review](docs/ui-build-check.md) for fake-backend results and remaining scroll findings.
+The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) describe the responsive design. [PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32) is live; the [release results](evidence/03c-release-results.md) and [app review](docs/ui-build-check.md) record the two-size checks and remaining scroll findings.
 
-At an approved release, update the **project-action** Edge Function so desk reads and action replies include the optional linked-job summary. The new UI works with the existing response until that function is updated. The **public-data** and **report-chat** functions need no update for this change. No database migration is needed. Release and production verification await approval.
+The approved **project-action** function was updated with its linked-job summary. **public-data** and **report-chat** were not deployed, and no migration was needed.
