@@ -320,3 +320,21 @@ small { font-size: .875rem; }
   .public-timeline :is(.public-intro, .project-progress, .history-panel) { padding: .75rem; }
   .public-timeline .bridge-steps:not(.linked) .job-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Keep the map usable even when the rest of the intake needs scrolling. */
+.report-step .pin-map.leaflet-container { height: clamp(240px, 38vh, 480px); }
+.pin-map.leaflet-container .leaflet-control-attribution { font-size: .7rem; }
+.pin-map.leaflet-container .leaflet-control-attribution a { min-height: 24px; min-width: auto; }
+.desk-queues { display: grid; gap: .75rem; }
+.desk-tabs { display: flex; gap: .25rem; }
+.desk-tabs button { flex: 1; min-width: 0; padding: .35rem .15rem; font-size: clamp(.75rem, 3.35vw, 1rem); flex-wrap: wrap; gap: .15rem; }
+.desk-tabs .late-tab { color: #842d20; background: #ffebe4; border-color: #842d20; }
+.desk-tabs .late-tab[aria-pressed="true"] { color: white; background: #842d20; }
+.report-groups { grid-template-columns: minmax(0, 1fr); }
+.report-cards { display: grid; gap: .75rem; }
+.report-cards:empty { display: none; }
+@media (min-width: 840px) {
+  .report-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .entry-page { min-height: 65vh; align-content: center; gap: 1.5rem; }
+  .entry-page .small, .facts dt { font-size: 1rem; }
+}

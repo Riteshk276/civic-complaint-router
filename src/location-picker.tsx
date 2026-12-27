@@ -76,6 +76,8 @@ export function LocationPicker({ initial, onConfirm }: {
     {showMap && <>
       <p className="small">Tap the map, drag the pin, or focus the map and use arrow keys.</p>
       <Suspense fallback={<p role="status">Opening map…</p>}><PinMap key={mapView} pin={pin} onChange={update} /></Suspense>
+      <button type="button" className="location-pin-confirm" disabled={!validPin || waiting || Boolean(nearBorder && !borderConfirmed)}
+        onClick={() => { if (validPin) onConfirm(validPin); }}>Confirm pin</button>
       <div className="coordinate-grid">
         <label>Latitude<input inputMode="decimal" value={latitude} onChange={event => field(event.target.value, longitude)} /></label>
         <label>Longitude<input inputMode="decimal" value={longitude} onChange={event => field(latitude, event.target.value)} /></label>
@@ -83,8 +85,6 @@ export function LocationPicker({ initial, onConfirm }: {
       {!validPin && <p>Enter a latitude from −90 to 90 and a longitude from −180 to 180.</p>}
       {nearBorder && <label className="check"><input type="checkbox" checked={borderConfirmed}
         onChange={event => setBorderConfirmed(event.target.checked)} /> This pin is near the Delhi border. I checked its position.</label>}
-      <button type="button" className="location-pin-confirm" disabled={!validPin || waiting || Boolean(nearBorder && !borderConfirmed)}
-        onClick={() => { if (validPin) onConfirm(validPin); }}>Confirm pin</button>
       {privacy}
       {options}
     </>}

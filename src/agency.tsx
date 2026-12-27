@@ -41,6 +41,8 @@ export function AgencyDesk({ jobId }: { jobId?: string }) {
 function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string }) {
   const [notice, setNotice] = useState('');
   const [completed, setCompleted] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<string>();
+  const [followedJob, setFollowedJob] = useState<string>();
   const result = useResource(desk + day + (jobId ?? ''), async () => {
     if (!jobId) return backend.desk(desk, day);
     const job = await backend.job(desk, jobId, day);
@@ -48,8 +50,19 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
   });
   const entries = result.data;
 
+  useEffect(() => {
+    if (entries && selectedGroup === undefined) {
+      const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
+      setSelectedGroup(groups.find(name => entries.some(({ job }) => group(job, desk) === name)) ?? groups[0]);
+    }
+  }, [desk, entries, selectedGroup]);
+
   function saved(reply: Awaited<ReturnType<typeof backend.action>>) {
     setNotice(reply.nextStep);
+    if (!jobId && reply.view && 'job' in reply.view) {
+      setSelectedGroup(group(reply.view.job, desk));
+      setFollowedJob(reply.view.job.id);
+    }
     if (jobId && !reply.view) setCompleted(true);
     result.reload();
   }
@@ -65,8 +78,8 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
   </section>;
 
   const groups = desk === 'inspector' ? inspectionGroups : agencyGroups;
-  const queues = groups.map(name => ({ name, items: entries?.filter(({ job }) => group(job, desk) === name) ?? [] }))
-    .sort((a, b) => Number(Boolean(b.items.length)) - Number(Boolean(a.items.length)));
+  const queues = groups.map(name => ({ name, items: entries?.filter(({ job }) => group(job, desk) === name) ?? [] }));
+  const activeGroup = selectedGroup ?? queues.find(queue => queue.items.length)?.name ?? groups[0];
   return <section className="stack">
     {!jobId && <header><p className="small muted">Demo role · {desks[desk]}</p>
       <h1>{desk === 'inspector' ? 'Inspector’s desk' : 'My desk'}</h1></header>}
@@ -75,19 +88,22 @@ function Desk({ desk, day, jobId }: { desk: DeskId; day: string; jobId?: string 
     <RemoteError error={result.error} retry={result.reload} />
     {entries?.length === 0 && <p className="card muted">This desk has no jobs to show yet.</p>}
     {entries && (jobId ? entries.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} detailed />)
-      : <div className="work-groups desk-groups" data-groups>{queues.map(({ name, items }) => {
-        const cards = (rows: DeskView[]) => rows.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} />);
-        return <section className={`stack work-group${items.length ? ' has-jobs' : ''}${name === 'Late' && items.length ? ' late-group' : ''}`}
-          key={name} aria-label={name}>
-          <h2>{name} <span className="count">({items.length})</span></h2>
-          {cards(items.slice(0, 1))}
-          {items.length > 1 && <details className="more-group">
-            <summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary>
-            <div className="stack">{cards(items.slice(1))}</div>
-          </details>}
-          {!items.length && <p className="small muted">{name === 'Late' ? 'No late jobs.' : 'No jobs.'}</p>}
-        </section>;
-      })}</div>)}
+      : <div className="desk-queues">
+        <div className="desk-tabs" aria-label="Job groups">{queues.map(({ name, items }) =>
+          <button type="button" key={name} aria-pressed={activeGroup === name}
+            className={`${activeGroup === name ? '' : 'quiet'}${name === 'Late' && items.length ? ' late-tab' : ''}`}
+            onClick={() => { setSelectedGroup(name); setFollowedJob(undefined); }}>{name} <span>({items.length})</span></button>)}</div>
+        {queues.filter(queue => queue.name === activeGroup).map(({ name, items }) => {
+          const sortedItems = followedJob ? [...items].sort((a, b) => Number(b.job.id === followedJob) - Number(a.job.id === followedJob)) : items;
+          const cards = (rows: DeskView[]) => rows.map(entry => <DeskJob key={entry.job.id} entry={entry} desk={desk} day={day} onSaved={saved} />);
+          return <section className="stack work-group" key={name} aria-label={name}>
+            <h2>{name} <span className="count">({items.length})</span></h2>
+            {cards(sortedItems.slice(0, 1))}
+            {items.length > 1 && <details className="more-group"><summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary><div className="stack">{cards(sortedItems.slice(1))}</div></details>}
+            {!items.length && <p className="small muted">{name === 'Late' ? 'No late jobs.' : 'No jobs.'}</p>}
+          </section>;
+        })}
+      </div>)}
   </section>;
 }
 

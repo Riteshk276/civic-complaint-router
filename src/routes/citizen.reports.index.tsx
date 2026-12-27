@@ -29,11 +29,8 @@ function ReportGroup({ title, projects }: { title: string; projects: CitizenSumm
   const reports = (items: CitizenSummary[]) => items.map(project => <ReportCard key={project.id} project={project} />);
   return <section className="work-group stack" aria-label={title}>
     <h2>{title} <span className="count">{projects.length}</span></h2>
-    {reports(projects.slice(0, 1))}
-    {projects.length > 1 && <details className="more-group">
-      <summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary>
-      <div className="stack">{reports(projects.slice(1))}</div>
-    </details>}
+    <div className="report-cards">{reports(projects.slice(0, 3))}</div>
+    {projects.length > 3 && <details className="more-group"><summary><span className="when-closed">See all</span><span className="when-open">Show less</span></summary><div className="report-cards">{reports(projects.slice(3))}</div></details>}
     {projects.length === 0 && <p className="small muted">No {title === 'Finished' ? 'finished' : 'open'} reports yet.</p>}
   </section>;
 }

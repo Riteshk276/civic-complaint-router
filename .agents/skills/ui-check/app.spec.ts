@@ -62,6 +62,12 @@ test('audit the app with fictional reports', async ({ page, baseURL, viewport })
   await page.keyboard.press('ArrowRight');
   expect(await page.getByLabel('Longitude').inputValue()).not.toBe(before);
   await capture('pin', { budget: 0, primarySelector: '.location-pin-confirm' });
+  if (phone) {
+    const mapBox = (await map.boundingBox())!;
+    const confirmBox = (await page.locator('.location-pin-confirm').boundingBox())!;
+    expect(mapBox.height).toBeGreaterThanOrEqual(240);
+    expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(588);
+  }
   await page.getByRole('button', { name: 'Confirm pin' }).click();
   await expect(page.getByLabel('Photo (optional)')).toBeVisible();
   await capture('review', { budget: 0, primarySelector: '.report-confirm' });
@@ -81,16 +87,26 @@ test('audit the app with fictional reports', async ({ page, baseURL, viewport })
   await expect(page.getByRole('region', { name: 'In progress', exact: true })).toBeVisible();
   await capture('reports');
   const recent = page.getByRole('region', { name: 'In progress', exact: true });
-  await expect(recent.getByRole('article')).toHaveCount(1);
+  await expect(recent.getByRole('article')).toHaveCount(3);
   await recent.locator('summary').press('Enter');
   await expect(recent.getByRole('article')).toHaveCount(9);
   await recent.locator('summary').press('Enter');
-  await expect(recent.getByRole('article')).toHaveCount(1);
+  await expect(recent.getByRole('article')).toHaveCount(3);
 
   await side('DJB');
   const djbJob = page.getByRole('article').filter({ has: page.locator(`a[href$="/jobs/${jobSuffix}"]`) });
+  await page.locator('.desk-tabs').getByRole('button', { name: /^Offered / }).click();
+  if (!(await djbJob.isVisible())) await page.getByRole('region', { name: 'Offered', exact: true }).getByText('See all', { exact: true }).click();
   await expect(djbJob.getByRole('region', { name: 'Repair bridge' })).toContainText('Next · PWD');
   await capture('desk');
+  await page.evaluate(() => localStorage.setItem('civic-demo-day', '2090-01-01'));
+  await page.reload();
+  await expect(page.locator('.desk-tabs').getByRole('button', { name: /^Late \([1-9]/ })).toBeVisible();
+  await capture('late-desk');
+  await page.evaluate(() => localStorage.removeItem('civic-demo-day'));
+  await page.reload();
+  await page.locator('.desk-tabs').getByRole('button', { name: /^Offered / }).click();
+  if (!(await djbJob.isVisible())) await page.getByRole('region', { name: 'Offered', exact: true }).getByText('See all', { exact: true }).click();
   await djbJob.getByRole('link', { name: 'Open job' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'sewer repair' })).toBeVisible();
   await capture('job');
@@ -114,10 +130,12 @@ test('audit the app with fictional reports', async ({ page, baseURL, viewport })
   await page.getByRole('button', { name: 'Confirm submit proof' }).click();
   await expect(page.locator('.opened-job .status-tag')).toContainText('Waiting for a check');
   await side('Inspector');
+  await page.locator('.desk-tabs').getByRole('button', { name: /^Proof checks / }).click();
   await expect(page.getByRole('region', { name: 'Proof checks', exact: true })).toContainText('sewer repair');
   await capture('inspector-desk');
   await page.getByRole('region', { name: 'Proof checks', exact: true }).getByRole('button', { name: 'Pass check' }).first().click();
   await expect(page.getByText(/Check passed. Now offered:/)).toBeVisible();
+  await page.locator('.desk-tabs').getByRole('button', { name: /^Site checks / }).click();
   const site = page.getByRole('region', { name: 'Site checks', exact: true });
   await site.getByRole('link', { name: 'Open job' }).first().click();
   await page.getByRole('button', { name: 'Record site check' }).click();

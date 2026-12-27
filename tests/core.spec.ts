@@ -16,6 +16,14 @@ async function role(page: Page, value: string) {
 const demoJob = (page: Page, job: string) =>
   page.getByRole('article').filter({ hasText: 'DEMO01' }).filter({ has: page.getByRole('heading', { name: job, exact: true }) });
 
+async function openGroup(page: Page, name: string, card?: ReturnType<Page['locator']>) {
+  await page.locator('.desk-tabs').getByRole('button', { name: new RegExp('^' + name + ' [()]') }).click();
+  if (card && !(await card.isVisible())) {
+    const seeAll = page.getByRole('region', { name, exact: true }).getByText('See all', { exact: true });
+    if (await seeAll.isVisible()) await seeAll.click();
+  }
+}
+
 async function work(page: Page, job: string) {
   const card = demoJob(page, job);
   await card.getByRole('button', { name: 'Accept', exact: true }).click();
@@ -33,6 +41,7 @@ async function work(page: Page, job: string) {
 }
 
 async function passWholeCheck(card: ReturnType<Page['locator']>) {
+  await openGroup(card.page(), 'Proof checks', card);
   await card.getByRole('button', { name: 'Pass check', exact: true }).click();
   await card.getByLabel('Is the whole problem in this report fixed?').selectOption('true');
   await card.getByRole('button', { name: 'Confirm pass check' }).click();
@@ -55,6 +64,7 @@ test('reports at phone width when location permission is refused', async ({ page
   await expect(page.getByText(/Your location is unavailable/)).toBeVisible();
   const map = page.getByRole('region', { name: /Pin map/ });
   await expect(map).toBeVisible();
+  expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(240);
   await expect(map).toHaveCSS('isolation', 'isolate');
   await map.focus();
   await map.press('ArrowRight');
@@ -78,7 +88,10 @@ test('DEMO01 starts with DJB and hands rebuilding to MCD before citizen confirma
   const server = await fakeBackend(page);
   await page.goto('/');
   await role(page, 'MCD');
-  await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
+  for (const groupName of ['Late', 'Offered', 'Active', 'Waiting', 'Done']) {
+    await openGroup(page, groupName, demoJob(page, 'storm drain cleaning'));
+    await expect(demoJob(page, 'storm drain cleaning')).toHaveCount(0);
+  }
   await role(page, 'DJB');
   const sewer = demoJob(page, 'sewer repair');
   await expect(sewer.getByRole('button')).toHaveText(['See earlier findings', 'Accept']);
@@ -461,10 +474,12 @@ test('a joined pipe and side drain report reaches Fixed on a 360 px phone', asyn
   }
   await job(1).getByRole('button', { name: 'Confirm record site check' }).click();
   await role(page, 'MCD');
+  await openGroup(page, 'Waiting', job(2));
   await expect(job(2).getByText('Waiting', { exact: true })).toBeVisible();
   await expect(job(2).getByRole('button', { name: 'See earlier findings' })).toHaveCount(0);
   await submit(1, 'DJB');
   await role(page, 'Inspector');
+  await openGroup(page, 'Proof checks', job(1));
   await job(1).getByRole('button', { name: 'Pass check', exact: true }).click();
   await role(page, 'MCD');
   await job(2).getByRole('link', { name: 'Open job' }).click();
@@ -473,10 +488,11 @@ test('a joined pipe and side drain report reaches Fixed on a 360 px phone', asyn
   await page.getByRole('button', { name: 'See earlier findings' }).click();
   await expect(page.getByRole('region', { name: 'From the citizen' })).toContainText(words);
   await expect(page.getByRole('region', { name: 'From earlier agencies' })).toContainText('Proof passed');
-  await page.getByText('Job details', { exact: true }).click();
+  await page.locator('.opened-job').getByText('Job details', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open map' })).toHaveAttribute('rel', 'noreferrer');
   await submit(2, 'MCD');
   await role(page, 'Inspector');
+  await openGroup(page, 'Proof checks', job(2));
   await job(2).getByRole('button', { name: 'Pass check', exact: true }).click();
   await expect(job(2).getByText(words, { exact: true })).toBeVisible();
   if (process.env.CITYSETU_03E_SCREENSHOTS === '1') {
@@ -541,6 +557,7 @@ for (const knownRoad of [true, false]) {
       await expect(job(1).getByRole('heading', { name: 'sewer repair' })).toBeVisible();
       await expect(job(1).getByRole('button', { name: 'Accept' })).toBeVisible();
       await role(page, 'PWD');
+      await openGroup(page, 'Waiting', job(2));
       await expect(job(2).getByRole('heading', { name: 'storm drain cleaning' })).toBeVisible();
       await expect(job(2).getByRole('button', { name: 'Accept' })).toHaveCount(0);
     } else {
@@ -609,3 +626,34 @@ for (const omitLinkedJobs of [false, true]) {
     expect(server.actions.map(action => action.actor)).toEqual(['DJB']);
   });
 }
+
+
+test('desk group controls stay visible at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await fakeBackend(page);
+  await page.goto('/');
+  for (const [desk, names] of [['DJB', ['Late', 'Offered', 'Active', 'Waiting', 'Done']], ['Inspector', ['Late', 'Site checks', 'Proof checks', 'Done']]] as const) {
+    await role(page, desk);
+    const controls = page.locator('.desk-tabs');
+    for (const name of names) {
+      const button = controls.getByRole('button', { name: new RegExp('^' + name + ' [()]') });
+      await expect(button).toBeInViewport();
+    }
+  }
+});
+
+
+test('desk follows an accepted job into Active', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'DJB');
+  const first = demoJob(page, 'sewer repair');
+  await first.getByRole('button', { name: 'Accept', exact: true }).click();
+  await openGroup(page, 'Offered');
+  const card = page.getByRole('article').filter({ hasText: 'DEMO02' });
+  if (!(await card.isVisible())) await page.getByRole('region', { name: 'Offered', exact: true }).getByText('See all', { exact: true }).click();
+  await expect(page.locator('.desk-tabs').getByRole('button', { name: /^Active \([1-9]/ })).toBeVisible();
+  await card.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(card.getByRole('button', { name: 'Start work', exact: true })).toBeVisible();
+  await expect(page.locator('.desk-tabs').getByRole('button', { name: /^Active / })).toHaveAttribute('aria-pressed', 'true');
+});
