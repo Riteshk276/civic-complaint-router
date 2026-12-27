@@ -47,3 +47,4 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 5 fixes and daily check request](evidence/prompts/05-1-fixes-and-daily-check.md)
 - [Stage 6 road work, CIFS sample and app icon](evidence/prompts/05-2-road-work-feed.md)
 - [Stage 6 road work release](evidence/prompts/05-3-road-work-release.md)
+- [Stage 7 live test request](evidence/prompts/06-1-full-live-test.md)
