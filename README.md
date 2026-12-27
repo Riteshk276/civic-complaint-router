@@ -67,13 +67,13 @@ The health check is scheduled three times a day. GitHub shows a [successful run 
 
 ## Models and effort
 
-Counts below are rows in [EVIDENCE.md](EVIDENCE.md), through row 58. Rows naming both models count in both totals; effort is attributed to the corresponding model in mixed rows.
+Counts below are rows in [EVIDENCE.md](EVIDENCE.md), through row 59. Rows naming both models count in both totals; effort is attributed to the corresponding model in mixed rows.
 
 | Model | Effort | Evidence rows | Reason recorded |
 | --- | --- | ---: | --- |
 | GPT-6.2 Sol | High | 10 | Some rows cite routing, ownership, access rules or handovers as work with downstream consequences. |
 | GPT-6.2 Sol | Medium | 15 | Some rows cite design, routing or privacy-sensitive work. |
-| GPT-6.1 Terra | Medium | 36 | Many rows record Ritesh's selection; some cite privacy-sensitive changes or release work. |
+| GPT-6.1 Terra | Medium | 37 | Many rows record Ritesh's selection; some cite privacy-sensitive changes or release work. |
 
 ## How this was built
 
