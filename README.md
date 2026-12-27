@@ -31,3 +31,7 @@ The live demo sends the words you enter to Google’s free Gemini service after 
 AI helps identify the problem and extract clues. The app uses fixed questions and rules to route the confirmed report. It sends no pin or photo to the sorting providers. Playwright checks sorting and fallback with a fake provider.
 
 The evaluation script is `scripts/eval-report-sort.ts`. It estimates cost before sending anything and needs `--run` to send fixtures to OpenRouter. A live run requires separate authorisation and an OpenRouter key.
+
+## Road work data for map services
+
+The [CIFS XML sample](https://civic-complaint-router.riteshk27637.workers.dev/road-work.xml) shows how CitySetu formats a full road closure and a lane closure. Its roads and geometry are made up, and the sample is never submitted to a map service. Real use requires an approved Waze partner. [Waze road closure guidance](https://developers.google.com/waze/data-feed/road-closure-information)

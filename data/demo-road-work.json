@@ -1,0 +1,21 @@
+[
+  {
+    "id": "demoRoad1",
+    "street": "Demo Road A",
+    "polyline": [[28.600100, 77.200100], [28.600500, 77.200150], [28.600900, 77.200200]],
+    "direction": "BOTH_DIRECTIONS",
+    "status": "closed",
+    "startsAt": "2026-12-27T09:00:00+05:30",
+    "endsAt": "2027-02-28T18:00:00+05:30"
+  },
+  {
+    "id": "demoRoad2",
+    "street": "Demo Road B",
+    "polyline": [[28.601200, 77.203200], [28.601800, 77.203220], [28.602400, 77.203240]],
+    "direction": "ONE_DIRECTION",
+    "status": "partial",
+    "startsAt": "2026-12-27T09:00:00+05:30",
+    "endsAt": "2027-02-28T18:00:00+05:30",
+    "closedLanes": 1
+  }
+]
