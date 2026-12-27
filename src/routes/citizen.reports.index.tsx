@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { backend } from '../backend';
 import { requireCitizen } from '../demo-side';
 import type { CitizenSummary } from '../domain/side-views';
-import { projectProgress, unresolvedReason } from '../project-ui';
+import { projectProgress, reportStatusLabel, unresolvedReason } from '../project-ui';
 import { problemName } from '../suggest';
 import { useDemo } from '../frame';
 import { LoadingState, RemoteError, useResource } from '../remote';
@@ -48,7 +48,7 @@ function ReportCard({ project }: { project: CitizenSummary }) {
       <div><dt>Who has it now</dt><dd>{owner === 'Finished' || owner === 'No agency assigned' ? owner : 'With ' + owner}</dd></div>
       {waiting.length > 0 && <div><dt>After the check</dt><dd>{[...new Set(waiting.map(job => job.agency ?? 'Road owner to be identified'))].join(', ')}</dd></div>}
       <div><dt>Status</dt><dd><span className={late.length ? 'status-tag late' : 'status-tag'}>
-        {view.status === 'awaiting_citizen' ? 'Check the repair' : view.statusLabel}{late.length > 0 && ' · Late'}
+        {view.status === 'awaiting_citizen' ? 'Check the repair' : reportStatusLabel(view)}{late.length > 0 && ' · Late'}
       </span></dd></div>
     </dl>
     {view.status === 'unresolved' && <p>{unresolvedReason}</p>}

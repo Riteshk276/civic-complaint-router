@@ -23,3 +23,9 @@ Scope requested: changes on main since PR #26, using `code_review.md`. The curre
 - **Severity:** P2.
 - **Location:** `src/report.tsx`, the sample and “Make another report” actions.
 - **Action:** Fixed by writing every programmatic description change to the same session draft as typed words. Two browser regressions failed before the fix and passed afterwards. The full local suite passed after the change.
+
+## PR review: unassigned status sounded pending
+
+- **Severity:** P2.
+- **Location:** `src/report.tsx`, `src/project-ui.tsx`, and `src/routes/citizen.reports.index.tsx`.
+- **Action:** Fixed by displaying “Not assigned” consistently when the saved status is unresolved. The two unsupported-report browser cases failed before the fix and passed afterwards. The changed screens were inspected at 360 × 640 and 1440 × 900 using the test backend.

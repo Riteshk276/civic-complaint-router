@@ -89,6 +89,9 @@ export function DeskBridge({ jobs, compact = false }: { jobs?: readonly DeskLink
   </section>;
 }
 
+export const reportStatusLabel = (project: Pick<PublicProject, 'status' | 'statusLabel'>) =>
+  project.status === 'unresolved' ? 'Not assigned' : project.statusLabel;
+
 export const unresolvedReason = 'No agency can handle this report because its location or problem is outside this demo, or there is not enough information to route it.';
 
 export function reportNextStep(project: PublicProject, fallback: string) {
@@ -141,7 +144,7 @@ function RoadStatusValue({ closures }: { closures: readonly RoadClosure[] }) {
 export function ProjectProgress({ project }: { project: PublicProject }) {
   const { owner, next, late } = projectProgress(project);
   return <section className={'card project-progress ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
-    <h2>{project.statusLabel}</h2>
+    <h2>{reportStatusLabel(project)}</h2>
     {project.status === 'closed_unconfirmed' && <p>The citizen response window ended.</p>}
     {project.status === 'unresolved' && <p>{unresolvedReason}</p>}
     <dl className="facts">

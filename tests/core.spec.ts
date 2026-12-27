@@ -937,13 +937,15 @@ for (const withPin of [false, true]) {
       await page.getByRole('button', { name: "I'm not sure" }).click();
     }
     await page.getByRole('button', { name: 'Confirm report' }).click();
-    await expect(page.getByRole('heading', { name: 'Awaiting routing' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Not assigned' })).toBeVisible();
     await expect(page.getByText(/No agency can handle this report/)).toBeVisible();
     await page.getByRole('link', { name: 'Open project timeline' }).click();
     await expect(page.locator('.project-progress')).toContainText('No agency assigned');
+    await expect(page.locator('.project-progress')).toContainText('Not assigned');
     await page.getByRole('button', { name: 'Create share link' }).click();
     await page.getByRole('link', { name: 'Open shared page' }).click();
     await expect(page.locator('.project-progress')).toContainText('No agency can handle this report');
+    await expect(page.locator('.project-progress')).toContainText('Not assigned');
     await expect(page.locator('body')).not.toContainText(words);
   });
 }

@@ -1,6 +1,6 @@
 import knowledge from '../data/sorting-knowledge.json';
 import samples from '../data/seed-projects.json';
-import { departmentLabel, projectProgress, RepairBridge, reportNextStep } from './project-ui';
+import { departmentLabel, projectProgress, RepairBridge, reportNextStep, reportStatusLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { locate, type Pin } from '../supabase/functions/_shared/location';
@@ -263,7 +263,7 @@ export function Report() {
       {saved && receipt && <>
         <section className="card stack saved-report" aria-label="Report summary">
           <blockquote>{saved.report?.text || intake.words || text}</blockquote>
-          {saved.timeline.status === 'unresolved' && <h2>{saved.timeline.statusLabel}</h2>}
+          {saved.timeline.status === 'unresolved' && <h2>{reportStatusLabel(saved.timeline)}</h2>}
           <dl className="facts saved-facts">
             <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
             <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
