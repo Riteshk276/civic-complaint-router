@@ -132,6 +132,18 @@ describe('staff coverage', () => {
     expect(pickStaff('Independent', 'inspection', 'cover', wards[1])?.id).toBe('IN01');
     expect(pickStaff('I&FC', 'flood control', 'cover', wards[0])).toBeNull();
   });
+
+  it.each(['dirty_tap_water', 'no_water'])('assigns %s to the water engineer', type => {
+    for (const ward of wards) {
+      expect(pickStaff('DJB', 'engineering', type, ward)?.post).toBe('Junior Engineer for water');
+    }
+  });
+
+  it.each(['sewer', 'silt', 'cover'])('keeps %s with the sewer engineer', type => {
+    for (const ward of wards) {
+      expect(pickStaff('DJB', 'engineering', type, ward)?.post).toBe('Junior Engineer for sewers');
+    }
+  });
 });
 
 it('uses useful follow-up answers and keeps the fallback when the answer is unknown', () => {

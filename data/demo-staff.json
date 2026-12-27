@@ -241,7 +241,7 @@
       "sewer",
       "silt",
       "cover"
-    , "dirty_tap_water", "no_water"],
+    ],
     "demo_contact_code": "DEMO-301",
     "demo": true,
     "job_eligible": true,
