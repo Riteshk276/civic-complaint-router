@@ -581,6 +581,7 @@ test('practice two rejected summaries need a pin and a photo before inspection',
   await page.getByRole('button', { name: 'No, that is not it' }).click();
   await page.getByRole('button', { name: 'Continue without a pin' }).click();
   await expect(page.getByRole('button', { name: 'Confirm report' })).toBeDisabled();
+  await expect(page.getByLabel('Photo (required)')).toBeVisible();
   expect(server.creates).toBe(0);
   await page.getByRole('button', { name: 'Edit location' }).click();
   await page.getByRole('button', { name: 'Place the pin myself' }).click();
@@ -656,4 +657,24 @@ test('desk follows an accepted job into Active', async ({ page }) => {
   await card.getByRole('button', { name: 'Accept', exact: true }).click();
   await expect(card.getByRole('button', { name: 'Start work', exact: true })).toBeVisible();
   await expect(page.locator('.desk-tabs').getByRole('button', { name: /^Active / })).toHaveAttribute('aria-pressed', 'true');
+});
+
+
+test('desk form explains missing proof and restores focus on cancel', async ({ page }) => {
+  await fakeBackend(page);
+  await page.goto('/');
+  await role(page, 'DJB');
+  const card = demoJob(page, 'sewer repair');
+  await card.getByRole('button', { name: 'Accept', exact: true }).click();
+  await card.getByRole('button', { name: 'Start work', exact: true }).click();
+  await card.getByRole('button', { name: 'Confirm start work' }).click();
+  const opener = card.getByRole('button', { name: 'Submit proof', exact: true });
+  await opener.click();
+  await expect(card.getByText('Enter a proof note.')).toBeVisible();
+  await expect(card.getByText('Tick the inspection checkbox.')).toBeVisible();
+  await card.getByLabel('Proof note').fill('Work is complete.');
+  await expect(card.getByText('Enter a proof note.')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Cancel' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(opener).toBeFocused();
 });

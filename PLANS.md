@@ -151,3 +151,12 @@ Done: Stage 3F is live. The first release attempt stopped because the script inc
 The [design](docs/design.md), [HTML mockups](docs/design/index.html) and [UI review](docs/ui-check.md) describe the responsive design. [PR #32](https://github.com/Riteshk276/civic-complaint-router/pull/32) is live; the [release results](evidence/03c-release-results.md) and [app review](docs/ui-build-check.md) record the two-size checks and remaining scroll findings.
 
 The approved **project-action** function was updated with its linked-job summary. **public-data** and **report-chat** were not deployed, and no migration was needed.
+
+## Stage 5 fixes and health check
+
+| Event | IST |
+| --- | --- |
+| Started from fast-forwarded main at 4f538e1 | 2026-12-27 11:25 |
+| Partial changes and targeted browser checks | 2026-12-27 11:26 |
+
+Pending: closures, health workflow, comprehensive regression and two-size review, full checks, release and live verification. The requested read limit excludes the closure route files and the setting needed for the health endpoint. No merge or live demo visit has been performed.

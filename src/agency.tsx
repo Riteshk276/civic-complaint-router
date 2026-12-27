@@ -113,6 +113,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
   const { job, actions, staff, escalation, facts } = entry;
   const [showEarlier, setShowEarlier] = useState(false);
   const [editor, setEditor] = useState<DeskAction>();
+  const returnFocus = useRef<DeskAction | undefined>(undefined);
   const action = useCommand<Awaited<ReturnType<typeof backend.action>>>();
   const upload = usePhotoUpload();
   const firstStart = job.status === 'accepted' && (job.firstJob || job.linked);
@@ -123,7 +124,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
     void action.run(async id => {
       if (photo && extra.proof) extra = { ...extra, proof: { ...extra.proof, photo: await upload(photo) } };
       return backend.action(entry.projectId, day, { ...extra, id, type, actor: desks[desk], jobId: job.id });
-    }, reply => { setEditor(undefined); onSaved(reply); });
+    }, reply => { setEditor(undefined); onSaved(reply.nextStep === 'Project updated.' ? { ...reply, nextStep: type === 'accept' ? 'Job accepted. Start work when ready.' : type === 'start' ? 'Work started. Submit proof when the work is complete.' : type === 'submit' ? 'Proof submitted. The Inspector will check it.' : reply.nextStep } : reply); });
   }
 
   const ownAgency = currentJobHolder(job) === job.agency;
@@ -151,11 +152,11 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       <button type="button" className="quiet" aria-expanded={showEarlier}
         onClick={() => setShowEarlier(value => !value)}>See earlier findings</button>
       {showEarlier && <>
-        <section aria-label="From the citizen">
+        {(entry.reportWords || entry.reportPhoto) && <section aria-label="From the citizen">
           <h4>From the citizen</h4>
           {entry.reportWords && <p>{entry.reportWords}</p>}
           {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Photo attached to the original report" />}
-        </section>
+        </section>}
         <section aria-label="From earlier agencies">
           <h4>From earlier agencies</h4>
           {entry.earlier.map((finding, index) => <div className="card" key={index}>
@@ -169,9 +170,9 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
     {entry.proof?.roadDug !== undefined && <p>Was the road dug up for this work? {entry.proof.roadDug ? 'Yes' : 'No'}</p>}
     <RemoteError error={action.error} />
     {editor ? <DeskEditor type={editor} seed={Boolean(entry.sample)} entry={entry} busy={action.busy}
-      clear={action.clear} close={() => { action.clear(); setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
+      clear={action.clear} close={() => { action.clear(); returnFocus.current = editor; setEditor(undefined); }} save={(extra, photo) => save(editor, extra, photo)} />
       : <div className="actions">{actions.map(type => <button type="button" key={type} disabled={action.busy}
-        className={type === primary ? '' : 'quiet'} onClick={() => {
+        className={type === primary ? '' : 'quiet'} ref={node => { if (node && returnFocus.current === type) { node.focus(); returnFocus.current = undefined; } }} onClick={() => {
           if (direct(type)) save(type);
           else { action.clear(); setEditor(type); }
         }}>{actionLabels[type]}</button>)}</div>}
@@ -190,7 +191,7 @@ function DeskJob({ entry, desk, day, onSaved, detailed = false }: {
       {desk !== 'inspector' && <p>{staff ? <>{staff.name} · {staff.post} · {staff.contact}</>
         : 'No fictional staff member is assigned yet.'}</p>}
       {escalation && !job.late && <p>Escalation contact · {escalation.name} · {escalation.post} · {escalation.contact}</p>}
-      {entry.location && <div><p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {entry.location.lat}, {entry.location.lon}
+      {entry.location && <div><p>{entry.exactLocation ? 'Confirmed pin' : 'Approximate location'} · {Number(entry.location.lat.toFixed(6))}, {Number(entry.location.lon.toFixed(6))}
         </p><p className="small muted">Opening the map shares the displayed pin with OpenStreetMap.</p>
         <a className="target-link" href={`https://www.openstreetmap.org/?mlat=${entry.location.lat}&mlon=${entry.location.lon}#map=18/${entry.location.lat}/${entry.location.lon}`}
           target="_blank" rel="noreferrer">Open map</a></div>}
@@ -300,7 +301,7 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
           </select>
         </label>}
       {wholeCheck && <>
-        <h4>From the citizen</h4>
+        {(wholeCheck.words || entry.reportPhoto) && <h4>From the citizen</h4>}
         {wholeCheck.words && <p>{wholeCheck.words}</p>}
         {entry.reportPhoto && <img className="photo" src={entry.reportPhoto} alt="Original report photo" />}
         {wholeCheck.foundParts.length > 0 && <p>Parts found · {wholeCheck.foundParts.map(problemName).join(', ')}</p>}
@@ -359,6 +360,22 @@ function DeskEditor({ type, seed, entry, busy, save, clear, close }: {
           : <PhotoPicker required value={photo} onChange={value => { clear(); setPhoto(value); }} onBusy={setProcessing} />}
       </>}
     </fieldset>
+    {disabled && !busy && <div role="status"><p>Still needed:</p><ul>
+      {processing && <li>Wait for the photo to finish processing.</li>}
+      {needsReason && !reason.trim() && <li>Enter a reason.</li>}
+      {needsRoad && !roadType && <li>Choose the kind of road.</li>}
+      {asksDigging && roadDug === undefined && <li>Say whether the road was dug up.</li>}
+      {wholeCheck && wholeFixed === undefined && <li>Say whether the whole problem is fixed.</li>}
+      {multiple && parts.length < 2 && <li>Choose at least two parts.</li>}
+      {remaining && parts.length < 1 && <li>Choose the parts still needing work.</li>}
+      {siteParts && usesWater && !water && <li>Choose the water source.</li>}
+      {siteParts && usesCleaner && !cleanerAgency && <li>Enter who cleaned the drain.</li>}
+      {asksCleaner && cleaner.trim() !== '' && !toAgency(cleaner) && <li>Enter MCD, DJB or PWD as the cleaner.</li>}
+      {type === 'record_site' && sign.trim() !== '' && !toAgency(sign) && <li>Enter MCD, DJB or PWD for the sign.</li>}
+      {proof && !note.trim() && <li>Enter a proof note.</li>}
+      {proof && !changedType && !check && <li>Tick the inspection checkbox.</li>}
+      {proof && !photo && !sample && <li>Add a photo or choose the sample picture if available.</li>}
+    </ul></div>}
     <div className="actions">
       <button type="submit" disabled={disabled}>{busy ? 'Saving…' : 'Confirm ' + actionLabels[type].toLowerCase()}</button>
       <button type="button" className="quiet" disabled={busy || processing} onClick={close}>Cancel</button>

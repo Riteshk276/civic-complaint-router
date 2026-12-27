@@ -44,7 +44,7 @@ function ReportCard({ project }: { project: CitizenSummary }) {
     <h2>{problemName(view.problemType)}</h2>
     <Link className="target-link" to="/citizen/reports/$projectId" params={{ projectId: project.id }}>{view.road}</Link>
     <dl className="facts">
-      <div><dt>Who has it now</dt><dd>With {owner}</dd></div>
+      <div><dt>Who has it now</dt><dd>{owner === 'Finished' ? owner : 'With ' + owner}</dd></div>
       {waiting.length > 0 && <div><dt>After the check</dt><dd>{[...new Set(waiting.map(job => job.agency ?? 'Road owner to be identified'))].join(', ')}</dd></div>}
       <div><dt>Status</dt><dd><span className={late.length ? 'status-tag late' : 'status-tag'}>
         {view.status === 'awaiting_citizen' ? 'Check the repair' : view.statusLabel}{late.length > 0 && ' · Late'}
