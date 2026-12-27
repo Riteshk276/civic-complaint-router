@@ -164,7 +164,7 @@ The approved **project-action** function was updated with its linked-job summary
 | New metadata observed live | 2026-12-27 11:43:50 |
 | Live visit reset and results recorded | 2026-12-27 11:45 |
 
-The three closure routes now show the normal not-found page. The read-only workflow was released and its first manual run failed with HTTP 403 from the default Python user agent. The live-results PR changes the user agent; local checks pass, while a GitHub-runner result remains unverified. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped.
+The three closure routes now show the normal not-found page. The read-only workflow was released and its first manual run failed with HTTP 403 from the default Python user agent. The live-results PR changed the user agent; the corrected workflow later passed on GitHub during the Stage 6 release. Targeted browser checks cover the changed report, pin, desk, Inspector, finished and shared screens at 360 × 640 and 1440 × 900 with fake data and intercepted map tiles. The fake backend starts DEMO06 open, so the test completed DEMO01 through handovers to check finished wording. The attached file was a JPEG, not the requested PNG; the icon and manifest were skipped at that stage.
 
 [Stage 5 release results](evidence/05-1-release-results.md) include the health-check failure and live checks that could not be completed.
 
@@ -179,4 +179,4 @@ The three closure routes now show the normal not-found page. The read-only workf
 | App icons and manifest committed | 2026-12-27 15:08:00 |
 | Full local check results reviewed | 2026-12-27 15:09:09 |
 
-[Draft PR #36](https://github.com/Riteshk276/civic-complaint-router/pull/36) contains all four steps. The attached JPEG supplied the icons. The release needs updates to **project-action** and **public-data**. The existing event payload supports the closure timestamps. Live verification and release are pending separate approval.
+[PR #36](https://github.com/Riteshk276/civic-complaint-router/pull/36) is live. The attached JPEG supplied the icons. **project-action** and **public-data** were updated; the existing event payload supports the closure timestamps. Finished reports suppress stale closure displays without changing history. [Release results](evidence/05-3-road-work-release-results.md) record the walkthrough and checks.
