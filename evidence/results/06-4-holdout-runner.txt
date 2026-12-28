@@ -1,0 +1,50 @@
+import { expect, it } from 'vitest';
+import cases from '../evals/cases.json';
+import roster from '../data/demo-staff.json';
+import { findAgency, toAgency } from './domain/ownership';
+import { applyAction, createProject, projectState, publicProject, type Action, type ProjectHistory } from './domain/handover';
+const day = '2026-12-24';
+const proof = { note: 'Fictional site checked', photo: 'sample-placeholder', checklist: ['Checked'], roadDug: true };
+function initial(linked = false) {
+ return createProject({ id: 'holdout', road: 'Fictional Road', ward: 'Demo Ward A',
+  report: { problem_type: 'sewer', road_type: 'pwd', coverage: 'inside' },
+  ...(linked ? { intake: { kind: 'linked' as const, parts: [{ type: 'sewer', agency: 'DJB' as const }, { type: 'road_damage', agency: 'PWD' as const }] } } : {}) }, day);
+}
+function send(h: ProjectHistory, a: Omit<Action, 'id'>) {
+ const r = applyAction(h, { ...a, id: 'id-' + h.length }, day); if (!r.ok) throw new Error(r.reason); return r.history;
+}
+for (const c of cases.filter(item => item.holdout && item.kind === 'ownership')) {
+ it(c.id, () => {
+  const input = c.input as { problem_type: string; asset_owner?: string | null };
+  const owner = toAgency(input.asset_owner);
+  const result = owner ? findAgency({ ...input, asset_id: 'fixture' }, [{ id: 'fixture', problemType: input.problem_type, owner, source: 'evals/cases.json' }]) : findAgency(input);
+  const expected = c.expected as { agency: string | string[]; confidence: string | null };
+  expect({ agencies: result.agencies.map(x => x.agency), confidence: result.confidence, outside: result.disposition === 'outside_coverage' })
+   .toEqual({ agencies: expected.agency === 'outside coverage' ? [] : [expected.agency].flat(), confidence: expected.confidence, outside: expected.agency === 'outside coverage' });
+ });
+}
+it('H03', () => {
+ let h = initial(); h = send(h, {type:'accept',actor:'DJB',jobId:'holdout-J1'});
+ h = send(h, {type:'start',actor:'DJB',jobId:'holdout-J1',correctedType:'road_damage',proof});
+ h = send(h, {type:'accept',actor:'PWD',jobId:'holdout-J1'});
+ h = send(h, {type:'start',actor:'PWD',jobId:'holdout-J1',correctedType:'water_leak',proof});
+ expect(projectState(h,day).jobs[0].status).toBe('site_check');
+ expect(h.filter(e => e.type === 'offered')).toHaveLength(2);
+});
+it('H07', () => {
+ let h = initial(true); h = send(h,{type:'accept',actor:'DJB',jobId:'holdout-J1'});
+ h = send(h,{type:'start',actor:'DJB',jobId:'holdout-J1',correctedType:'sewer'});
+ const r=applyAction(h,{id:'missing',type:'submit',actor:'DJB',jobId:'holdout-J1',proof:{...proof,photo:''}},day);
+ expect(r.ok).toBe(false); expect(projectState(r.history,day).jobs[1].status).toBe('waiting');
+});
+it('H12', () => {
+ let h=createProject({ id:'holdout', road:'Fictional Road', ward:'Demo Ward A', report:{ problem_type:'sewer', road_type:'pwd', coverage:'inside' }, roadOwner:'PWD', diggingAgency:'DJB', restoration:'digging_agency' },day); h=send(h,{type:'accept',actor:'DJB',jobId:'holdout-J1'});
+ h=send(h,{type:'start',actor:'DJB',jobId:'holdout-J1',correctedType:'sewer'});
+ h=send(h,{type:'submit',actor:'DJB',jobId:'holdout-J1',proof});
+ h=send(h,{type:'pass',actor:'Inspector',jobId:'holdout-J1',wholeFixed:true});
+ expect(projectState(h,day).jobs[1].agency).toBe('PWD');
+});
+it('H16', () => {
+ const output=JSON.stringify(publicProject(initial(),day));
+ for (const member of roster) { expect(output).not.toContain(member.name); expect(output).not.toContain(member.demo_contact_code); }
+});

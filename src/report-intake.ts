@@ -34,7 +34,9 @@ const roadTypes = new Set(['road_damage', 'road_dug', 'storm_drain', 'footpath',
 
 const roadWord = /\b(?:road|lane|street|sadak)\b|सड़क|गली/iu;
 const damageWord = /\b(?:broken|sunk|sunken|cracked|caved in|potholes?|dhans|tooti|tuti)\b|टूट|धंस|धँस|गड्ढ/iu;
-const aboveWord = /\b(?:above|over|on top of|under(?:neath)?|beneath|upar|neeche|niche)\b|ऊपर|नीचे/iu;
+// A relative position must connect the road to the utility, not an unrelated object.
+const utilityRoadRelation = /(?:\b(?:pipe|pipeline|supply line|paip|sewer|sewage)\b|पाइप|सीवर|सीवेज)[^.!?।;]{0,80}(?:\b(?:under(?:neath)?|beneath|below)\b|नीचे)\s+(?:(?:the|our|a|this|that|colony|pwd|broken|sunken|cracked)\s+){0,4}(?:\b(?:road|lane|street|sadak)\b|सड़क|गली)|(?:\b(?:road|lane|street|sadak)\b|सड़क|गली)[^.!?।;]{0,65}(?:\b(?:above|over|on top of)\b|ऊपर)\s+(?:(?:the|a|an|our|leaking|overflowing|broken)\s+){0,3}(?:\b(?:it|pipe|pipeline|sewer|paip)\b|पाइप|सीवर)|(?:\b(?:road|lane|street|sadak)\b|सड़क|गली)[^.!?।;]{0,15}(?:\b(?:ke\s+)?(?:neeche|niche)\b|के नीचे|नीचे)[^.!?।;]{0,35}(?:\b(?:pipe|paip|sewer)\b|पाइप|सीवर)/iu;
+const damagedRoad = /(?:^|[.!?।;,]|\b(?:and|aur)\b|और)\s*(?:(?:the|our|a|that|this)\s+)?(?:\b(?:road|lane|street|sadak)\b|सड़क|गली)[^.!?।;]{0,65}(?:\b(?:broken|sunk|sunken|cracked|caved in|potholes?|dhans|tooti|tuti)\b|टूट|धंस|धँस|गड्ढ)|(?:\b(?:broken|sunken|cracked)\b|टूटी|टूटा|धंसी)\s+(?:(?:colony|pwd)\s+)?(?:\b(?:road|lane|street|sadak)\b|सड़क|गली)/iu;
 const coverWord = /\b(?:covers?|manholes?|lids?|dhakkan|dhakan|drains?|nala|nali)\b|ढक्कन|मैनहोल|नाली|नाला/iu;
 const sideWord = /\b(?:side|edge|kinare)\b|किनारे/iu;
 const middleWord = /\b(?:middle|center|centre|beech)\b|बीच/iu;
@@ -70,7 +72,7 @@ function pairFromWords(text: string, answers: IntakeAnswers): readonly [string, 
     if (dirty && (answers.outlet === 'both' || hasConnectedParts(bothOutlets)
       || /\b(?:and|aur)\b|और/iu.test(bothOutlets))) return ['sewer', 'storm_drain'];
   }
-  if (!roadWord.test(text) || !damageWord.test(text) || !aboveWord.test(text)) return;
+  if (!roadWord.test(text) || !damageWord.test(text) || !damagedRoad.test(text) || !utilityRoadRelation.test(text)) return;
   if (pipeWord.test(text) && leakWord.test(text) && !sewerWord.test(text)) return ['water_leak', 'road_damage'];
   if (sewerWord.test(text) && overflowWord.test(text) && !pipeWord.test(text)) return ['sewer', 'road_damage'];
 }

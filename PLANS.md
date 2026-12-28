@@ -11,16 +11,16 @@ The Stage 2 estimates are focused hours for one human developer, excluding accou
 | 5 | Event history and transitions | 4 h | domain implemented | Idempotent server actions enforce role, proof, checks, automatic correction, Inspector site checks and immutable history. |
 | 6 | Timeline, agency desk and citizen confirmation | 3 h | core complete | Public projection, lateness/escalation, acceptance, checks, reopening and seven-day timeout work. |
 | 7 | Seed projects and role switch | 2 h | core complete | Each anonymous visitor receives eight private fictional projects, a demo date and reset. |
-| 8 | AI sorting | 3 h | prepared for review | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
-| 9 | PWA and accessibility | 2 h | planned | Offline shell and text draft, install guidance, update prompt and keyboard navigation work at 360 px. |
-| 10 | Road work data | 1.5 h | draft | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
-| 11 | Repeat report matching | 2 h | deferred | Nearby same-type reports offer linking and allow separate reports. |
-| 12 | Closures map | 1.5 h | removed | There is no closures page, closures map or GeoJSON export. |
-| 13 | Dig warning | 1.5 h | deferred | A same-road scheduled underground job holds rebuilding and explains why. |
-| 14 | AI follow-up questions and notes | 2 h | deferred | Bounded history-grounded drafts and questions fall back to templates. |
+| 8 | AI sorting | 3 h | live | Server-limited live structured type suggestions, confirmation and automatic fallback work in Hindi and English. |
+| 9 | PWA and accessibility | 2 h | partial | Manifest, icons, keyboard map and a session-only text draft exist. Offline shell, install guidance, update prompt and phone screen-reader check are not built or not checked. |
+| 10 | Road work data | 1.5 h | live | Crew closures appear on reports and shared links. A static CIFS sample contains only fictional road work. |
+| 11 | Repeat report matching | 2 h | not built | Nearby same-type reports offer linking and allow separate reports. |
+| 12 | Closures map | 1.5 h | not built | There is no closures page, closures map or GeoJSON export. |
+| 13 | Dig warning | 1.5 h | not built | A same-road scheduled underground job holds rebuilding and explains why. |
+| 14 | AI follow-up questions and notes | 2 h | not built | Bounded history-grounded drafts and questions fall back to templates. |
 | 15 | Full validation and review | 3 h | planned | Non-holdout checks, eight holdouts, privacy, accessibility and public feed pass and failures are recorded. |
 
-Issues #11–14 are deferred. Start them only if the core app works on the live link by Friday 25 December in the evening. Keep their cases and issues. Fixed questions and templates remain. AI sorting, automatic routing, proof and citizen confirmation remain core.
+Historical Stage 2 cut order: issues #11–14 were deferred. These features are not built. Fixed questions and templates remain. AI sorting, automatic routing, proof and citizen confirmation remain core.
 
 | Due (IST) | Work |
 | --- | --- |
@@ -49,7 +49,7 @@ Part A exact-asset review follow-up verified locally at 2026-12-22 17:40:50 IST.
 
 Part B exact-asset integration verified locally at 2026-12-22 17:41:27 IST.
 
-Hosting is planned on Cloudflare Workers static assets, with Supabase as the backend.
+Hosting uses Cloudflare Workers static assets with Supabase as the backend.
 Setup work started at 2026-12-22 17:58:01 IST and local verification ended at 2026-12-22 18:17:27 IST. This includes the pause for dashboard sign-in changes.
 
 Part 0 started 2026-12-22 18:25:25 IST and finished 2026-12-22 18:33:15 IST. Part D started 2026-12-22 18:33:15 IST and local implementation verification ended 2026-12-22 18:38:55 IST. Live verification is awaiting approval.
@@ -184,3 +184,45 @@ The three closure routes now show the normal not-found page. The read-only workf
 ## Stage 7 live test
 
 The [live test record](evidence/results/06-live-test.md) is partial: sorting, a closure and reset were checked; photo-dependent handovers and the remaining requested checks are pending.
+
+## Known limits
+
+- A sewer or pipe under one road and damage on another road can still be suggested as one linked problem, for example “An overflowing sewer is beneath the road near the school. The road by our house is cracked.” The citizen can answer “No, that is not it”.
+
+- Some reports about a damaged road and a leak below it open only the leak job first, for example “The road has sunk because a pipe under it is leaking.” The Inspector can add the road work.
+- Some Hindi sentences about a broken pipe under a road can still suggest road damage, for example “सड़क के नीचे पाइप टूट गया है और पानी बह रहा है।” The citizen can answer “No, that is not it”.
+
+- Without internet, a menu item can open the browser's error page.
+- A second tab keeps the old status until it is reloaded.
+- A colony road job can say “Ownership unconfirmed”.
+- Without AI, some Hindi and Hinglish sentences need one more question.
+- Shared links have no preview picture.
+- Nobody has tried the site with a screen reader on a phone.
+- On DEMO02, “See earlier findings” can open an empty heading.
+- When the Inspector sends work back, the public reason can say only “Other”.
+- Every page uses the same browser tab title.
+- For an unassigned report, the public response does not supply the specific routing reason; the shared page explains possible reasons without exposing private words; the citizen’s own pages show the known reason. A saved report cannot have a pin added later.
+
+## Stage 8 final check
+
+| Milestone | Time (IST) |
+| --- | --- |
+| PR #38 merged and main updated | 2026-12-27 21:46 |
+| Unassigned status and draft checkpoint committed | 2026-12-27 21:53 |
+| Linked-pair review finding recorded | 2026-12-27 22:10 |
+| Review record committed | 2026-12-28 00:39 |
+| Judge README committed | 2026-12-28 00:47 |
+| Documentation and holdout record committed | 2026-12-28 00:50 |
+| Leftovers and safety record committed | 2026-12-28 00:52 |
+| Fresh-clone local checks completed | 2026-12-28 00:55 |
+| PR review draft fix and updated checkout checks completed | 2026-12-28 01:01 |
+| Updated clone checks and isolated retry completed | 2026-12-28 01:05 |
+| Unassigned-label review fix and checkout checks completed | 2026-12-28 01:08 |
+
+The linked-pair finding in the [review](evidence/results/06-review.md) was fixed in commit `454e833`. The first [holdout run](evidence/results/06-holdouts.md) passed seven as exercised and did not fully check H12; an explicitly authorised rerun passed all eight, with H12’s digging-agency choice supplied. PR review and release remain pending.
+
+## Stage 8 README corrections
+
+On 28 December 2026, the two requested reports were tried with the test backend and the linked-job phone view was captured. The first test's locator was wrong after its DJB report had saved; the second test passed with DJB then MCD. The authorised holdout rerun passed all eight, including H12 with the digging-agency choice supplied. See [example checks](evidence/results/06-4-readme-checks.md) and [holdouts](evidence/results/06-holdouts.md).
+
+Ritesh subsequently approved the linked-pair fix and the automatic branch preview. The fix was committed and pushed at 2026-12-28 09:03 IST; all eight holdouts passed again after it, including the explicit H12 choice. The release must deploy `project-action` first and merge the website immediately afterwards; neither action has been performed.

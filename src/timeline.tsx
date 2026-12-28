@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { backend, type PublicProject } from './backend';
 import type { CitizenView } from './domain/side-views';
 import { useDemo } from './frame';
-import { departmentLabel, ProjectProgress, ProofView, RepairBridge } from './project-ui';
+import { citizenUnassignedReason, departmentLabel, ProjectProgress, ProofView, RepairBridge } from './project-ui';
 import { LoadingState, RemoteError, useCommand, useResource } from './remote';
 import { Routing } from './report';
 import { problemName } from './suggest';
@@ -56,7 +56,7 @@ function PrivateTimeline({ id }: { id: string }) {
     <div><p className="small muted">{project.sample ? project.sample + ' · Sample project' : 'Project timeline'}</p>
       <h1>{problemName(view.problemType)}</h1><p>{view.road}</p></div>
     {project.report?.text && <blockquote className="card report-words">{project.report.text}</blockquote>}
-    <ProjectProgress project={view} />
+    <ProjectProgress project={view} reason={citizenUnassignedReason(project)} />
     {view.status === 'awaiting_citizen' && <CitizenCheck key={id} project={project} day={day} reload={result.reload} />}
     <RepairBridge jobs={view.jobs} />
     <div className="timeline-columns">

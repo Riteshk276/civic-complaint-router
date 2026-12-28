@@ -5,7 +5,6 @@ The [evidence log](../EVIDENCE.md) records each session, its checks and the rela
 | Folder | What belongs there |
 | --- | --- |
 | `evidence/prompts/` | The instructions used to start each stage. |
-| `evidence/sessions/` | Short notes on the work, decisions and any blockers. |
 | `evidence/screenshots/` | Screenshots of the demo or checks, with made-up data only. |
 | `evidence/results/` | Check results and validation reports, including failures. |
 

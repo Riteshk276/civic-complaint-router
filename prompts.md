@@ -5,7 +5,7 @@
 - [Stage 2 approval and changes](evidence/prompts/02c-plan-approval.md)
 - [Stage 2 continuation and decisions](evidence/prompts/02d-continue.md)
 
-The two category screenshots supplied between approval and continuation are in `evidence/screenshots`. The Stage 1 chat transcript is pending, and has not been reconstructed.
+The two category screenshots supplied between approval and continuation are in `evidence/screenshots`. The Stage 1 request is recorded in the linked prompt; a complete separate chat transcript was not retained.
 
 - [Stage 3A rules and handover](evidence/prompts/03a-1-rules-and-handover.md)
 
@@ -48,3 +48,6 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 6 road work, CIFS sample and app icon](evidence/prompts/05-2-road-work-feed.md)
 - [Stage 6 road work release](evidence/prompts/05-3-road-work-release.md)
 - [Stage 7 live test request](evidence/prompts/06-1-full-live-test.md)
+- [Stage 8 fixes and final check — revised by Ritesh](evidence/prompts/06-2-fix-and-final-check.md)
+- [Stage 8 linked-pair and unassigned-text fix](evidence/prompts/06-3-linked-pair-fix.md)
+- [Stage 8 README corrections and holdout rerun](evidence/prompts/06-4-readme-fixes.md)

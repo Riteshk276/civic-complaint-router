@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test';
+import { fakeBackend } from './fake-backend';
+
+for (const [id, words] of [
+ ['first', 'Dirty water that smells of sewage is coming up from the round cover in the middle of our colony road.'],
+ ['second', 'Dirty water is coming out of the square drain at the side and the round manhole in the middle of our colony road.'],
+] as const) {
+ test(id, async ({ page }) => {
+  await page.setViewportSize({width:360,height:640});
+  await fakeBackend(page); await page.goto('/');
+  await page.getByRole('button',{name:'Citizen',exact:true}).click();
+  await page.getByRole('textbox',{name:'What is wrong?'}).fill(words);
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  if (await page.getByRole('button',{name:'Both',exact:true}).isVisible()) await page.getByRole('button',{name:'Both',exact:true}).click();
+  if (await page.getByRole('button',{name:'Colony road',exact:true}).isVisible()) await page.getByRole('button',{name:'Colony road',exact:true}).click();
+  await page.getByRole('button',{name:'Yes, that is right'}).click();
+  await page.getByRole('button',{name:'Place the pin myself'}).click();
+  await page.getByRole('button',{name:'Confirm pin'}).click();
+  await page.getByRole('button',{name:'Confirm report'}).click();
+  await expect(page.getByRole('heading',{name:'Report saved'})).toBeVisible();
+  const bridge=page.getByRole('region',{name:id==='second'?'Repair bridge':'Job',exact:true});
+  await expect(bridge).toContainText('DJB');
+  if (id==='second') {
+   await expect(bridge).toContainText('MCD');
+   await expect(bridge.locator('li').first()).toContainText('DJB');
+   await expect(bridge.locator('li').nth(1)).toContainText('MCD');
+   await bridge.scrollIntoViewIfNeeded();
+   await page.screenshot({path:'evidence/screenshots/06-4-linked-phone.png'});
+  }
+ });
+}

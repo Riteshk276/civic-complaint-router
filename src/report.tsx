@@ -1,6 +1,6 @@
 import knowledge from '../data/sorting-knowledge.json';
 import samples from '../data/seed-projects.json';
-import { departmentLabel, projectProgress, RepairBridge, reportNextStep } from './project-ui';
+import { departmentLabel, citizenUnassignedReason, privateUnassignedReason, projectProgress, RepairBridge, reportNextStep, reportStatusLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { locate, type Pin } from '../supabase/functions/_shared/location';
@@ -51,7 +51,7 @@ export function Routing({ routing, problemType, sortedByAi = false }: {
 export function Report() {
   const { day } = useDemo();
   const [stage, setStage] = useState<Stage>('text');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => sessionStorage.getItem('citysetu-report-draft') ?? '');
   const [suggestion, setSuggestion] = useState<ReportSuggestion | null>(null);
   const [answers, setAnswers] = useState<IntakeAnswers>({});
   const [answerHistory, setAnswerHistory] = useState<string[]>([]);
@@ -82,6 +82,8 @@ export function Report() {
   const confirmation = { answers, rejected, summaryConfirmed };
   const decision = decideReportIntake({ ...intake, type }, confirmation);
   const check = routing.disposition !== 'outside_coverage' && decision.kind === 'inspect';
+  const unassignedReason = privateUnassignedReason(type, Boolean(pin), routing.disposition === 'outside_coverage');
+  const showUnassignedReason = !pin || routing.disposition === 'outside_coverage' || Boolean(type && Object.hasOwn(knowledge.notHandled, type));
   const missing = check ? [!hasReportWords(text) && 'Describe what you see in at least two words.',
     (coverage !== 'inside' || !pin) && 'Confirm a pin inside Delhi.',
     !photo && 'Attach a photo of the problem.'].filter(Boolean) : [];
@@ -91,6 +93,11 @@ export function Report() {
     + intake.pair.map(part => problemName(part).toLowerCase()).join(' and ') + '.'
     : type ? 'Your report describes ' + problemName(type).toLowerCase() + '.'
       : 'We need a site check to tell what is wrong.';
+
+  function updateDraft(words: string) {
+    setText(words);
+    sessionStorage.setItem('citysetu-report-draft', words);
+  }
 
   function begin(result: ReportSuggestion | null) {
     visitedStep.current = true;
@@ -149,7 +156,7 @@ export function Report() {
     setRejected(0);
     setSampleType(openingStory.problem_type);
     setSummaryConfirmed(true);
-    setText(openingStory.citizen_words ?? '');
+    updateDraft(openingStory.citizen_words ?? '');
     setPin(delhiPin);
     setArea('');
     setPhoto(null);
@@ -168,6 +175,7 @@ export function Report() {
       if (photo) report.photoPath = await upload(photo);
       return backend.create(id, day, report);
     }, response => {
+      sessionStorage.removeItem('citysetu-report-draft');
       setReceipt(response);
       setStage('result');
     });
@@ -192,7 +200,7 @@ export function Report() {
         <label htmlFor="report-text"><span className="question-title">What is wrong?</span></label>
         <p id="report-hint">Use simple words to explain your problem.</p>
         <textarea id="report-text" aria-describedby="report-hint" rows={4} maxLength={4000} required value={text} disabled={suggesting}
-          onChange={event => setText(event.target.value)} />
+          onChange={event => updateDraft(event.target.value)} />
         <div className="actions">
           <button type="submit" disabled={!text.trim() || suggesting}>
             {suggesting ? 'Reading your report…' : 'Continue'}
@@ -237,13 +245,14 @@ export function Report() {
           <p>{pin ? 'Pin · ' + Number(pin.lat.toFixed(6)) + ', ' + Number(pin.lon.toFixed(6)) : 'No location pin'}</p>
           {area && <p>{area}</p>}
         </article>
+        {showUnassignedReason && <p>{unassignedReason}</p>}
         <fieldset disabled={submit.busy}>
           <legend>Attach a photo</legend>
           <PhotoPicker label={check ? 'Photo (required)' : 'Photo (optional)'} value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
         </fieldset>
         {missing.length > 0 && <ul>{missing.map(item => <li key={String(item)}>{item}</li>)}</ul>}
         <RemoteError error={submit.error} />
-        <p className="small">The agency with the job sees your words, photo and pin.</p>
+        {!showUnassignedReason && <p className="small">The agency with the job sees your words, photo and pin.</p>}
         <button type="button" className="report-confirm" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
           {submit.busy ? 'Saving…' : 'Confirm report'}
         </button>
@@ -256,12 +265,11 @@ export function Report() {
       {saved && receipt && <>
         <section className="card stack saved-report" aria-label="Report summary">
           <blockquote>{saved.report?.text || intake.words || text}</blockquote>
+          {saved.timeline.status === 'unresolved' && <h2>{reportStatusLabel(saved.timeline)}</h2>}
           <dl className="facts saved-facts">
             <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
-            <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
+            <div><dt>What happens next</dt><dd>{saved.timeline.status === 'unresolved' ? citizenUnassignedReason(saved) : reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
           </dl>
-          {saved.routing?.disposition === 'outside_coverage' && <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>}
-          {saved.routing?.disposition === 'not_handled' && <p>{knowledge.notHandledMessage}</p>}
           {saved.routing?.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
           <div className="actions">
             <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: saved.id }}>Open project timeline</Link>
@@ -273,7 +281,7 @@ export function Report() {
           <Routing routing={saved.routing} problemType={saved.timeline.problemType} sortedByAi={intake.suggestedByAi} />
         </details>}
         <button type="button" className="quiet" onClick={() => {
-          setText(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
+          updateDraft(intake.separate.filter((_, index) => index !== Number(answers.first)).map(item => item.words).join('. '));
           setSuggestion(null); setPin(null); setAnswers({}); setAnswerHistory([]); setPhoto(null); setArea('');
           setSampleType(undefined); setRejected(0); setSummaryConfirmed(false); setStage('text');
         }}>Make another report</button>

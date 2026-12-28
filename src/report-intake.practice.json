@@ -1,0 +1,41 @@
+{
+  "singles": [
+    "The pipe under our street is broken and leaking.",
+    "A broken pipe under our lane is leaking.",
+    "Pipe is leaking in the street and water is above our ankles, near the broken gate.",
+    "The broken manhole cover on our lane is overflowing with sewage, over 10 houses are affected.",
+    "Dirty water is coming up from under the broken cover in our lane.",
+    "The pipe under the avenue has burst near a broken fence.",
+    "A leaking pipe below the lane is broken near the station.",
+    "The road has a sign and the pipe under the road is broken."
+  ],
+  "separate": [
+    "An overflowing sewer is near our lane. The broken road is above the railway station on a colony road.",
+    "Sewage is overflowing in our lane. The road under the flyover is also broken.",
+    "Pipe is leaking under my kitchen sink and the colony road is broken.",
+    "Sewage water is overflowing for over a week and our colony road is broken.",
+    "Sewer overflow ho raha hai gali mein. Flyover ke neeche sadak tooti hai.",
+    "गली में सीवर उफान पर है। फ्लाईओवर के नीचे सड़क टूटी है।",
+    "The sewer is overflowing. The road under the bridge is cracked.",
+    "The leaking pipe is indoors and the street by the school has potholes.",
+    "Pipe is leaking under the kitchen sink and the road is broken."
+  ],
+  "linked": [
+    "Water pipe is leaking and the road above it has sunk",
+    "The road has caved in over a leaking pipe on our colony road.",
+    "A pipe under our lane is leaking and the road has sunk.",
+    "A pipe burst under the road. The road is now broken.",
+    "An overflowing sewer runs beneath the broken road on a colony road.",
+    "Sewer is overflowing under the road and the road has caved in.",
+    "Sadak ke neeche paip leak hai aur sadak dhans gayi hai.",
+    "सड़क के नीचे पाइप लीक है और सड़क धंस गई है।",
+    "A leaking pipe runs under the road and the road has cracked.",
+    "The road above the overflowing sewer has sunk."
+  ],
+  "covers": [
+    "Dirty water is coming out of the square drain at the side of the road and the round manhole in the middle of the road.",
+    "Dirty water is coming out of the side drain and the middle cover on a colony road.",
+    "Sadak ke kinare nali aur beech mein manhole se ganda pani nikal raha hai.",
+    "सड़क के किनारे नाली और बीच में मैनहोल से गंदा पानी निकल रहा है।"
+  ]
+}

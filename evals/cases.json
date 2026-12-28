@@ -289,7 +289,7 @@
     "input": {
       "action": "citizen_not_fixed"
     },
-    "expected": "last job reopens with reason"
+    "expected": "one job: return to the crew with reason; multiple jobs: unassigned Inspector site check, preserving finished proof"
   },
   {
     "id": "H06",
@@ -356,12 +356,12 @@
   {
     "id": "H12",
     "kind": "handover",
-    "title": "digging agency repair",
+    "title": "road owner repairs after digging",
     "holdout": true,
     "input": {
       "action": "choose_digger"
     },
-    "expected": "assign rebuilding to digging agency"
+    "expected": "assign rebuilding to the road owner, not the digging agency"
   },
   {
     "id": "H13",

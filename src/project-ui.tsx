@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { RoadClosure } from './domain/road-status';
 import type { PublicProject } from './backend';
+import type { CitizenView } from './domain/side-views';
+import knowledge from '../data/sorting-knowledge.json';
 import samplePicture from './assets/sample-proof.png';
 import type { DeskLinkedJob } from './domain/side-views';
 import { dateLabel } from './demo-date';
@@ -89,7 +91,29 @@ export function DeskBridge({ jobs, compact = false }: { jobs?: readonly DeskLink
   </section>;
 }
 
+export const reportStatusLabel = (project: Pick<PublicProject, 'status' | 'statusLabel'>) =>
+  project.status === 'unresolved' ? 'Not assigned' : project.statusLabel;
+
+export const noPinReason = 'Without a pin, no agency can handle this report. Set a pin before saving; you cannot add one later.';
+export const savedNoPinReason = 'This report has no pin, so no agency can handle it. You can make a new report with a pin.';
+export const outsideReason = 'This place is outside the Delhi demo. No agency will receive this report.';
+export const notHandledReason = 'This demo does not handle this kind of problem yet.';
+export function privateUnassignedReason(type: unknown, hasPin: boolean, outside: boolean, saved = false) {
+  if (outside) return outsideReason;
+  if (typeof type === 'string' && Object.hasOwn(knowledge.notHandled, type)) return notHandledReason;
+  if (!hasPin) return saved ? savedNoPinReason : noPinReason;
+  return unresolvedReason;
+}
+export function citizenUnassignedReason(view: CitizenView) {
+  if (!view.report) return unresolvedReason;
+  return privateUnassignedReason(view.report.answers?.problem_type, Boolean(view.report.pin),
+    view.report.answers?.coverage === 'outside' || view.routing?.disposition === 'outside_coverage', true);
+}
+
+export const unresolvedReason = 'No agency can handle this report because its location or problem is outside this demo, or there is not enough information to route it.';
+
 export function reportNextStep(project: PublicProject, fallback: string) {
+  if (project.status === 'unresolved') return unresolvedReason;
   if (project.status === 'awaiting_citizen') return 'You can check the proof and tell us if the problem is fixed.';
   const active = project.jobs.find(job => job.status !== 'done' && job.status !== 'waiting');
   if (!active) return fallback === 'Project updated.' ? 'You can follow this report in My reports.' : fallback;
@@ -109,7 +133,7 @@ export function projectProgress(project: Omit<PublicProject, 'location'>) {
     : [...new Set(waiting.map(job => job.agency ?? 'Road owner to be identified'))];
   const citizen = project.status === 'awaiting_citizen';
   const late = project.jobs.filter(job => job.late);
-  const owner = citizen ? 'Citizen' : owners.join(', ') || (project.status === 'open' ? 'Waiting for an inspector' : 'Finished');
+  const owner = citizen ? 'Citizen' : owners.join(', ') || (project.status === 'unresolved' ? 'No agency assigned' : project.status === 'open' ? 'Waiting for an inspector' : 'Finished');
   return { owner, next: current.some(job => job.status === 'site_check') ? 'Agency after the site check' : next.join(', ') || (owners.length ? 'Citizen after all checks pass' : 'No next handover'), late };
 }
 
@@ -135,11 +159,12 @@ function RoadStatusValue({ closures }: { closures: readonly RoadClosure[] }) {
   return <div><dt>Road</dt><dd>{closure.status === 'closed' ? 'Closed' : 'Partly closed'} until {date}, {time}</dd></div>;
 }
 
-export function ProjectProgress({ project }: { project: PublicProject }) {
+export function ProjectProgress({ project, reason = unresolvedReason }: { project: PublicProject; reason?: string }) {
   const { owner, next, late } = projectProgress(project);
   return <section className={'card project-progress ' + (project.status === 'confirmed_fixed' ? 'confirmed' : project.status === 'closed_unconfirmed' ? 'unconfirmed' : '')}>
-    <h2>{project.statusLabel}</h2>
+    <h2>{reportStatusLabel(project)}</h2>
     {project.status === 'closed_unconfirmed' && <p>The citizen response window ended.</p>}
+    {project.status === 'unresolved' && <p>{reason}</p>}
     <dl className="facts">
       <div><dt>Who has it now</dt><dd>{owner}</dd></div>
       <div><dt>Who is next</dt><dd>{next}</dd></div>
