@@ -15,7 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'core', testMatch: 'core.spec.ts', use: { baseURL: 'http://127.0.0.1:4175' } },
+    { name: 'core', testMatch: ['core.spec.ts', 'linked-matrix.spec.ts'], use: { baseURL: 'http://127.0.0.1:4175' } },
     { name: 'report-chat', testMatch: 'report-chat.spec.ts', use: { baseURL: 'http://127.0.0.1:4176' } },
   ],
   webServer: [

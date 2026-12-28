@@ -1,6 +1,6 @@
 import knowledge from '../data/sorting-knowledge.json';
 import samples from '../data/seed-projects.json';
-import { departmentLabel, projectProgress, RepairBridge, reportNextStep, reportStatusLabel } from './project-ui';
+import { departmentLabel, citizenUnassignedReason, privateUnassignedReason, projectProgress, RepairBridge, reportNextStep, reportStatusLabel } from './project-ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { locate, type Pin } from '../supabase/functions/_shared/location';
@@ -82,6 +82,8 @@ export function Report() {
   const confirmation = { answers, rejected, summaryConfirmed };
   const decision = decideReportIntake({ ...intake, type }, confirmation);
   const check = routing.disposition !== 'outside_coverage' && decision.kind === 'inspect';
+  const unassignedReason = privateUnassignedReason(type, Boolean(pin), routing.disposition === 'outside_coverage');
+  const showUnassignedReason = !pin || routing.disposition === 'outside_coverage' || Boolean(type && Object.hasOwn(knowledge.notHandled, type));
   const missing = check ? [!hasReportWords(text) && 'Describe what you see in at least two words.',
     (coverage !== 'inside' || !pin) && 'Confirm a pin inside Delhi.',
     !photo && 'Attach a photo of the problem.'].filter(Boolean) : [];
@@ -243,14 +245,14 @@ export function Report() {
           <p>{pin ? 'Pin · ' + Number(pin.lat.toFixed(6)) + ', ' + Number(pin.lon.toFixed(6)) : 'No location pin'}</p>
           {area && <p>{area}</p>}
         </article>
-        {!pin && <p>Without a pin, no agency can handle this report. Set a pin before saving; you cannot add one later.</p>}
+        {showUnassignedReason && <p>{unassignedReason}</p>}
         <fieldset disabled={submit.busy}>
           <legend>Attach a photo</legend>
           <PhotoPicker label={check ? 'Photo (required)' : 'Photo (optional)'} value={photo} onChange={value => { setPhoto(value); submit.clear(); }} onBusy={setProcessing} />
         </fieldset>
         {missing.length > 0 && <ul>{missing.map(item => <li key={String(item)}>{item}</li>)}</ul>}
         <RemoteError error={submit.error} />
-        <p className="small">The agency with the job sees your words, photo and pin.</p>
+        {!showUnassignedReason && <p className="small">The agency with the job sees your words, photo and pin.</p>}
         <button type="button" className="report-confirm" disabled={processing || submit.busy || missing.length > 0} onClick={confirm}>
           {submit.busy ? 'Saving…' : 'Confirm report'}
         </button>
@@ -266,10 +268,8 @@ export function Report() {
           {saved.timeline.status === 'unresolved' && <h2>{reportStatusLabel(saved.timeline)}</h2>}
           <dl className="facts saved-facts">
             <div><dt>Who has it now</dt><dd>{saved.timeline.jobs.length ? projectProgress(saved.timeline).owner : 'No agency assigned'}</dd></div>
-            <div><dt>What happens next</dt><dd>{reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
+            <div><dt>What happens next</dt><dd>{saved.timeline.status === 'unresolved' ? citizenUnassignedReason(saved) : reportNextStep(saved.timeline, receipt.nextStep)}</dd></div>
           </dl>
-          {saved.routing?.disposition === 'outside_coverage' && <p>This location or asset is outside this Delhi demo. No agency was assigned.</p>}
-          {saved.routing?.disposition === 'not_handled' && <p>{knowledge.notHandledMessage}</p>}
           {saved.routing?.disposition === 'offer_unconfirmed' && <p>Offered with ownership unconfirmed.</p>}
           <div className="actions">
             <Link className="button" to="/citizen/reports/$projectId" params={{ projectId: saved.id }}>Open project timeline</Link>

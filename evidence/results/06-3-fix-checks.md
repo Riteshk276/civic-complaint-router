@@ -1,0 +1,5 @@
+# Linked-pair and unassigned-text checks
+
+On 28 December 2026, before the shared-rule fix, the original sentence matrix had 48 failures. An added kitchen-sink variation exposed four further failures before tightening the relationship check. The final matrix has 124 combinations of sentences and road or outlet answers, exercised in unit tests and in the repository's Playwright browser against the test backend. The browser test checks intake decisions and saved results; it does not click every combination through the visual interface.
+
+The full run passed 637 unit tests, 41 Deno tests and the build. The 56-test Playwright run had 55 passes and one strict-selector failure because the same reason appeared twice; both affected cases passed after narrowing the test selector. Lint and typecheck passed. A pre-fix typecheck found an unknown value, and an initial unit run found a previously supported sunken-road example; both were corrected. The changed unassigned screens were inspected at 360 × 640 and 1440 × 900 using the test backend. No live AI, production visit, function deployment or migration was performed.

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { backend } from '../backend';
 import { requireCitizen } from '../demo-side';
 import type { CitizenSummary } from '../domain/side-views';
-import { projectProgress, reportStatusLabel, unresolvedReason } from '../project-ui';
+import { citizenUnassignedReason, projectProgress, reportStatusLabel, unresolvedReason } from '../project-ui';
 import { problemName } from '../suggest';
 import { useDemo } from '../frame';
 import { LoadingState, RemoteError, useResource } from '../remote';
@@ -51,8 +51,14 @@ function ReportCard({ project }: { project: CitizenSummary }) {
         {view.status === 'awaiting_citizen' ? 'Check the repair' : reportStatusLabel(view)}{late.length > 0 && ' · Late'}
       </span></dd></div>
     </dl>
-    {view.status === 'unresolved' && <p>{unresolvedReason}</p>}
+    {view.status === 'unresolved' && <UnassignedReason id={project.id} />}
   </article>;
+}
+
+function UnassignedReason({ id }: { id: string }) {
+  const { day } = useDemo();
+  const detail = useResource(id + day, () => backend.project(id, day));
+  return <p>{detail.data ? citizenUnassignedReason(detail.data) : unresolvedReason}</p>;
 }
 
 export const Route = createFileRoute('/citizen/reports/')({ beforeLoad: requireCitizen, component: Projects });
