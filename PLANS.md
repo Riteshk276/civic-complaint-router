@@ -187,6 +187,8 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 
 ## Known limits
 
+- A sewer or pipe under one road and damage on another road can still be suggested as one linked problem, for example “An overflowing sewer is beneath the road near the school. The road by our house is cracked.” The citizen can answer “No, that is not it”.
+
 - Some reports about a damaged road and a leak below it open only the leak job first, for example “The road has sunk because a pipe under it is leaking.” The Inspector can add the road work.
 - Some Hindi sentences about a broken pipe under a road can still suggest road damage, for example “सड़क के नीचे पाइप टूट गया है और पानी बह रहा है।” The citizen can answer “No, that is not it”.
 

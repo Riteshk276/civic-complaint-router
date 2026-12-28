@@ -102,6 +102,7 @@ export async function resetVisit(reseed = true) {
 export async function freshVisit() {
   const { error } = await (await database()).auth.signOut({ scope: 'local' });
   if (error) throw error;
+  sessionStorage.removeItem('citysetu-report-draft');
   seededVisitor = undefined;
   if (readSide()) await prepareVisit();
 }

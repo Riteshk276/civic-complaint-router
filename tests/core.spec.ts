@@ -290,6 +290,17 @@ async function setSavedDate(page: Page) {
   await expect(page.getByRole('link', { name: 'Switch side' })).toBeVisible();
 }
 
+test('a fresh visit clears a previous visit report draft', async ({ page }) => {
+  await fakeBackend(page, { expiredFirstVisit: true });
+  await page.goto('/');
+  await role(page, 'Citizen');
+  await page.getByRole('textbox', { name: 'What is wrong?' }).fill('Fictional words for an expired visit');
+  await page.getByRole('link', { name: 'My reports', exact: true }).click();
+  await page.getByRole('button', { name: 'Start a fresh visit' }).click();
+  await page.getByRole('link', { name: 'Report', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue('');
+});
+
 test('Reset and a fresh visit both clear the saved future date', async ({ page }) => {
   await fakeBackend(page, { expiredFirstVisit: true });
   await page.goto('/');
