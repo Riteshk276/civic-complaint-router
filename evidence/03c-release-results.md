@@ -1,6 +1,6 @@
 # Stage 3C layout fixes and release
 
-PR #32 merged at `e06bf3789b8ffd483f4078d5eec40a903d8c211f` from head `37689cdd15da4aaa1fa216facc09a2061a7b475a`. Cloudflare reported the merge build successful before the live check. The saved project-action source and settings are outside Git at a folder outside Git. The pre-deploy source differed from the head only in `src/domain/side-views.ts`; the existing one-line `index.mjs` wrapper was retained. The deployed function's 20 files and settings read back equal to the intended source; no-token request returned 401. No migration or other function deployment was made.
+PR #32 merged at `e06bf3789b8ffd483f4078d5eec40a903d8c211f` from head `37689cdd15da4aaa1fa216facc09a2061a7b475a`. Cloudflare reported the merge build successful before the live check. The saved project-action source and settings are in a folder outside Git. The pre-deploy source differed from the head only in `src/domain/side-views.ts`; the existing one-line `index.mjs` wrapper was retained. The deployed function's 20 files and settings read back equal to the intended source; no-token request returned 401. No migration or other function deployment was made.
 
 The desk has fixed-order group buttons and follows a successfully changed job to its current group, showing its card first. A job that leaves the desk leaves the selected group unchanged. The map and Confirm pin fit above the phone menu. My reports shows up to three cards per group before See all; the empty group uses a short row. Desktop entry and secondary labels are larger.
 

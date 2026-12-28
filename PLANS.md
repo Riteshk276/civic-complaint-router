@@ -196,7 +196,7 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 - On DEMO02, “See earlier findings” can open an empty heading.
 - When the Inspector sends work back, the public reason can say only “Other”.
 - Every page uses the same browser tab title.
-- For an unassigned report, the public response does not supply the specific routing reason; the website explains the possible reasons without exposing private words. A saved report cannot have a pin added later.
+- For an unassigned report, the public response does not supply the specific routing reason; the shared page explains possible reasons without exposing private words; the citizen’s own pages show the known reason. A saved report cannot have a pin added later.
 
 ## Stage 8 final check
 
@@ -214,4 +214,10 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 | Updated clone checks and isolated retry completed | 2026-12-28 01:05 |
 | Unassigned-label review fix and checkout checks completed | 2026-12-28 01:08 |
 
-The [review](evidence/results/06-review.md) has an unresolved linked-pair finding. The [one-time holdouts](evidence/results/06-holdouts.md) passed seven as exercised; H12 was not fully checked. Final PR review and release remain pending.
+The linked-pair finding in the [review](evidence/results/06-review.md) was fixed in commit `454e833`. The first [holdout run](evidence/results/06-holdouts.md) passed seven as exercised and did not fully check H12; an explicitly authorised rerun passed all eight, with H12’s digging-agency choice supplied. PR review and release remain pending.
+
+## Stage 8 README corrections
+
+On 28 December 2026, the two requested reports were tried with the test backend and the linked-job phone view was captured. The first test's locator was wrong after its DJB report had saved; the second test passed with DJB then MCD. The authorised holdout rerun passed all eight, including H12 with the digging-agency choice supplied. See [example checks](evidence/results/06-4-readme-checks.md) and [holdouts](evidence/results/06-holdouts.md).
+
+Ritesh subsequently approved the linked-pair fix and the automatic branch preview. The fix was committed and pushed at 2026-12-28 09:03 IST; all eight holdouts passed again after it, including the explicit H12 choice. The release must deploy `project-action` first and merge the website immediately afterwards; neither action has been performed.

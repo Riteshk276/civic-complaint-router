@@ -69,6 +69,10 @@ Release in this order after approval. Deploy the Edge Functions, merge and check
 - The Inspector confirms the whole problem before citizen confirmation. Multi-job Not fixed returns to the Inspector as a fresh site check with completed proof intact.
 - Active desks and open Inspector checks get cleaned earlier findings and signed photos. Opening the map is optional and uses the displayed pin.
 
+## Current provider configuration
+
+Ritesh says the live demo has no OpenRouter key and the backup has never been tested live. Gemini is tried first; on failure the live demo falls back to word matching. The earlier provider choice above is historical.
+
 ## Stage 3F sorting
 
 - Step 1 centralizes the catalog, practice wording, questions and source references in the sorting knowledge file. Existing histories preserve their earlier routing behavior. New projects can open an unassigned site check with three candidate agencies.

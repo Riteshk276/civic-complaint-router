@@ -1,0 +1,17 @@
+Correct these points in PR #39, on stage-8-final-check, after the linked-pair fix. Docs, pictures and GitHub issues only, no app code. Keep GPT-6.1 Terra, Medium. Never reset, rebase or force push. No live visits or AI calls.
+
+1. README, start: a judge must see the problem in the first lines. Use these facts: on one Delhi road the side drain and the sewer manhole in the middle can belong to different agencies. A citizen can't know that, and each agency can say that it is the other's job. Then say what CitySetu does. Write out MCD, DJB and PWD once, each with what it does in this demo.
+2. README, OpenRouter: the code has it as a backup, but no OpenRouter key is set on the live demo, and that backup was never tested live. The README, AGENTS.md and other current docs must say so. Live, it is Gemini first and then word matching.
+3. README, "Try it": use this sentence, which already worked with the live AI: "Dirty water that smells of sewage is coming up from the round cover in the middle of our colony road." Then add a short second try that shows the main idea: "Dirty water is coming out of the square drain at the side and the round manhole in the middle of our colony road.", answer Both if the app asks, set a Delhi pin and confirm. Two linked jobs appear, DJB first and then MCD. Try both once with the test backend.
+4. README, pictures: replace the cropped desk picture with a full 360 x 640 phone picture of that second report, with both agencies visible. Take the other two again only if their screens changed.
+5. README, models: add what kind of work ran on each model and effort, taken from EVIDENCE.md, for example planning, access rules, sorting, fixes, releases. Update the row counts to the last row. If EVIDENCE.md gives no reason, say so.
+6. README, review: link the Codex reviews on the pull requests that had one, including PR #39, beside your own stage 8 review. After the linked-pair fix, "open review finding" is no longer true, so correct it everywhere.
+7. GitHub issue 5, event history and transitions, was built. Only the refusal and transfer part was replaced. Issue 10, the road work feed, was built without GeoJSON. Close both as completed, and keep the comment on what was dropped. Issue 15: close it only when everything in it is done, and otherwise leave it open. Comments on issues 2, 5, 11, 13 and 14 link to the stage-8-final-check branch. Point them to main, where the same files will be after the merge.
+8. evidence/03c-release-results.md now says "are outside Git at a folder outside Git". Make it one clear sentence.
+
+Save this message word for word as evidence/prompts/06-4-readme-fixes.md and update prompts.md, PLANS.md and EVIDENCE.md. Check the changed links and wait for green checks on GitHub. If no app code changed since the last full test run, don't repeat it. A check that you cannot do is not a failure. Record it as not checked and continue.
+Do not merge or deploy. Do not delete the branch.
+Reply with what changed, the full 40-character head hash, anything still open, and my weekly and 5-hour limits.
+
+ALSO
+PR #39 is already open, so work in it. When you rerun the holdouts, run H12 with the digging-agency choice made explicitly, and record the result honestly.
