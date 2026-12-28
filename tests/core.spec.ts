@@ -1052,3 +1052,24 @@ for (const scenario of ['no pin', 'outside', 'not handled'] as const) {
     await expect(page.getByRole('region', { name: 'Not assigned' })).toContainText(savedReason);
   });
 }
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 1440, height: 900 }]) {
+  test(`entry explains the demo and keeps both choices visible at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const intro = page.locator('.entry-intro');
+    await expect(intro).toContainText(/Delhi/);
+    for (const agency of ['MCD', 'DJB', 'PWD']) await expect(intro).toContainText(agency);
+    for (const name of ['Citizen', 'Agency']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
