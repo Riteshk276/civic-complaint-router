@@ -53,3 +53,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 8 README corrections and holdout rerun](evidence/prompts/06-4-readme-fixes.md)
 
 - [Stage 8 release request](evidence/prompts/07-release.md) and [continuation](evidence/prompts/07-2-continue-release.md); [release results](evidence/results/07-release.md).
+
+- [Stage 8 judge fixes](evidence/prompts/09-judge-fixes.md)

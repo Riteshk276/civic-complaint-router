@@ -25,7 +25,7 @@ function Entry() {
   return <section className="stack entry-page">
     <header className="entry-intro">
       <h1 ref={heading} tabIndex={-1}>{pickDesk ? 'Choose an agency desk' : 'Choose a side'}</h1>
-      <p>Follow a street repair from the first report to the final check.</p>
+      <p>{pickDesk ? 'Follow a street repair from the first report to the final check.' : 'Describe a street problem in Delhi and CitySetu works out whether MCD, DJB or PWD should handle it. Follow the repair until you confirm it is fixed.'}</p>
       <p className="small muted">This is a demo with made-up data. There is no real login. It is not a government service.</p>
     </header>
     {pickDesk ? <>
