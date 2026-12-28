@@ -880,7 +880,7 @@ test('a report without a pin explains that no agency will handle it', async ({ p
   await expect(page.getByText('No agency assigned', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Open project timeline' }).click();
   await expect(page.getByText('No agency assigned', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Without a pin, no agency/)).toBeVisible();
+  await expect(page.getByText('This report has no pin, so no agency can handle it. You can make a new report with a pin.', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'My reports', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Finished', exact: true })).not.toContainText('Awaiting routing');
 });
