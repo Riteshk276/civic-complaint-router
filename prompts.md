@@ -51,3 +51,5 @@ The two category screenshots supplied between approval and continuation are in `
 - [Stage 8 fixes and final check — revised by Ritesh](evidence/prompts/06-2-fix-and-final-check.md)
 - [Stage 8 linked-pair and unassigned-text fix](evidence/prompts/06-3-linked-pair-fix.md)
 - [Stage 8 README corrections and holdout rerun](evidence/prompts/06-4-readme-fixes.md)
+
+- [Stage 8 release request](evidence/prompts/07-release.md) and [continuation](evidence/prompts/07-2-continue-release.md); [release results](evidence/results/07-release.md).

@@ -226,3 +226,9 @@ The linked-pair finding in the [review](evidence/results/06-review.md) was fixed
 On 28 December 2026, the two requested reports were tried with the test backend and the linked-job phone view was captured. The first test's locator was wrong after its DJB report had saved; the second test passed with DJB then MCD. The authorised holdout rerun passed all eight, including H12 with the digging-agency choice supplied. See [example checks](evidence/results/06-4-readme-checks.md) and [holdouts](evidence/results/06-holdouts.md).
 
 Ritesh subsequently approved the linked-pair fix and the automatic branch preview. The fix was committed and pushed at 2026-12-28 09:03 IST; all eight holdouts passed again after it, including the explicit H12 choice. The release must deploy `project-action` first and merge the website immediately afterwards; neither action has been performed.
+
+## Stage 8 release continuation
+
+- In the Chrome extension, one selected photo remained on “Preparing photo”; the repository Playwright browser successfully prepared and uploaded the same fictional picture.
+
+PR #39 is live. The [release results](evidence/results/07-release.md) record the completed checks and the map and signed-out README checks still not checked. Issue 15 remains open until its remaining work is done.
