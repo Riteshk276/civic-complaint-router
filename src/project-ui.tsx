@@ -95,18 +95,19 @@ export const reportStatusLabel = (project: Pick<PublicProject, 'status' | 'statu
   project.status === 'unresolved' ? 'Not assigned' : project.statusLabel;
 
 export const noPinReason = 'Without a pin, no agency can handle this report. Set a pin before saving; you cannot add one later.';
+export const savedNoPinReason = 'This report has no pin, so no agency can handle it. You can make a new report with a pin.';
 export const outsideReason = 'This place is outside the Delhi demo. No agency will receive this report.';
 export const notHandledReason = 'This demo does not handle this kind of problem yet.';
-export function privateUnassignedReason(type: unknown, hasPin: boolean, outside: boolean) {
+export function privateUnassignedReason(type: unknown, hasPin: boolean, outside: boolean, saved = false) {
   if (outside) return outsideReason;
   if (typeof type === 'string' && Object.hasOwn(knowledge.notHandled, type)) return notHandledReason;
-  if (!hasPin) return noPinReason;
+  if (!hasPin) return saved ? savedNoPinReason : noPinReason;
   return unresolvedReason;
 }
 export function citizenUnassignedReason(view: CitizenView) {
   if (!view.report) return unresolvedReason;
   return privateUnassignedReason(view.report.answers?.problem_type, Boolean(view.report.pin),
-    view.report.answers?.coverage === 'outside' || view.routing?.disposition === 'outside_coverage');
+    view.report.answers?.coverage === 'outside' || view.routing?.disposition === 'outside_coverage', true);
 }
 
 export const unresolvedReason = 'No agency can handle this report because its location or problem is outside this demo, or there is not enough information to route it.';

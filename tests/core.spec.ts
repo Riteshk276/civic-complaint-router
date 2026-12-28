@@ -1033,10 +1033,11 @@ for (const scenario of ['no pin', 'outside', 'not handled'] as const) {
     await expect(page.getByText(reason, { exact: true })).toBeVisible();
     if (scenario !== 'no pin') await expect(page.getByText('The agency with the job sees your words, photo and pin.')).toHaveCount(0);
     await page.getByRole('button', { name: 'Confirm report' }).click();
-    await expect(page.getByText(reason, { exact: true })).toBeVisible();
+    const savedReason = scenario === 'no pin' ? 'This report has no pin, so no agency can handle it. You can make a new report with a pin.' : reason;
+    await expect(page.getByText(savedReason, { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Open project timeline' }).click();
-    await expect(page.getByText(reason, { exact: true })).toBeVisible();
+    await expect(page.getByText(savedReason, { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'My reports', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Not assigned' })).toContainText(reason);
+    await expect(page.getByRole('region', { name: 'Not assigned' })).toContainText(savedReason);
   });
 }

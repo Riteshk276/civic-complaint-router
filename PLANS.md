@@ -187,6 +187,9 @@ The [live test record](evidence/results/06-live-test.md) is partial: sorting, a 
 
 ## Known limits
 
+- Some reports about a damaged road and a leak below it open only the leak job first, for example “The road has sunk because a pipe under it is leaking.” The Inspector can add the road work.
+- Some Hindi sentences about a broken pipe under a road can still suggest road damage, for example “सड़क के नीचे पाइप टूट गया है और पानी बह रहा है।” The citizen can answer “No, that is not it”.
+
 - Without internet, a menu item can open the browser's error page.
 - A second tab keeps the old status until it is reloaded.
 - A colony road job can say “Ownership unconfirmed”.

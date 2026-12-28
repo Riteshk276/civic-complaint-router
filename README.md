@@ -29,7 +29,7 @@ Choose **Citizen** and enter: “Dirty water is coming out of the square drain a
 
 AI reads the citizen's words and suggests the problem type and clues. Fixed questions and rules use confirmed details to choose an agency; AI does not select an agency or person. Some reports create linked jobs between agencies. Crews record findings and proof, the Inspector checks the work, and the citizen confirms the result. The citizen never has to know which agency handles the problem, and an agency cannot pass the job away. Fixed rules may reroute an initial site finding or request an Inspector check.
 
-The live demo tries Gemini first and then uses local word matching if Gemini fails. The code supports OpenRouter as a backup, but Ritesh says no OpenRouter key is set on the live demo and that backup has never been tested live. Cleaned report words can be sent to Gemini; no pin or photo goes to the provider. [Gemini terms](https://ai.google.dev/gemini-api/terms)
+The live demo tries Gemini first and then uses local word matching if Gemini fails. The code supports OpenRouter as a backup, but no OpenRouter key is set on the live demo and that backup has never been tested live. Cleaned report words can be sent to Gemini; no pin or photo goes to the provider. [Gemini terms](https://ai.google.dev/gemini-api/terms)
 
 ## What is made up
 
